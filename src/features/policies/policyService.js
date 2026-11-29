@@ -1,6 +1,7 @@
 const mongoose = require('mongoose');
 const Policy = require('./models/policyModel');
 const defaultPrivacyPolicy = require('./defaultPrivacyPolicy');
+const { lookupSync, translateText } = require('../../../utils/translationService');
 
 const publicBase = () => (process.env.BASE_URL || 'https://kuba-app.com').replace(/\/$/, '');
 
@@ -49,20 +50,28 @@ const toParagraphs = (text) => escapeHtml(text)
     .join('');
 
 const pickLang = (req) => {
-    const headerLang = String(req.headers.lang || req.headers['x-lang'] || '').toLowerCase().split(/[-_]/)[0];
-    if (headerLang === 'ar' || headerLang === 'en') return headerLang;
-    const queryLang = String(req.query.lang || '').toLowerCase();
-    if (queryLang === 'ar' || queryLang === 'en') return queryLang;
-    if (req.locale === 'ar' || req.locale === 'en') return req.locale;
+    if (req.locale && /^[a-z]{2,3}$/.test(req.locale)) return req.locale;
+    const headerLang = String(req.headers.lang || req.headers['x-lang'] || req.query.lang || '').toLowerCase().split(/[-_]/)[0];
+    if (/^[a-z]{2,3}$/.test(headerLang)) return headerLang;
     const header = String(req.headers['accept-language'] || '').toLowerCase();
     return header.startsWith('ar') ? 'ar' : 'en';
 };
 
-const renderPrivacyHtml = (policy, lang) => {
+const textForLang = async (arabic, english, lang) => {
+    if (lang === 'ar') return arabic || english || '';
+    if (lang === 'en') return english || arabic || '';
+    const source = arabic || english || '';
+    if (!source) return '';
+    const stored = lookupSync(source, /[\u0600-\u06FF]/.test(source) ? 'ar' : 'en', lang);
+    if (stored) return stored;
+    return (await translateText(source, lang, /[\u0600-\u06FF]/.test(source) ? 'ar' : 'en')) || english || arabic || '';
+};
+
+const renderPrivacyHtml = async (policy, lang) => {
     const presented = presentPolicy(policy);
     const isAr = lang === 'ar';
-    const title = isAr ? (presented.titleAr || presented.titleEn) : (presented.titleEn || presented.titleAr);
-    const content = isAr ? (presented.contentAr || presented.contentEn) : (presented.contentEn || presented.contentAr);
+    const title = await textForLang(presented.titleAr, presented.titleEn, lang);
+    const content = await textForLang(presented.contentAr, presented.contentEn, lang);
     const updated = new Date(presented.updatedAt);
     const updatedLabel = updated.toLocaleDateString(isAr ? 'ar-EG' : 'en-GB', {
         day: 'numeric',

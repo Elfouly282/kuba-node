@@ -1,6 +1,7 @@
 const mongoose = require('mongoose');
 const { staySchema } = require('../stayOptions');
 const { listingPoliciesSchema } = require('../listingPolicies');
+const { fillPairs, queueTranslations } = require('../../../../utils/translationService');
 
 const advertisementSchema = new mongoose.Schema(
     {
@@ -310,5 +311,25 @@ advertisementSchema.index({ unitType: 1, active: 1, 'pricing.finalPrice': 1 });
 advertisementSchema.index({ region: 1, active: 1 });
 advertisementSchema.index({ city: 1, active: 1 });
 advertisementSchema.index({ title: 'text', description: 'text', location: 'text', address: 'text' });
+
+const POLICY_KEYS = ['booking', 'cancellation', 'houseRules', 'checkIn', 'payment'];
+
+advertisementSchema.pre('save', async function translateAdvertisementCopy() {
+    const sources = await fillPairs(this, ['title', 'description', 'location', 'address']);
+    if (this.stay) {
+        sources.push(...await fillPairs(this.stay, ['taxLabel']));
+        for (const addon of this.stay.addOns || []) {
+            sources.push(...await fillPairs(addon, ['title', 'description']));
+        }
+        this.markModified('stay');
+    }
+    if (this.policies) {
+        for (const key of POLICY_KEYS) {
+            if (this.policies[key]) sources.push(...await fillPairs(this.policies[key], ['content']));
+        }
+        this.markModified('policies');
+    }
+    queueTranslations(sources);
+});
 
 module.exports = mongoose.model('Advertisement', advertisementSchema);

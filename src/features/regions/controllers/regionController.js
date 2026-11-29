@@ -230,7 +230,8 @@ exports.getRegionData = async (req, res, next) => {
 };
 
 exports.create = async (req, res, next) => {
-    const name = req.body.name ? req.body.name.trim() : '';
+    const nameAr = req.body.nameAr ? String(req.body.nameAr).trim() : '';
+    const name = (req.body.name ? req.body.name.trim() : '') || nameAr;
     if (!name) {
         return next(new APIError('validation.nameRequired', 400));
     }
@@ -251,7 +252,7 @@ exports.create = async (req, res, next) => {
 
     const region = new Region({
         name,
-        nameAr: req.body.nameAr ? String(req.body.nameAr).trim() : '',
+        nameAr,
         city,
         image,
         active,
@@ -283,15 +284,15 @@ exports.update = async (req, res, next) => {
         return next(new APIError('errors.regionNotFound', 404));
     }
 
-    if (req.body.name !== undefined) {
-        const trimmedName = req.body.name.trim();
-        if (!trimmedName) {
+    if (req.body.name !== undefined || req.body.nameAr !== undefined) {
+        const trimmedName = req.body.name ? String(req.body.name).trim() : '';
+        const trimmedAr = req.body.nameAr !== undefined ? String(req.body.nameAr || '').trim() : region.nameAr;
+        const nextName = trimmedName || trimmedAr;
+        if (!nextName) {
             return next(new APIError('validation.nameRequired', 400));
         }
-        region.name = trimmedName;
-    }
-    if (req.body.nameAr !== undefined) {
-        region.nameAr = String(req.body.nameAr || '').trim();
+        if (req.body.name !== undefined) region.name = nextName;
+        if (req.body.nameAr !== undefined) region.nameAr = trimmedAr;
     }
 
     if (req.body.active !== undefined) {

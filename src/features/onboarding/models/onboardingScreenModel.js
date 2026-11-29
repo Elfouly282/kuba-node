@@ -1,4 +1,5 @@
 const mongoose = require('mongoose');
+const { bindArabicSource } = require('../../../../utils/translationService');
 
 const onboardingScreenSchema = new mongoose.Schema(
     {
@@ -49,5 +50,7 @@ onboardingScreenSchema.pre(/^find/, function (next) {
     }
     next();
 });
+
+bindArabicSource(onboardingScreenSchema, ['titleEn', 'descriptionEn']);
 
 module.exports = mongoose.model('OnboardingScreen', onboardingScreenSchema);

@@ -90,8 +90,9 @@ exports.getOne = async (req, res, next) => {
 
 exports.create = async (req, res, next) => {
     const { name, nameAr, slug, description, descriptionAr, icon, categories, pricingUnits, defaultPricingUnit, order, active } = req.body;
+    const arabicName = nameAr ? String(nameAr).trim() : '';
 
-    if (!name || !name.trim()) {
+    if ((!name || !String(name).trim()) && !arabicName) {
         return next(new APIError('validation.nameRequired', 400));
     }
 
@@ -110,8 +111,8 @@ exports.create = async (req, res, next) => {
     }
 
     const unitType = await UnitType.create({
-        name: name.trim(),
-        nameAr: nameAr ? nameAr.trim() : '',
+        name: (name && String(name).trim()) || arabicName,
+        nameAr: arabicName,
         slug: slug ? slug.trim() : undefined,
         description: description ? description.trim() : '',
         descriptionAr: descriptionAr ? String(descriptionAr).trim() : '',
@@ -229,11 +230,12 @@ exports.createAttribute = async (req, res, next) => {
         active,
     } = req.body;
 
-    if (!name || !name.trim()) {
+    const arabicName = nameAr ? String(nameAr).trim() : '';
+    if ((!name || !name.trim()) && !arabicName) {
         return next(new APIError('validation.nameRequired', 400));
     }
 
-    const safeKey = toKey(key || name);
+    const safeKey = toKey(key || name || arabicName);
 
     if (!safeKey) {
         return next(new APIError('validation.keyRequired', 400));
@@ -254,8 +256,8 @@ exports.createAttribute = async (req, res, next) => {
 
     const attribute = await UnitTypeAttribute.create({
         unitType: unitTypeId,
-        name: name.trim(),
-        nameAr: nameAr ? nameAr.trim() : '',
+        name: (name && String(name).trim()) || arabicName,
+        nameAr: arabicName,
         key: safeKey,
         dataType: dataType || 'string',
         required: required !== undefined ? (String(required) === 'true' || required === true) : false,

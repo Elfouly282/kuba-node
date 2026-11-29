@@ -77,24 +77,38 @@ const styleDescription = (html) => String(html || '')
     .replace(/<h4>/g, '<h4 style="margin:10px 0 6px;font-size:14px;font-weight:700;color:#1e293b;">')
     .replace(/<blockquote>/g, '<blockquote style="margin:0 0 8px;padding:8px 12px;border-right:3px solid #2D4F2E;color:#475569;">');
 
+const { lookupSync } = require('../../utils/translationService');
+
 const COPY = {
     ar: { yes: 'نعم', specs: 'المواصفات', description: 'الوصف', location: 'الموقع', joiner: '، ' },
     en: { yes: 'Yes', specs: 'Specifications', description: 'Description', location: 'Location', joiner: ', ' },
 };
 
-const copyFor = (locale) => COPY[locale === 'en' ? 'en' : 'ar'];
+const RTL_LOCALES = new Set(['ar', 'he', 'fa', 'ur']);
 
-const defLabel = (def, locale) => (
-    locale === 'en'
-        ? (def?.name || def?.nameAr || def?.key || '')
-        : (def?.nameAr || def?.name || def?.key || '')
-);
+const copyFor = (locale) => {
+    if (locale === 'ar') return COPY.ar;
+    if (locale === 'en') return COPY.en;
+    const translated = {};
+    Object.entries(COPY.ar).forEach(([key, arabic]) => {
+        translated[key] = key === 'joiner'
+            ? COPY.en.joiner
+            : (lookupSync(arabic, 'ar', locale) || COPY.en[key] || arabic);
+    });
+    return translated;
+};
 
-const defUnit = (def, locale) => (
-    locale === 'en'
-        ? (def?.unit || def?.unitAr || '')
-        : (def?.unitAr || def?.unit || '')
-);
+const defLabel = (def, locale) => {
+    if (locale === 'ar') return def?.nameAr || def?.name || def?.key || '';
+    if (locale === 'en') return def?.name || def?.nameAr || def?.key || '';
+    return lookupSync(def?.nameAr || '', 'ar', locale) || def?.name || def?.nameAr || def?.key || '';
+};
+
+const defUnit = (def, locale) => {
+    if (locale === 'ar') return def?.unitAr || def?.unit || '';
+    if (locale === 'en') return def?.unit || def?.unitAr || '';
+    return lookupSync(def?.unitAr || '', 'ar', locale) || def?.unit || def?.unitAr || '';
+};
 
 const formatAttributeValue = (value, def, locale = 'ar') => {
     const copy = copyFor(locale);
@@ -160,9 +174,9 @@ const buildDetailsHtml = ({ description, location, address, attributes, attribut
     const copy = copyFor(locale);
     const descriptionHtml = styleDescription(normalizeDescriptionHtml(description));
     const rows = formatSpecLinesHtml(collectSpecItems(attributes, attributeDefs, locale));
-    const isEnglish = locale === 'en';
-    const align = isEnglish ? 'left' : 'right';
-    const dir = isEnglish ? 'ltr' : 'rtl';
+    const rtl = RTL_LOCALES.has(locale);
+    const align = rtl ? 'right' : 'left';
+    const dir = rtl ? 'rtl' : 'ltr';
 
     const sections = [];
     if (descriptionHtml) {

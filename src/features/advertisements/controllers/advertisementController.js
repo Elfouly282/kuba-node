@@ -265,7 +265,10 @@ exports.create = async (req, res, next) => {
     let pricing = req.validatedAdData?.pricing;
 
     if (!req.validatedAdData) {
-        if (!title || !title.trim()) {
+        if ((!title || !String(title).trim()) && req.body.titleAr) {
+            title = String(req.body.titleAr).trim();
+        }
+        if (!title || !String(title).trim()) {
             return next(new APIError('validation.titleRequired', 400));
         }
         if (category && mongoose.Types.ObjectId.isValid(category)) {

@@ -805,9 +805,9 @@ async function savePrivacyPolicy(e) {
         method: 'PUT',
         body: JSON.stringify({
             titleAr: document.getElementById('privacy-title-ar').value,
-            titleEn: document.getElementById('privacy-title-en').value,
+            titleEn: document.getElementById('privacy-title-en').value || document.getElementById('privacy-title-ar').value,
             contentAr: document.getElementById('privacy-content-ar').value,
-            contentEn: document.getElementById('privacy-content-en').value,
+            contentEn: document.getElementById('privacy-content-en').value || document.getElementById('privacy-content-ar').value,
             contactEmail: document.getElementById('privacy-email').value,
         }),
     });
@@ -1385,10 +1385,10 @@ async function openEditOnboardingModal(screenId) {
 
 async function handleOnboardingFormSubmit(e) {
     e.preventDefault();
-    const titleEn = document.getElementById('onboarding-title-en').value;
-    const titleAr = document.getElementById('onboarding-title-ar').value;
-    const descriptionEn = document.getElementById('onboarding-desc-en').value;
-    const descriptionAr = document.getElementById('onboarding-desc-ar').value;
+    const titleAr = document.getElementById('onboarding-title-ar').value.trim();
+    const titleEn = document.getElementById('onboarding-title-en').value.trim() || titleAr;
+    const descriptionAr = document.getElementById('onboarding-desc-ar').value.trim();
+    const descriptionEn = document.getElementById('onboarding-desc-en').value.trim() || descriptionAr;
     const order = document.getElementById('onboarding-order').value;
     const active = document.getElementById('onboarding-active').checked;
     const imageFile = document.getElementById('onboarding-image').files[0];
@@ -1527,8 +1527,9 @@ async function openEditCategoryModal(categoryId) {
 
 async function handleCategoryFormSubmit(e) {
     e.preventDefault();
-    const name = document.getElementById('category-modal-name').value.trim();
+    const nameEn = document.getElementById('category-modal-name').value.trim();
     const nameAr = document.getElementById('category-modal-name-ar').value.trim();
+    const name = nameEn || nameAr;
     const imageFile = document.getElementById('category-modal-image-file').files[0];
     const imageUrl = document.getElementById('category-modal-image-url').value.trim();
 
@@ -2934,8 +2935,9 @@ async function openEditCityModal(cityId) {
 
 async function handleCityFormSubmit(e) {
     e.preventDefault();
-    const name = document.getElementById('city-modal-name').value.trim();
+    const nameEn = document.getElementById('city-modal-name').value.trim();
     const nameAr = document.getElementById('city-modal-name-ar').value.trim();
+    const name = nameEn || nameAr;
     const order = document.getElementById('city-modal-order').value || 0;
     const active = document.getElementById('city-modal-active').checked;
     const pointsStr = document.getElementById('city-modal-points').value || '[]';
@@ -3107,8 +3109,9 @@ async function openEditRegionModal(regionId) {
 async function handleRegionFormSubmit(e) {
     e.preventDefault();
     const city = document.getElementById('region-modal-city').value || null;
-    const name = document.getElementById('region-modal-name').value.trim();
+    const nameEn = document.getElementById('region-modal-name').value.trim();
     const nameAr = document.getElementById('region-modal-name-ar').value.trim();
+    const name = nameEn || nameAr;
     const order = document.getElementById('region-modal-order').value || 0;
     const active = document.getElementById('region-modal-active').checked;
     const pointsStr = document.getElementById('region-modal-points').value || '[]';
@@ -3558,10 +3561,12 @@ async function openEditUnitTypeModal(utId) {
 
 async function handleUnitTypeFormSubmit(e) {
     e.preventDefault();
-    const name = document.getElementById('unit-type-modal-name').value.trim();
+    const nameEn = document.getElementById('unit-type-modal-name').value.trim();
     const nameAr = document.getElementById('unit-type-modal-name-ar').value.trim();
-    const description = document.getElementById('unit-type-modal-description').value.trim();
+    const name = nameEn || nameAr;
+    const descriptionEn = document.getElementById('unit-type-modal-description').value.trim();
     const descriptionAr = document.getElementById('unit-type-modal-description-ar').value.trim();
+    const description = descriptionEn || descriptionAr;
     const order = document.getElementById('unit-type-modal-order').value || 0;
     const defaultPricingUnit = document.getElementById('unit-type-modal-default-unit').value;
     const active = document.getElementById('unit-type-modal-active').checked;
@@ -4130,22 +4135,24 @@ async function handleAttributeFormSubmit(e) {
     const unitTypeId = state.selectedUnitTypeId;
     if (!unitTypeId) return;
 
-    const name = document.getElementById('attr-modal-name').value.trim();
+    const nameEn = document.getElementById('attr-modal-name').value.trim();
     const nameAr = document.getElementById('attr-modal-name-ar').value.trim();
+    const name = nameEn || nameAr;
     const key = document.getElementById('attr-modal-key').value.trim();
     const dataType = document.getElementById('attr-modal-datatype').value;
     const optionsStr = document.getElementById('attr-modal-options').value.trim();
     const optionsArStr = document.getElementById('attr-modal-options-ar').value.trim();
-    const unit = document.getElementById('attr-modal-unit').value.trim();
+    const unitEn = document.getElementById('attr-modal-unit').value.trim();
     const unitAr = document.getElementById('attr-modal-unit-ar').value.trim();
+    const unit = unitEn || unitAr;
     const order = document.getElementById('attr-modal-order').value || 0;
     const defaultValue = document.getElementById('attr-modal-default').value.trim();
     const required = document.getElementById('attr-modal-required').checked;
     const showInFilters = document.getElementById('attr-modal-show-filters').checked;
     const showInDetails = document.getElementById('attr-modal-show-details').checked;
 
-    const options = optionsStr ? optionsStr.split(',').map(s => s.trim()).filter(Boolean) : [];
     const optionsAr = optionsArStr ? optionsArStr.split(',').map(s => s.trim()).filter(Boolean) : [];
+    const options = optionsStr ? optionsStr.split(',').map(s => s.trim()).filter(Boolean) : optionsAr;
 
     const payload = {
         name,
@@ -5206,9 +5213,9 @@ async function savePaymentMethod(event) {
     event.preventDefault();
     const id = document.getElementById('payment-method-id').value;
     const body = {
-        name: document.getElementById('payment-method-name').value.trim(),
+        name: document.getElementById('payment-method-name').value.trim() || document.getElementById('payment-method-name-ar').value.trim(),
         nameAr: document.getElementById('payment-method-name-ar').value.trim(),
-        subtitle: document.getElementById('payment-method-subtitle').value.trim(),
+        subtitle: document.getElementById('payment-method-subtitle').value.trim() || document.getElementById('payment-method-subtitle-ar').value.trim(),
         subtitleAr: document.getElementById('payment-method-subtitle-ar').value.trim(),
         requiresTerms: document.getElementById('payment-method-terms').checked,
     };
@@ -5287,11 +5294,11 @@ function addStayAddonRow(prefix, addon = {}) {
     const row = document.createElement('div');
     row.className = 'stay-addon-row grid grid-cols-1 sm:grid-cols-12 gap-2';
     row.innerHTML = `
-        <input data-addon="title" class="form-input text-xs sm:col-span-3" dir="ltr" placeholder="Add-on (English)" value="${escapeHtmlText(addon.title || '')}">
-        <input data-addon="titleAr" class="form-input text-xs sm:col-span-3" placeholder="الإضافة (عربي)" value="${escapeHtmlText(addon.titleAr || '')}">
-        <input data-addon="description" class="form-input text-xs sm:col-span-3" dir="ltr" placeholder="Description (English)" value="${escapeHtmlText(addon.description || '')}">
-        <input data-addon="descriptionAr" class="form-input text-xs sm:col-span-3" placeholder="الوصف (عربي)" value="${escapeHtmlText(addon.descriptionAr || '')}">
-        <input data-addon="price" type="number" min="0" step="any" class="form-input text-xs sm:col-span-2" placeholder="السعر" value="${addon.price ?? ''}">
+        <input data-addon="title" class="hidden" value="${escapeHtmlText(addon.title || '')}">
+        <input data-addon="titleAr" class="form-input text-xs sm:col-span-4" placeholder="اسم الإضافة" value="${escapeHtmlText(addon.titleAr || addon.title || '')}">
+        <input data-addon="description" class="hidden" value="${escapeHtmlText(addon.description || '')}">
+        <input data-addon="descriptionAr" class="form-input text-xs sm:col-span-4" placeholder="وصف الإضافة" value="${escapeHtmlText(addon.descriptionAr || addon.description || '')}">
+        <input data-addon="price" type="number" min="0" step="any" class="form-input text-xs sm:col-span-2" placeholder="السعر بالجنيه" value="${addon.price ?? ''}">
         <select data-addon="category" class="form-select text-xs sm:col-span-2">
             <option value="meal" ${addon.category === 'meal' ? 'selected' : ''}>وجبة</option>
             <option value="extra" ${addon.category !== 'meal' ? 'selected' : ''}>إضافة</option>
@@ -5345,15 +5352,18 @@ function readStayFields(prefix) {
     if (textValue('checkout')) stay.checkOutTime = textValue('checkout');
 
     document.querySelectorAll(`#${prefix}-stay-addons .stay-addon-row`).forEach((row) => {
-        const title = row.querySelector('[data-addon="title"]')?.value.trim() || '';
+        const titleEn = row.querySelector('[data-addon="title"]')?.value.trim() || '';
         const titleAr = row.querySelector('[data-addon="titleAr"]')?.value.trim() || '';
+        const title = titleEn || titleAr;
+        const descriptionEn = row.querySelector('[data-addon="description"]')?.value.trim() || '';
+        const descriptionAr = row.querySelector('[data-addon="descriptionAr"]')?.value.trim() || '';
         const price = Number(row.querySelector('[data-addon="price"]')?.value);
         if ((!title && !titleAr) || !Number.isFinite(price) || price < 0) return;
         const addon = {
             title,
-            titleAr: row.querySelector('[data-addon="titleAr"]')?.value.trim() || '',
-            description: row.querySelector('[data-addon="description"]')?.value.trim() || '',
-            descriptionAr: row.querySelector('[data-addon="descriptionAr"]')?.value.trim() || '',
+            titleAr,
+            description: descriptionEn || descriptionAr,
+            descriptionAr,
             price,
             category: row.querySelector('[data-addon="category"]')?.value === 'meal' ? 'meal' : 'extra',
             active: true,
@@ -5762,8 +5772,9 @@ function previewAdGalleryFiles(input) {
 
 async function handleAdvertisementFormSubmit(e) {
     e.preventDefault();
-    const title = document.getElementById('ad-modal-title').value.trim();
+    const titleEn = document.getElementById('ad-modal-title').value.trim();
     const titleAr = document.getElementById('ad-modal-title-ar').value.trim();
+    const title = titleEn || titleAr;
     const category = document.getElementById('ad-modal-category').value || null;
     const unitType = document.getElementById('ad-modal-unit-type').value || null;
     const city = document.getElementById('ad-modal-city')?.value || null;
@@ -5775,17 +5786,20 @@ async function handleAdvertisementFormSubmit(e) {
     const pricingUnit = document.getElementById('ad-modal-pricing-unit').value || 'per_night';
     const minDuration = document.getElementById('ad-modal-min-duration').value || 1;
 
-    const location = document.getElementById('ad-modal-location').value.trim();
+    const locationEn = document.getElementById('ad-modal-location').value.trim();
     const locationAr = document.getElementById('ad-modal-location-ar').value.trim();
-    const address = document.getElementById('ad-modal-address').value.trim();
+    const location = locationEn || locationAr;
+    const addressEn = document.getElementById('ad-modal-address').value.trim();
     const addressAr = document.getElementById('ad-modal-address-ar').value.trim();
+    const address = addressEn || addressAr;
     const latVal = document.getElementById('ad-modal-latitude')?.value?.trim();
     const lngVal = document.getElementById('ad-modal-longitude')?.value?.trim();
     const latitude = (latVal !== '' && latVal !== undefined && !isNaN(Number(latVal))) ? Number(latVal) : null;
     const longitude = (lngVal !== '' && lngVal !== undefined && !isNaN(Number(lngVal))) ? Number(lngVal) : null;
 
-    const description = readHtmlEditor('ad-modal-description');
+    const descriptionEn = readHtmlEditor('ad-modal-description');
     const descriptionAr = readHtmlEditor('ad-modal-description-ar');
+    const description = descriptionEn || descriptionAr;
     const active = document.getElementById('ad-modal-active').checked;
     const isFlashSale = document.getElementById('ad-modal-flashsale')?.checked === true;
     const owner = document.getElementById('ad-modal-owner')?.value || null;
@@ -6858,18 +6872,21 @@ async function handleCreateHotelRoomSubmit(e) {
         return;
     }
 
-    const title = document.getElementById('hroom-title')?.value.trim();
+    const titleEn = document.getElementById('hroom-title')?.value.trim() || '';
     const titleAr = document.getElementById('hroom-title-ar')?.value.trim() || '';
+    const title = titleEn || titleAr;
     const roomNumber = document.getElementById('hroom-number')?.value.trim();
     const roomType = document.getElementById('hroom-type')?.value || 'standard';
     const price = Number(document.getElementById('hroom-price')?.value || 0);
     const adults = Number(document.getElementById('hroom-adults')?.value || 2);
     const children = Number(document.getElementById('hroom-children')?.value || 0);
     const bedsCount = Number(document.getElementById('hroom-beds-count')?.value || 1);
-    const bedType = document.getElementById('hroom-bed-type')?.value.trim() || 'King Bed';
+    const bedTypeEn = document.getElementById('hroom-bed-type')?.value.trim() || '';
     const bedTypeAr = document.getElementById('hroom-bed-type-ar')?.value.trim() || '';
-    const description = document.getElementById('hroom-description')?.value.trim() || '';
+    const bedType = bedTypeEn || bedTypeAr || 'King Bed';
+    const descriptionEn = document.getElementById('hroom-description')?.value.trim() || '';
     const descriptionAr = document.getElementById('hroom-description-ar')?.value.trim() || '';
+    const description = descriptionEn || descriptionAr;
     const amenitiesStr = document.getElementById('hroom-amenities')?.value.trim() || '';
     const amenitiesArStr = document.getElementById('hroom-amenities-ar')?.value.trim() || '';
     const areaRaw = document.getElementById('hroom-area')?.value;
@@ -6879,8 +6896,8 @@ async function handleCreateHotelRoomSubmit(e) {
         return;
     }
 
-    const amenities = amenitiesStr ? amenitiesStr.split(',').map(s => s.trim()).filter(Boolean) : [];
     const amenitiesAr = amenitiesArStr ? amenitiesArStr.split(',').map(s => s.trim()).filter(Boolean) : [];
+    const amenities = amenitiesStr ? amenitiesStr.split(',').map(s => s.trim()).filter(Boolean) : amenitiesAr;
     const imageInput = document.getElementById('hroom-images');
     const imageFiles = Array.from(imageInput?.files || []);
 
@@ -7635,8 +7652,9 @@ async function handleOwnerListingSubmit(e) {
     }
     const adId = ad.id || ad._id;
 
-    const title = document.getElementById('owner-form-title')?.value.trim();
+    const titleEn = document.getElementById('owner-form-title')?.value.trim() || '';
     const titleAr = document.getElementById('owner-form-title-ar')?.value.trim() || '';
+    const title = titleEn || titleAr;
     if (!title) {
         showToast('عنوان الإعلان مطلوب', 'error');
         return;
@@ -7646,8 +7664,9 @@ async function handleOwnerListingSubmit(e) {
     const unitType = document.getElementById('owner-form-unit-type')?.value || null;
     const city = document.getElementById('owner-form-city')?.value || null;
     const region = document.getElementById('owner-form-region')?.value || null;
-    const description = readHtmlEditor('owner-form-description');
+    const descriptionEn = readHtmlEditor('owner-form-description');
     const descriptionAr = readHtmlEditor('owner-form-description-ar');
+    const description = descriptionEn || descriptionAr;
 
     const basePrice = parseFloat(document.getElementById('owner-form-base-price')?.value) || 0;
     const pricingUnit = document.getElementById('owner-form-pricing-unit')?.value || 'per_night';
@@ -7655,10 +7674,12 @@ async function handleOwnerListingSubmit(e) {
     const discountType = document.getElementById('owner-form-discount-type')?.value || 'none';
     const discountValue = parseFloat(document.getElementById('owner-form-discount-value')?.value) || 0;
 
-    const location = document.getElementById('owner-form-location')?.value.trim() || '';
+    const locationEn = document.getElementById('owner-form-location')?.value.trim() || '';
     const locationAr = document.getElementById('owner-form-location-ar')?.value.trim() || '';
-    const address = document.getElementById('owner-form-address')?.value.trim() || '';
+    const location = locationEn || locationAr;
+    const addressEn = document.getElementById('owner-form-address')?.value.trim() || '';
     const addressAr = document.getElementById('owner-form-address-ar')?.value.trim() || '';
+    const address = addressEn || addressAr;
     const lat = document.getElementById('owner-form-latitude')?.value;
     const lng = document.getElementById('owner-form-longitude')?.value;
 
@@ -8471,7 +8492,20 @@ async function sendNotification(event) {
 
 // ─── INITIALIZATION ───────────────────────────────────────────────────────────
 
+function useArabicOnlyInputs() {
+    document.querySelectorAll('label').forEach((label) => {
+        if (!/\(English\)/i.test(label.textContent || '')) return;
+        const wrap = label.parentElement;
+        if (!wrap) return;
+        wrap.querySelectorAll('input, textarea').forEach((el) => {
+            el.required = false;
+        });
+        wrap.classList.add('hidden');
+    });
+}
+
 document.addEventListener('DOMContentLoaded', () => {
+    useArabicOnlyInputs();
     initHtmlEditors();
     applyLanguage();
     checkAuth();

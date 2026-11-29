@@ -1,5 +1,6 @@
 const mongoose = require('mongoose');
 const { staySchema } = require('../../advertisements/stayOptions');
+const { fillPairs, queueTranslations, translateText } = require('../../../../utils/translationService');
 
 const roomSchema = new mongoose.Schema(
     {
@@ -219,6 +220,27 @@ roomSchema.pre('validate', function (next) {
     }
 
     next();
+});
+
+roomSchema.pre('save', async function translateRoomCopy() {
+    const sources = await fillPairs(this, ['title', 'description']);
+    if (this.beds) sources.push(...await fillPairs(this.beds, ['bedType']));
+    if (this.stay) {
+        sources.push(...await fillPairs(this.stay, ['taxLabel']));
+        for (const addon of this.stay.addOns || []) {
+            sources.push(...await fillPairs(addon, ['title', 'description']));
+        }
+        this.markModified('stay');
+    }
+    if (Array.isArray(this.amenitiesAr) && this.amenitiesAr.length && (this.isNew || this.isModified('amenitiesAr'))) {
+        const translated = [];
+        for (const item of this.amenitiesAr) {
+            translated.push(await translateText(item, 'en', 'ar') || item);
+        }
+        this.amenities = translated;
+        sources.push(...this.amenitiesAr);
+    }
+    queueTranslations(sources);
 });
 
 roomSchema.index({ hotel: 1, active: 1, 'pricing.finalPrice': 1 });

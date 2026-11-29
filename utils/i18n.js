@@ -40,11 +40,10 @@ const detectLocale = (acceptLanguageHeader = '') => {
                 quality: qPart ? parseFloat(qPart) : 1,
             };
         })
-        .filter((lang) => lang.code)
+        .filter((lang) => /^[a-z]{2,3}$/.test(lang.code))
         .sort((a, b) => b.quality - a.quality);
 
-    const match = languages.find((lang) => SUPPORTED_LOCALES.includes(lang.code));
-    return match ? match.code : DEFAULT_LOCALE;
+    return languages.length ? languages[0].code : DEFAULT_LOCALE;
 };
 
 /**
@@ -54,7 +53,7 @@ const detectLocale = (acceptLanguageHeader = '') => {
  */
 const normalizeLocale = (value) => {
     const code = String(value || '').trim().toLowerCase().split(/[-_]/)[0];
-    return SUPPORTED_LOCALES.includes(code) ? code : null;
+    return /^[a-z]{2,3}$/.test(code) ? code : null;
 };
 
 /**
@@ -66,7 +65,8 @@ const i18nMiddleware = (req, res, next) => {
     const queryLocale = normalizeLocale(req.query?.lang);
     req.locale = headerLocale || queryLocale || detectLocale(req.headers['accept-language']);
     req.localeExact = String(req.headers['x-locale-exact'] || '') === '1';
-    req.t = (key, vars) => translate(req.locale, key, vars);
+    const messageLocale = req.locale === 'ar' ? 'ar' : 'en';
+    req.t = (key, vars) => translate(messageLocale, key, vars);
 
     res.setHeader('Content-Language', req.locale);
     next();

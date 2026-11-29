@@ -289,7 +289,8 @@ exports.getCityData = async (req, res, next) => {
 };
 
 exports.create = async (req, res, next) => {
-    const name = req.body.name ? req.body.name.trim() : '';
+    const nameAr = req.body.nameAr ? String(req.body.nameAr).trim() : '';
+    const name = (req.body.name ? req.body.name.trim() : '') || nameAr;
     if (!name) {
         return next(new APIError('validation.nameRequired', 400));
     }
@@ -308,7 +309,7 @@ exports.create = async (req, res, next) => {
 
     const city = new City({
         name,
-        nameAr: req.body.nameAr ? String(req.body.nameAr).trim() : '',
+        nameAr,
         image,
         active,
         order,
@@ -337,17 +338,16 @@ exports.update = async (req, res, next) => {
         return next(new APIError('errors.cityNotFound', 404));
     }
 
-    if (req.body.name !== undefined) {
-        const trimmedName = req.body.name.trim();
-        if (!trimmedName) {
+    if (req.body.name !== undefined || req.body.nameAr !== undefined) {
+        const trimmedName = req.body.name ? String(req.body.name).trim() : '';
+        const trimmedAr = req.body.nameAr !== undefined ? String(req.body.nameAr || '').trim() : city.nameAr;
+        const nextName = trimmedName || trimmedAr;
+        if (!nextName) {
             return next(new APIError('validation.nameRequired', 400));
         }
-        city.name = trimmedName;
+        if (req.body.name !== undefined) city.name = nextName;
+        if (req.body.nameAr !== undefined) city.nameAr = trimmedAr;
     }
-    if (req.body.nameAr !== undefined) {
-        city.nameAr = String(req.body.nameAr || '').trim();
-    }
-
     if (req.body.active !== undefined) {
         city.active = String(req.body.active) === 'true';
     }

@@ -53,7 +53,12 @@ exports.getOne = async (req, res, next) => {
 
 exports.create = async (req, res, next) => {
     try {
-        const { titleEn, titleAr, descriptionEn, descriptionAr, order, active } = req.body;
+        let { titleEn, titleAr, descriptionEn, descriptionAr, order, active } = req.body;
+        titleAr = String(titleAr || '').trim();
+        titleEn = String(titleEn || '').trim() || titleAr;
+        descriptionAr = String(descriptionAr || '').trim();
+        descriptionEn = String(descriptionEn || '').trim() || descriptionAr;
+        if (!titleAr && titleEn) titleAr = titleEn;
 
         if (!titleEn || !titleAr) return next(new APIError('errors.missingFields', 400));
 

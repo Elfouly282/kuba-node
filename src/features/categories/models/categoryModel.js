@@ -1,4 +1,5 @@
 const mongoose = require('mongoose');
+const { bindArabicSource } = require('../../../../utils/translationService');
 
 const categorySchema = new mongoose.Schema(
     {
@@ -41,5 +42,7 @@ const categorySchema = new mongoose.Schema(
         },
     }
 );
+
+bindArabicSource(categorySchema, ['name']);
 
 module.exports = mongoose.model('Category', categorySchema);

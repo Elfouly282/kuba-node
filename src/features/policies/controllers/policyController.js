@@ -24,7 +24,7 @@ exports.renderPrivacyPage = async (req, res, next) => {
         const policy = await loadPrivacyPolicy();
         const lang = pickLang(req);
         res.set('Cache-Control', 'no-cache');
-        res.type('html').send(renderPrivacyHtml(policy, lang));
+        res.type('html').send(await renderPrivacyHtml(policy, lang));
     } catch (err) {
         next(err);
     }
@@ -36,10 +36,10 @@ exports.updatePrivacyPolicy = async (req, res, next) => {
             return next(new APIError('errors.somethingWentWrong', 503));
         }
 
-        const titleEn = String(req.body.titleEn || '').trim();
         const titleAr = String(req.body.titleAr || '').trim();
-        const contentEn = String(req.body.contentEn || '').trim();
+        const titleEn = String(req.body.titleEn || '').trim() || titleAr;
         const contentAr = String(req.body.contentAr || '').trim();
+        const contentEn = String(req.body.contentEn || '').trim() || contentAr;
         const contactEmail = String(req.body.contactEmail || '').trim();
 
         if (!titleEn || !titleAr || !contentEn || !contentAr) {
@@ -50,17 +50,14 @@ exports.updatePrivacyPolicy = async (req, res, next) => {
         }
 
         await loadPrivacyPolicy();
-        const policy = await Policy.findOneAndUpdate(
-            { slug: 'privacy-policy' },
-            {
-                titleEn,
-                titleAr,
-                contentEn,
-                contentAr,
-                contactEmail: contactEmail || defaultPrivacyPolicy.contactEmail,
-            },
-            { new: true, runValidators: true }
-        );
+        const policy = await Policy.findOne({ slug: 'privacy-policy' });
+        if (!policy) return next(new APIError('errors.somethingWentWrong', 404));
+        policy.titleEn = titleEn;
+        policy.titleAr = titleAr;
+        policy.contentEn = contentEn;
+        policy.contentAr = contentAr;
+        policy.contactEmail = contactEmail || defaultPrivacyPolicy.contactEmail;
+        await policy.save();
 
         SuccessResponse.ok(res, {
             message: req.t('messages.privacyPolicyUpdated'),

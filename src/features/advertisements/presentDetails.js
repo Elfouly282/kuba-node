@@ -7,6 +7,7 @@ const {
     buildDetailsHtml,
 } = require('../../utils/descriptionHtml');
 const { responseLocale, presentAttributeValues, pickText } = require('../../../utils/localize');
+const { warmLocale } = require('../../../utils/translationService');
 
 const unitTypeIdOf = (ad) => {
     const unitType = ad?.unitType;
@@ -33,6 +34,10 @@ const attachDetailsHtml = async (items, req) => {
             if (!grouped.has(id)) grouped.set(id, []);
             grouped.get(id).push(def);
         });
+    }
+
+    if (locale !== 'ar' && locale !== 'en') {
+        await warmLocale([list, ...grouped.values()], locale);
     }
 
     list.forEach((ad) => {

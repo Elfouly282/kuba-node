@@ -1,4 +1,5 @@
 const mongoose = require('mongoose');
+const { fillPairs, queueTranslations, translateText } = require('../../../../utils/translationService');
 
 const unitTypeAttributeSchema = new mongoose.Schema(
     {
@@ -103,6 +104,19 @@ const unitTypeAttributeSchema = new mongoose.Schema(
         },
     }
 );
+
+unitTypeAttributeSchema.pre('save', async function translateAttributeCopy() {
+    const sources = await fillPairs(this, ['name', 'unit']);
+    if (Array.isArray(this.optionsAr) && this.optionsAr.length && (this.isNew || this.isModified('optionsAr'))) {
+        const translated = [];
+        for (const item of this.optionsAr) {
+            translated.push(await translateText(item, 'en', 'ar') || item);
+        }
+        this.options = translated;
+        sources.push(...this.optionsAr);
+    }
+    queueTranslations(sources);
+});
 
 unitTypeAttributeSchema.index({ unitType: 1, key: 1 }, { unique: true });
 

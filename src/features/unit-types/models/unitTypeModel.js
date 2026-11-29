@@ -1,5 +1,6 @@
 const mongoose = require('mongoose');
 const toKey = require('../../../utils/toKey');
+const { bindArabicSource } = require('../../../../utils/translationService');
 
 const unitTypeSchema = new mongoose.Schema(
     {
@@ -81,6 +82,8 @@ const unitTypeSchema = new mongoose.Schema(
         },
     }
 );
+
+bindArabicSource(unitTypeSchema, ['name', 'description']);
 
 unitTypeSchema.pre('save', function (next) {
     if (!this.slug || this.isModified('name')) {

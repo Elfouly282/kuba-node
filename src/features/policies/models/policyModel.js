@@ -1,4 +1,5 @@
 const mongoose = require('mongoose');
+const { bindArabicSource } = require('../../../../utils/translationService');
 
 const policySchema = new mongoose.Schema(
     {
@@ -39,5 +40,7 @@ const policySchema = new mongoose.Schema(
     },
     { timestamps: true }
 );
+
+bindArabicSource(policySchema, ['titleEn', 'contentEn']);
 
 module.exports = mongoose.model('Policy', policySchema);

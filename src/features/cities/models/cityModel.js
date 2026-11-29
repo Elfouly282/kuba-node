@@ -1,5 +1,6 @@
 const mongoose = require('mongoose');
 const { buildZoneGeometry } = require('../../../utils/geospatial');
+const { bindArabicSource } = require('../../../../utils/translationService');
 
 const citySchema = new mongoose.Schema(
     {
@@ -103,5 +104,7 @@ citySchema.pre('save', function (next) {
     }
     next();
 });
+
+bindArabicSource(citySchema, ['name']);
 
 module.exports = mongoose.model('City', citySchema);

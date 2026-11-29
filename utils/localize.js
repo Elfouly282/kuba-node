@@ -1,4 +1,6 @@
 const { DEFAULT_LOCALE } = require('./i18n');
+const { lookupSync, hasArabic, registerUiPhrases, warmLocale } = require('./translationService');
+const { applyDisplayCurrency } = require('./exchangeRate');
 
 /**
  * Picks the En/Ar value for a bilingual field based on locale.
@@ -105,7 +107,10 @@ const localizeOrders = (orders, locale = DEFAULT_LOCALE) =>
 
 const isAdminRequest = (req) => /\/api\/v1\/admin(\/|\?|$)/.test(String(req?.originalUrl || ''));
 
-const responseLocale = (req) => (req?.locale === 'ar' ? 'ar' : 'en');
+const responseLocale = (req) => {
+    const code = String(req?.locale || '').trim().toLowerCase();
+    return /^[a-z]{2,3}$/.test(code) ? code : DEFAULT_LOCALE;
+};
 
 const isTextValue = (value) => {
     if (typeof value === 'string') return true;
@@ -118,15 +123,30 @@ const pickText = (en, ar, locale = DEFAULT_LOCALE, exact = false) => {
     if (englishList || arabicList) {
         const english = englishList || [];
         const arabic = arabicList || [];
-        if (exact) return locale === 'ar' ? arabic : english;
-        if (locale === 'ar') return arabic.length ? arabic : english;
-        return english.length ? english : arabic;
+        if (locale === 'ar') return exact ? arabic : (arabic.length ? arabic : english);
+        if (locale === 'en') return exact ? english : (english.length ? english : arabic);
+        const count = Math.max(english.length, arabic.length);
+        const translated = [];
+        for (let index = 0; index < count; index += 1) {
+            const arItem = arabic[index] || '';
+            const enItem = english[index] || '';
+            const source = arItem || enItem;
+            const stored = lookupSync(source, hasArabic(source) ? 'ar' : 'en', locale);
+            translated.push(stored || (exact ? '' : (enItem || arItem)));
+        }
+        return translated.filter((item) => item !== '');
     }
 
     const english = en == null ? '' : String(en);
     const arabic = ar == null ? '' : String(ar);
-    if (exact) return locale === 'ar' ? arabic : english;
-    if (locale === 'ar') return arabic || english;
+    if (locale === 'ar') return exact ? arabic : (arabic || english);
+    if (locale === 'en') return exact ? english : (english || arabic);
+
+    const source = arabic || english;
+    const sourceLang = hasArabic(source) ? 'ar' : 'en';
+    const stored = lookupSync(source, sourceLang, locale);
+    if (stored) return stored;
+    if (exact) return '';
     return english || arabic;
 };
 
@@ -137,6 +157,7 @@ const pickText = (en, ar, locale = DEFAULT_LOCALE, exact = false) => {
 const presentTexts = (obj, fields, req) => {
     if (!obj || typeof obj !== 'object' || !req) return obj;
     const locale = responseLocale(req);
+    if (locale !== 'ar' && locale !== 'en') return obj;
     const exact = Boolean(req.localeExact);
 
     fields.forEach((field) => {
@@ -152,10 +173,11 @@ const presentTexts = (obj, fields, req) => {
 
 const presentOptions = (obj, req) => {
     if (!obj || typeof obj !== 'object' || !req) return obj;
+    const locale = responseLocale(req);
+    if (locale !== 'ar' && locale !== 'en') return obj;
     const english = Array.isArray(obj.options) ? obj.options.map((item) => String(item)) : [];
     const arabic = Array.isArray(obj.optionsAr) ? obj.optionsAr.map((item) => String(item)) : [];
 
-    const locale = responseLocale(req);
     const exact = Boolean(req.localeExact);
     obj.options = english.map((item, index) => {
         if (exact) return locale === 'ar' ? (arabic[index] || '') : (item || '');
@@ -175,6 +197,14 @@ const mapOptionValue = (value, options, optionsAr, locale) => {
     const englishIndex = english.findIndex((item) => String(item) === text);
     const arabicIndex = arabic.findIndex((item) => String(item) === text);
     if (locale === 'ar' && englishIndex >= 0 && arabic[englishIndex]) return arabic[englishIndex];
+    if (locale === 'en' && arabicIndex >= 0 && english[arabicIndex]) return english[arabicIndex];
+    if (locale !== 'ar' && locale !== 'en') {
+        const source = (englishIndex >= 0 && arabic[englishIndex]) || (arabicIndex >= 0 ? arabic[arabicIndex] : '');
+        const stored = source ? lookupSync(source, 'ar', locale) : '';
+        if (stored) return stored;
+        if (englishIndex >= 0) return english[englishIndex];
+        if (arabicIndex >= 0 && english[arabicIndex]) return english[arabicIndex];
+    }
     if (locale !== 'ar' && arabicIndex >= 0 && english[arabicIndex]) return english[arabicIndex];
     return value;
 };
@@ -246,8 +276,10 @@ const PAYMENT_SUBTITLES = {
 
 const unitName = (pricingUnit, quantity, locale) => {
     const names = UNIT_NAMES[pricingUnit] || { en: ['unit', 'units'], ar: ['وحدة', 'وحدات'] };
-    const pair = locale === 'ar' ? names.ar : names.en;
-    return Number(quantity) === 1 ? pair[0] : pair[1];
+    const index = Number(quantity) === 1 ? 0 : 1;
+    if (locale === 'ar') return names.ar[index];
+    if (locale === 'en') return names.en[index];
+    return lookupSync(names.ar[index], 'ar', locale) || names.en[index];
 };
 
 const collapseBilingual = (obj, locale, exact) => {
@@ -289,20 +321,30 @@ const collapseBilingual = (obj, locale, exact) => {
     });
 };
 
+const phrase = (pair, locale) => {
+    if (locale === 'ar') return pair.ar;
+    if (locale === 'en') return pair.en;
+    return lookupSync(pair.ar, 'ar', locale) || pair.en;
+};
+
 const relabelKnownCopy = (obj, locale) => {
-    const lang = locale === 'ar' ? 'ar' : 'en';
+    const lang = locale === 'ar' ? 'ar' : (locale === 'en' ? 'en' : locale);
     if (obj && QUOTE_LINE_LABELS[obj.key]) {
-        obj.label = QUOTE_LINE_LABELS[obj.key][lang];
+        obj.label = phrase(QUOTE_LINE_LABELS[obj.key], lang);
         if (obj.key === 'service' && obj.percent != null) {
             obj.label = lang === 'ar'
                 ? `رسوم الخدمة (${obj.percent}%)`
-                : `Service fee (${obj.percent}%)`;
+                : (lang === 'en'
+                    ? `Service fee (${obj.percent}%)`
+                    : `${phrase({ ar: 'رسوم الخدمة', en: 'Service fee' }, lang)} (${obj.percent}%)`);
         }
         if (obj.key === 'tax') {
             const taxLabel = obj.taxLabel || (lang === 'ar' ? 'ضريبة' : 'VAT');
             obj.label = lang === 'ar'
                 ? `الضرائب (${taxLabel} ${obj.percent}%)`
-                : `Taxes (${taxLabel} ${obj.percent}%)`;
+                : (lang === 'en'
+                    ? `Taxes (${taxLabel} ${obj.percent}%)`
+                    : `${phrase({ ar: 'الضرائب', en: 'Taxes' }, lang)} (${taxLabel} ${obj.percent}%)`);
         }
         if (obj.key === 'room' && obj.quantity && obj.unit) {
             obj.quantityLabel = `${obj.quantity} ${unitName(obj.unit, obj.quantity, lang)}`;
@@ -313,14 +355,14 @@ const relabelKnownCopy = (obj, locale) => {
         const known = PAYMENT_LABELS[obj.method];
         const current = obj.methodLabel;
         if (!current || current === known.en || current === known.ar || current === obj.method) {
-            obj.methodLabel = known[lang];
+            obj.methodLabel = phrase(known, lang);
         }
     }
 
     if (obj && PAYMENT_SUBTITLES[obj.key] && Object.prototype.hasOwnProperty.call(obj, 'subtitle')) {
         const known = PAYMENT_SUBTITLES[obj.key];
         if (obj.subtitle === known.en || obj.subtitle === known.ar || obj.subtitle === '') {
-            obj.subtitle = known[lang];
+            obj.subtitle = phrase(known, lang);
         }
     }
 };
@@ -339,7 +381,7 @@ const isMongooseDocument = (value) => Boolean(
  */
 const localizePayload = (value, locale = DEFAULT_LOCALE, options = {}, seen = new WeakSet()) => {
     const exact = Boolean(options.exact);
-    const lang = locale === 'ar' ? 'ar' : 'en';
+    const lang = /^[a-z]{2,3}$/.test(String(locale || '')) ? String(locale) : DEFAULT_LOCALE;
     if (value == null || typeof value !== 'object') return value;
     if (value instanceof Date) return value;
     if (typeof Buffer !== 'undefined' && Buffer.isBuffer(value)) return value;
@@ -367,7 +409,7 @@ const localizePayload = (value, locale = DEFAULT_LOCALE, options = {}, seen = ne
 
 const presentReceiptLine = (line, locale = DEFAULT_LOCALE) => {
     if (!line || line.amount === undefined || line.amount === null) return null;
-    const lang = locale === 'ar' ? 'ar' : 'en';
+    const lang = /^[a-z]{2,3}$/.test(String(locale || '')) ? String(locale) : DEFAULT_LOCALE;
     const copy = { ...line };
     if (copy.taxLabel != null || copy.taxLabelAr != null) {
         copy.taxLabel = pickText(copy.taxLabel, copy.taxLabelAr, lang, false);
@@ -380,6 +422,7 @@ const presentReceiptLine = (line, locale = DEFAULT_LOCALE) => {
         label: copy.label || '',
         amount: copy.amount,
     };
+    if (copy.key) row.key = copy.key;
     if (copy.quantityLabel) row.quantityLabel = copy.quantityLabel;
     return row;
 };
@@ -387,26 +430,41 @@ const presentReceiptLine = (line, locale = DEFAULT_LOCALE) => {
 const localizeResponseMiddleware = (req, res, next) => {
     const original = res.json.bind(res);
     res.json = (body) => {
-        try {
-            return original(localizePayload(body, req.locale || DEFAULT_LOCALE, {
-                exact: Boolean(req.localeExact),
-            }));
-        } catch (err) {
-            console.error('localize response failed', err);
-            return original(body);
-        }
+        const locale = req.locale || DEFAULT_LOCALE;
+        const admin = isAdminRequest(req);
+        Promise.resolve()
+            .then(async () => {
+                if (!admin && locale !== 'ar' && locale !== 'en') {
+                    await warmLocale(body, locale);
+                }
+                let payload = localizePayload(body, locale, { exact: Boolean(req.localeExact) });
+                if (!admin) payload = await applyDisplayCurrency(payload, locale);
+                return original(payload);
+            })
+            .catch((err) => {
+                console.error('localize response failed', err);
+                return original(body);
+            });
     };
     next();
 };
 
 const readPair = (body, field) => {
     const source = body || {};
-    const english = source[field] !== undefined ? source[field] : source[`${field}En`];
-    return {
-        en: english == null ? '' : String(english).trim(),
-        ar: source[`${field}Ar`] == null ? '' : String(source[`${field}Ar`]).trim(),
-    };
+    const englishRaw = source[field] !== undefined ? source[field] : source[`${field}En`];
+    let en = englishRaw == null ? '' : String(englishRaw).trim();
+    let ar = source[`${field}Ar`] == null ? '' : String(source[`${field}Ar`]).trim();
+    if (!ar && hasArabic(en)) ar = en;
+    if (!en && ar) en = ar;
+    return { en, ar };
 };
+
+registerUiPhrases([
+    'إجمالي الغرفة', 'الخصم', 'رسوم النظافة', 'رسوم الخدمة', 'الضرائب', 'ضريبة',
+    'ليلة', 'ليالي', 'يوم', 'أيام', 'ساعة', 'ساعات', 'رحلة', 'رحلات', 'حجز', 'حجوزات', 'وحدة', 'وحدات',
+    'عند الوصول', 'بطاقة', 'محفظة', 'أونلاين', 'كاش ومنفذ دفع',
+    'نعم', 'المواصفات', 'الوصف', 'الموقع', 'آخر تحديث', 'للتواصل',
+]);
 
 module.exports = {
     pickLocalized,

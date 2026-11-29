@@ -1,4 +1,5 @@
 const mongoose = require('mongoose');
+const { bindArabicSource } = require('../../../../utils/translationService');
 
 const paymentMethodSchema = new mongoose.Schema(
     {
@@ -71,5 +72,7 @@ const paymentMethodSchema = new mongoose.Schema(
         },
     }
 );
+
+bindArabicSource(paymentMethodSchema, ['name', 'subtitle']);
 
 module.exports = mongoose.model('PaymentMethod', paymentMethodSchema);
