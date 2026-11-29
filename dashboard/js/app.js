@@ -1312,10 +1312,10 @@ function renderListingRequestsTable() {
 
     tbody.innerHTML = state.listingRequests.map((item) => {
         const reqId = item.id || item._id;
-        const user = item.user || {};
+        const account = item.dashboardAccount || {};
         const ad = item.advertisement || {};
-        const userName = user.name || '—';
-        const userEmail = user.email || '—';
+        const userName = account.name || '—';
+        const userEmail = account.email || '—';
         const adTitle = ad.title || ad.titleAr || '—';
         const adId = ad.id || ad._id;
         const cityName = ad.city?.nameAr || ad.city?.name || '';
@@ -1332,7 +1332,7 @@ function renderListingRequestsTable() {
                 <td>
                     <div class="font-bold text-sm text-slate-900">${userName}</div>
                     <div class="text-xs text-slate-500">${userEmail}</div>
-                    ${user.phone ? `<div class="text-xs text-slate-400">${user.phone}</div>` : ''}
+                    ${account.phone ? `<div class="text-xs text-slate-400">${account.phone}</div>` : ''}
                 </td>
                 <td>
                     <div class="flex items-start gap-2">

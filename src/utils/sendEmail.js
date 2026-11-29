@@ -91,13 +91,13 @@ const sendOwnerRequestApprovedEmail = (to, name, listingTitle, locale) => {
                <h2>${greeting(name, true)}</h2>
                <p>يسعدنا إبلاغك بأنه تم <strong>قبول</strong> طلبك للتسجيل كمقدّم خدمة على <strong>Kuba</strong>.</p>
                <p>تم تفعيل حسابك كصاحب إعلان، وإعلانك «<strong>${title}</strong>» أصبح منشوراً في التطبيق.</p>
-               <p>يمكنك تسجيل الدخول من لوحة المالك لمتابعة الحجوزات وتعديل الإعلان.</p>
+               <p>سجّل الدخول إلى لوحة المالك عبر <strong>/admin</strong> بنفس البريد وكلمة المرور اللي قدّمتهما في الطلب.</p>
            </div>`
         : `<div style="font-family:Arial,sans-serif;max-width:600px;margin:auto">
                <h2>${greeting(name, false)}</h2>
                <p>Great news — your request to join <strong>Kuba</strong> as a host has been <strong>approved</strong>.</p>
                <p>Your account is now active as a host, and your listing «<strong>${title}</strong>» is live in the app.</p>
-               <p>Log in to the owner dashboard to manage bookings and update your listing.</p>
+               <p>Sign in at <strong>/admin</strong> with the same @kuba-app.com email and password you submitted in your application.</p>
            </div>`;
 
     return sendEmail(to, subject, html);

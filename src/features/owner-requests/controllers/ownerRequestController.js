@@ -22,16 +22,17 @@ const formatRequest = async (doc, req) => {
     if (!doc) return null;
     const obj = typeof doc.toJSON === 'function' ? doc.toJSON() : { ...doc };
 
-    if (obj.user && typeof obj.user === 'object' && obj.user._id) {
-        obj.user = {
-            id: obj.user._id,
-            name: obj.user.name,
-            email: obj.user.email,
-            phone: obj.user.phone,
-            role: obj.user.role,
-            active: obj.user.active,
-            isEmailVerified: obj.user.isEmailVerified,
-        };
+    obj.dashboardAccount = {
+        name: obj.ownerName,
+        email: obj.ownerEmail,
+        phone: obj.ownerPhone || null,
+    };
+    delete obj.ownerName;
+    delete obj.ownerEmail;
+    delete obj.ownerPhone;
+
+    if (obj.ownerUser && typeof obj.ownerUser === 'object' && (obj.ownerUser._id || obj.ownerUser.id)) {
+        obj.dashboardAccount.userId = obj.ownerUser._id || obj.ownerUser.id;
     }
 
     if (obj.advertisement && typeof obj.advertisement === 'object' && obj.advertisement._id) {
@@ -50,6 +51,11 @@ const formatRequest = async (doc, req) => {
 };
 
 exports.submit = async (req, res, next) => {
+    const app = req.validatedOwnerApplication;
+    if (!app) {
+        return next(new APIError('errors.ownerDashboardAccountRequired', 400));
+    }
+
     let advertisement;
     try {
         advertisement = await createPendingAdvertisement(req);
@@ -58,18 +64,15 @@ exports.submit = async (req, res, next) => {
     }
 
     const ownerRequest = await OwnerRegistrationRequest.create({
-        user: req.user._id,
+        ownerName: app.ownerName,
+        ownerEmail: app.ownerEmail,
+        ownerPhone: app.ownerPhone,
+        ownerPasswordPending: app.ownerPassword,
         advertisement: advertisement._id,
         status: 'pending',
     });
 
-    if (!advertisement.owner) {
-        advertisement.owner = req.user._id;
-        await advertisement.save();
-    }
-
     const populated = await OwnerRegistrationRequest.findById(ownerRequest._id)
-        .populate({ path: 'user', select: 'name email phone role active isEmailVerified' })
         .populate({ path: 'advertisement', populate: POPULATE_AD });
 
     SuccessResponse.created(res, {
@@ -77,21 +80,6 @@ exports.submit = async (req, res, next) => {
         data: {
             request: await formatRequest(populated, req),
         },
-    });
-};
-
-exports.getMyRequest = async (req, res, next) => {
-    const latest = await OwnerRegistrationRequest.findOne({ user: req.user._id })
-        .sort({ createdAt: -1 })
-        .populate({ path: 'user', select: 'name email phone role' })
-        .populate({ path: 'advertisement', populate: POPULATE_AD });
-
-    if (!latest) {
-        return next(new APIError('errors.ownerRequestNotFound', 404));
-    }
-
-    SuccessResponse.ok(res, {
-        data: { request: await formatRequest(latest, req) },
     });
 };
 
@@ -108,21 +96,18 @@ exports.getAll = async (req, res, next) => {
 
         if (req.query.search) {
             const regex = new RegExp(req.query.search.trim(), 'i');
-            const users = await User.find({
-                $or: [{ email: regex }, { name: regex }, { phone: regex }],
-            })
-                .setOptions({ includeInactive: true })
-                .select('_id');
             const ads = await Advertisement.find({ title: regex }).select('_id');
             filter.$or = [
-                { user: { $in: users.map((u) => u._id) } },
+                { ownerName: regex },
+                { ownerEmail: regex },
+                { ownerPhone: regex },
                 { advertisement: { $in: ads.map((a) => a._id) } },
             ];
         }
 
         const total = await OwnerRegistrationRequest.countDocuments(filter);
         const requests = await OwnerRegistrationRequest.find(filter)
-            .populate({ path: 'user', select: 'name email phone role active isEmailVerified', options: { includeInactive: true } })
+            .populate({ path: 'ownerUser', select: 'name email phone role active' })
             .populate({ path: 'advertisement', populate: POPULATE_AD })
             .populate({ path: 'reviewedBy', select: 'name email' })
             .sort({ createdAt: -1 })
@@ -145,7 +130,7 @@ exports.getAll = async (req, res, next) => {
 
 exports.getOne = async (req, res, next) => {
     const ownerRequest = await OwnerRegistrationRequest.findById(req.params.id)
-        .populate({ path: 'user', select: 'name email phone role active isEmailVerified', options: { includeInactive: true } })
+        .populate({ path: 'ownerUser', select: 'name email phone role active' })
         .populate({ path: 'advertisement', populate: POPULATE_AD })
         .populate({ path: 'reviewedBy', select: 'name email' });
 
@@ -159,7 +144,9 @@ exports.getOne = async (req, res, next) => {
 };
 
 exports.approve = async (req, res, next) => {
-    const ownerRequest = await OwnerRegistrationRequest.findById(req.params.id);
+    const ownerRequest = await OwnerRegistrationRequest.findById(req.params.id)
+        .select('+ownerPasswordPending');
+
     if (!ownerRequest) {
         return next(new APIError('errors.ownerRequestNotFound', 404));
     }
@@ -167,9 +154,8 @@ exports.approve = async (req, res, next) => {
         return next(new APIError('errors.ownerRequestNotPending', 400));
     }
 
-    const user = await User.findById(ownerRequest.user).setOptions({ includeInactive: true });
-    if (!user) {
-        return next(new APIError('errors.userNotFound', 404));
+    if (!ownerRequest.ownerPasswordPending) {
+        return next(new APIError('errors.ownerDashboardPasswordMissing', 400));
     }
 
     const advertisement = await Advertisement.findById(ownerRequest.advertisement);
@@ -177,33 +163,44 @@ exports.approve = async (req, res, next) => {
         return next(new APIError('errors.advertisementNotFound', 404));
     }
 
-    if (user.role !== 'admin' && user.role !== 'owner' && user.role !== 'advertiser') {
-        user.role = 'owner';
+    let ownerUser = await User.findOne({ email: ownerRequest.ownerEmail }).setOptions({ includeInactive: true });
+    if (ownerUser) {
+        return next(new APIError('errors.ownerDashboardEmailTaken', 400));
     }
-    user.active = true;
-    user.isEmailVerified = true;
-    await user.save({ validateBeforeSave: false });
+
+    ownerUser = await User.create({
+        name: ownerRequest.ownerName,
+        email: ownerRequest.ownerEmail,
+        password: ownerRequest.ownerPasswordPending,
+        phone: ownerRequest.ownerPhone,
+        role: 'owner',
+        provider: 'local',
+        active: true,
+        isEmailVerified: true,
+    });
 
     advertisement.status = 'published';
     advertisement.active = true;
-    advertisement.owner = user._id;
+    advertisement.owner = ownerUser._id;
     await advertisement.save();
 
     ownerRequest.status = 'approved';
+    ownerRequest.ownerUser = ownerUser._id;
+    ownerRequest.ownerPasswordPending = undefined;
     ownerRequest.reviewedBy = req.user._id;
     ownerRequest.reviewedAt = new Date();
     if (req.body.notes) ownerRequest.notes = String(req.body.notes).trim();
     await ownerRequest.save();
 
     const populated = await OwnerRegistrationRequest.findById(ownerRequest._id)
-        .populate({ path: 'user', select: 'name email phone role active isEmailVerified' })
+        .populate({ path: 'ownerUser', select: 'name email phone role active' })
         .populate({ path: 'advertisement', populate: POPULATE_AD })
         .populate({ path: 'reviewedBy', select: 'name email' });
 
     const locale = req.locale === 'ar' || req.headers['accept-language']?.startsWith('ar') ? 'ar' : 'en';
     sendOwnerRequestApprovedEmail(
-        user.email,
-        user.name,
+        ownerUser.email,
+        ownerUser.name,
         advertisement.title || advertisement.titleAr,
         locale,
     ).catch(console.error);
@@ -215,7 +212,9 @@ exports.approve = async (req, res, next) => {
 };
 
 exports.reject = async (req, res, next) => {
-    const ownerRequest = await OwnerRegistrationRequest.findById(req.params.id);
+    const ownerRequest = await OwnerRegistrationRequest.findById(req.params.id)
+        .select('+ownerPasswordPending');
+
     if (!ownerRequest) {
         return next(new APIError('errors.ownerRequestNotFound', 404));
     }
@@ -223,13 +222,12 @@ exports.reject = async (req, res, next) => {
         return next(new APIError('errors.ownerRequestNotPending', 400));
     }
 
-    const user = await User.findById(ownerRequest.user).setOptions({ includeInactive: true });
     const advertisement = await Advertisement.findById(ownerRequest.advertisement);
-
     const reason = req.body.rejectionReason ? String(req.body.rejectionReason).trim() : '';
 
     ownerRequest.status = 'rejected';
     ownerRequest.rejectionReason = reason;
+    ownerRequest.ownerPasswordPending = undefined;
     ownerRequest.reviewedBy = req.user._id;
     ownerRequest.reviewedAt = new Date();
     if (req.body.notes) ownerRequest.notes = String(req.body.notes).trim();
@@ -241,13 +239,15 @@ exports.reject = async (req, res, next) => {
         await advertisement.save();
     }
 
-    if (user) {
-        const locale = req.locale === 'ar' || req.headers['accept-language']?.startsWith('ar') ? 'ar' : 'en';
-        sendOwnerRequestRejectedEmail(user.email, user.name, reason, locale).catch(console.error);
-    }
+    const locale = req.locale === 'ar' || req.headers['accept-language']?.startsWith('ar') ? 'ar' : 'en';
+    sendOwnerRequestRejectedEmail(
+        ownerRequest.ownerEmail,
+        ownerRequest.ownerName,
+        reason,
+        locale,
+    ).catch(console.error);
 
     const populated = await OwnerRegistrationRequest.findById(ownerRequest._id)
-        .populate({ path: 'user', select: 'name email phone role active isEmailVerified' })
         .populate({ path: 'advertisement', populate: POPULATE_AD })
         .populate({ path: 'reviewedBy', select: 'name email' });
 

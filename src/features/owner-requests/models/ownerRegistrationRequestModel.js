@@ -2,11 +2,33 @@ const mongoose = require('mongoose');
 
 const ownerRegistrationRequestSchema = new mongoose.Schema(
     {
-        user: {
+        ownerName: {
+            type: String,
+            trim: true,
+            required: true,
+            minlength: 2,
+        },
+        ownerEmail: {
+            type: String,
+            required: [true, 'validation.emailRequired'],
+            lowercase: true,
+            trim: true,
+            index: true,
+        },
+        ownerPhone: {
+            type: String,
+            trim: true,
+            default: null,
+        },
+        /** Dashboard password from application — cleared after approve/reject. Never exposed in API. */
+        ownerPasswordPending: {
+            type: String,
+            select: false,
+        },
+        ownerUser: {
             type: mongoose.Schema.Types.ObjectId,
             ref: 'User',
-            required: true,
-            index: true,
+            default: null,
         },
         advertisement: {
             type: mongoose.Schema.Types.ObjectId,
@@ -42,7 +64,7 @@ const ownerRegistrationRequestSchema = new mongoose.Schema(
     { timestamps: true },
 );
 
-ownerRegistrationRequestSchema.index({ user: 1, status: 1 });
+ownerRegistrationRequestSchema.index({ ownerEmail: 1, status: 1 });
 ownerRegistrationRequestSchema.index({ createdAt: -1 });
 
 ownerRegistrationRequestSchema.set('toJSON', {
@@ -51,6 +73,7 @@ ownerRegistrationRequestSchema.set('toJSON', {
         ret.id = ret._id;
         delete ret._id;
         delete ret.__v;
+        delete ret.ownerPasswordPending;
         return ret;
     },
 });

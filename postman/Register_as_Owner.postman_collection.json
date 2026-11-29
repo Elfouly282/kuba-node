@@ -2,24 +2,14 @@
   "info": {
     "name": "Register as Owner",
     "_postman_id": "kuba-register-as-owner",
-    "description": "إضافة إعلان للمراجعة (منفصلة عن تسجيل الحساب).\n\n1) التسجيل/الدخول: /auth/signup أو /auth/login (كولكشن Kuba الرئيسي).\n2) POST /register-as-owner — Bearer + form-data بيانات الإعلان فقط → الطلب يظهر في الداشبورد للأدمن.\n\nطلبات الأدمن في Kuba_Admin.postman_collection.json",
+    "description": "تقديم إعلان من التطبيق — **منفصل تماماً عن حساب المستخدم**.\n\n**POST /register-as-owner** بدون Bearer:\n- `ownerName`, `ownerEmail` (لازم ينتهي بـ @kuba-app.com), `ownerPassword`, `ownerPhone`\n- بيانات إعلان أساسية: title, category, unitType, city, region, pricing, description, صور...\n\nبعد **قبول الأدمن** في الداشبورد: يُنشأ حساب لوحة مالك بنفس البريد والباسورد (دخول /admin فقط).",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
-  },
-  "auth": {
-    "type": "bearer",
-    "bearer": [{ "key": "token", "value": "{{token}}", "type": "string" }]
   },
   "variable": [
     {
       "key": "baseUrl",
       "value": "http://localhost:3000/api/v1",
       "type": "string"
-    },
-    {
-      "key": "token",
-      "value": "",
-      "type": "string",
-      "description": "JWT بعد login من /auth/login"
     },
     {
       "key": "ownerRequestId",
@@ -50,7 +40,7 @@
   "item": [
     {
       "name": "Reference (public)",
-      "description": "معرفات مطلوبة لحقول الإعلان.",
+      "description": "معرفات للفورم.",
       "item": [
         {
           "name": "Get Categories",
@@ -67,38 +57,10 @@
       ]
     },
     {
-      "name": "Listing request",
-      "description": "المستخدم مسجّل دخول مسبقاً — هنا إرسال الإعلان فقط.",
+      "name": "Submit listing application",
       "item": [
         {
-          "name": "Login (use app auth)",
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "exec": [
-                  "const j = pm.response.json();",
-                  "const t = j?.data?.token || j?.token;",
-                  "if (t) pm.collectionVariables.set('token', t);"
-                ],
-                "type": "text/javascript"
-              }
-            }
-          ],
-          "request": {
-            "auth": { "type": "noauth" },
-            "method": "POST",
-            "header": [{ "key": "Content-Type", "value": "application/json" }],
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"email\": \"user@example.com\",\n  \"password\": \"Password123\"\n}"
-            },
-            "url": "{{baseUrl}}/auth/login",
-            "description": "نفس تسجيل الدخول العادي — مش جزء من منطق الإعلان."
-          }
-        },
-        {
-          "name": "Submit Listing Request",
+          "name": "Submit (dashboard account + basic listing)",
           "event": [
             {
               "listen": "test",
@@ -113,10 +75,34 @@
             }
           ],
           "request": {
+            "auth": { "type": "noauth" },
             "method": "POST",
             "body": {
               "mode": "formdata",
               "formdata": [
+                {
+                  "key": "ownerName",
+                  "value": "أحمد — مالك الشاليه",
+                  "type": "text",
+                  "description": "اسم يظهر في لوحة المالك"
+                },
+                {
+                  "key": "ownerEmail",
+                  "value": "mychalet@kuba-app.com",
+                  "type": "text",
+                  "description": "يجب أن ينتهي بـ @kuba-app.com — دخول الداشبورد"
+                },
+                {
+                  "key": "ownerPassword",
+                  "value": "OwnerPass123",
+                  "type": "text",
+                  "description": "كلمة مرور لوحة المالك (8+)"
+                },
+                {
+                  "key": "ownerPhone",
+                  "value": "+201234567890",
+                  "type": "text"
+                },
                 { "key": "title", "value": "شاليه على البحر", "type": "text" },
                 { "key": "category", "value": "{{categoryId}}", "type": "text" },
                 { "key": "unitType", "value": "{{unitTypeId}}", "type": "text" },
@@ -126,24 +112,15 @@
                 { "key": "address", "value": "الكورنيش", "type": "text" },
                 { "key": "latitude", "value": "27.041086", "type": "text" },
                 { "key": "longitude", "value": "33.891272", "type": "text" },
-                { "key": "description", "value": "<p>وصف الإعلان</p>", "type": "text" },
+                { "key": "description", "value": "<p>وصف مختصر</p>", "type": "text" },
                 { "key": "pricing[basePrice]", "value": "2500", "type": "text" },
                 { "key": "pricing[pricingUnit]", "value": "per_night", "type": "text" },
-                { "key": "attributes", "value": "{}", "type": "text" },
                 { "key": "image", "type": "file", "src": [], "description": "اختياري" },
-                { "key": "images", "type": "file", "src": [], "description": "حتى 4" }
+                { "key": "images", "type": "file", "src": [], "description": "اختياري — حتى 4" }
               ]
             },
             "url": "{{baseUrl}}/register-as-owner",
-            "description": "Bearer مطلوب. ينشئ إعلان pending وطلب مراجعة — يظهر للأدمن في الداشبورد. بدون name/email/password."
-          }
-        },
-        {
-          "name": "My Listing Request",
-          "request": {
-            "method": "GET",
-            "url": "{{baseUrl}}/register-as-owner/me",
-            "description": "آخر طلب إعلان لهذا المستخدم (pending / approved / rejected)."
+            "description": "لا يستخدم توكن تطبيق المستخدم. لا يربط بحساب الموبايل."
           }
         }
       ]

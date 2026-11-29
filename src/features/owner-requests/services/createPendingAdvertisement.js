@@ -145,8 +145,6 @@ const createPendingAdvertisement = async (req) => {
         }
     }
 
-    const ownerId = req.user?._id || null;
-
     return Advertisement.create({
         title: String(title).trim(),
         titleAr: req.body.titleAr ? String(req.body.titleAr).trim() : '',
@@ -169,7 +167,7 @@ const createPendingAdvertisement = async (req) => {
         images: imageList,
         attributes,
         status: 'pending',
-        owner: ownerId,
+        owner: null,
         active: false,
         isFlashSale: false,
         stay: normalizeStay(req.body.stay),
