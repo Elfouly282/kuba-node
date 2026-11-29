@@ -199,6 +199,8 @@ const translateHtml = async (html, targetLang, sourceLang) => {
     return out.join('');
 };
 
+const isQuotaBlocked = () => Date.now() < quotaBlockedUntil;
+
 const jobs = [];
 let activeJobs = 0;
 
@@ -343,4 +345,5 @@ module.exports = {
     warmLocale,
     fillPairs,
     bindArabicSource,
+    isQuotaBlocked,
 };
