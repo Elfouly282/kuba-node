@@ -120,6 +120,10 @@
                                 <i class="fas fa-calendar-check w-5 text-center"></i>
                                 <span data-i18n="bookings">كافة الحجوزات</span>
                             </a>
+                            <a href="#" class="nav-link" data-tab="listing-requests">
+                                <i class="fas fa-clipboard-list w-5 text-center"></i>
+                                <span data-i18n="listingRequestsTitle">طلبات إضافة إعلان</span>
+                            </a>
                         </div>
 
                         <div class="nav-group">
@@ -691,6 +695,57 @@
 
                         <!-- Pagination -->
                         <div id="users-pagination" class="flex items-center justify-between pt-2"></div>
+                    </section>
+
+                    <!-- Listing requests from mobile app users -->
+                    <section id="view-listing-requests" class="tab-view hidden space-y-4">
+                        <div class="page-head">
+                            <div>
+                                <h2 class="text-lg font-bold text-slate-900" data-i18n="listingRequestsTitle">طلبات إضافة إعلان</h2>
+                                <p class="text-xs text-slate-500" data-i18n="listingRequestsSubtitle">طلبات المستخدمين من التطبيق — قبول يفعّل الإعلان والحساب كمقدّم خدمة</p>
+                            </div>
+                            <div class="flex items-center gap-2">
+                                <button type="button" onclick="loadListingRequests(1)" class="btn-secondary text-xs">
+                                    <i class="fas fa-sync-alt"></i>
+                                    <span data-i18n="refresh">تحديث</span>
+                                </button>
+                            </div>
+                        </div>
+
+                        <div class="card p-4 bg-white grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                            <div class="lg:col-span-2 relative">
+                                <input type="text" id="listing-request-search" oninput="loadListingRequests(1)" class="form-input text-xs ps-9" placeholder="ابحث بالاسم، البريد، أو عنوان الإعلان..." data-i18n-placeholder="listingRequestsSearchPlaceholder">
+                                <i class="fas fa-search absolute top-3 start-3 text-slate-400 text-xs"></i>
+                            </div>
+                            <div>
+                                <select id="listing-request-filter-status" onchange="loadListingRequests(1)" class="form-select text-xs">
+                                    <option value="pending" data-i18n="listingRequestsPendingOnly">قيد المراجعة فقط</option>
+                                    <option value="" data-i18n="filterAll">كل الحالات</option>
+                                    <option value="approved" data-i18n="listingRequestsApproved">مقبولة</option>
+                                    <option value="rejected" data-i18n="listingRequestsRejected">مرفوضة</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="card data-table-container bg-white">
+                            <table class="data-table">
+                                <thead>
+                                    <tr>
+                                        <th data-i18n="user">المستخدم</th>
+                                        <th data-i18n="listingRequestsListing">الإعلان</th>
+                                        <th data-i18n="listingRequestsDate">تاريخ الطلب</th>
+                                        <th data-i18n="status">الحالة</th>
+                                        <th data-i18n="actions">الإجراءات</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="listing-requests-table-body">
+                                    <tr>
+                                        <td colspan="5" class="text-center py-8 text-slate-400">جاري التحميل...</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                        <div id="listing-requests-pagination" class="flex items-center justify-between pt-2"></div>
                     </section>
 
                     <!-- 3. ONBOARDING SCREENS VIEW -->

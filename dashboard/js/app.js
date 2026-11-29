@@ -15,6 +15,18 @@ const I18N = {
         sectionListings: 'العقارات والمواقع',
         sectionApp: 'واجهة التطبيق',
         bookings: 'الحجوزات والطلبات',
+        listingRequestsTitle: 'طلبات إضافة إعلان',
+        listingRequestsSubtitle: 'طلبات المستخدمين من التطبيق — قبول يفعّل الإعلان والحساب كمقدّم خدمة',
+        listingRequestsSearchPlaceholder: 'ابحث بالاسم، البريد، أو عنوان الإعلان...',
+        listingRequestsListing: 'الإعلان',
+        listingRequestsDate: 'تاريخ الطلب',
+        listingRequestsPendingOnly: 'قيد المراجعة فقط',
+        listingRequestsApproved: 'مقبولة',
+        listingRequestsRejected: 'مرفوضة',
+        listingRequestApprove: 'قبول',
+        listingRequestReject: 'رفض',
+        confirmApproveListingRequest: 'قبول الطلب وتفعيل الإعلان وترقية المستخدم كصاحب إعلان؟',
+        listingRequestRejectPrompt: 'سبب الرفض (اختياري — يُرسل للمستخدم بالبريد):',
         kpiRegistered: 'المسجلين في النظام',
         kpiActiveHint: 'حسابات نشطة ومفعلة',
         kpiBookingsHint: 'طلبات الحجز المسجلة',
@@ -187,6 +199,18 @@ const I18N = {
         sectionListings: 'Listings and places',
         sectionApp: 'App surface',
         bookings: 'Bookings and requests',
+        listingRequestsTitle: 'Listing requests',
+        listingRequestsSubtitle: 'Requests from the mobile app — approve activates the listing and promotes the user to host',
+        listingRequestsSearchPlaceholder: 'Search by name, email, or listing title...',
+        listingRequestsListing: 'Listing',
+        listingRequestsDate: 'Requested',
+        listingRequestsPendingOnly: 'Pending only',
+        listingRequestsApproved: 'Approved',
+        listingRequestsRejected: 'Rejected',
+        listingRequestApprove: 'Approve',
+        listingRequestReject: 'Reject',
+        confirmApproveListingRequest: 'Approve this request and activate the listing and host account?',
+        listingRequestRejectPrompt: 'Rejection reason (optional — sent by email):',
         kpiRegistered: 'Registered in the system',
         kpiActiveHint: 'Active enabled accounts',
         kpiBookingsHint: 'Recorded booking requests',
@@ -357,6 +381,10 @@ const state = {
     usersTotal: 0,
     usersPage: 1,
     usersTotalPages: 1,
+    listingRequests: [],
+    listingRequestsTotal: 0,
+    listingRequestsPage: 1,
+    listingRequestsTotalPages: 1,
     onboardingScreens: [],
     categories: [],
     banners: [],
@@ -689,6 +717,7 @@ function updateAdminProfileUI() {
 const PAGE_TITLES = {
     overview: 'overview',
     users: 'users',
+    'listing-requests': 'listingRequestsTitle',
     notifications: 'notificationsTitle',
     bookings: 'bookings',
     regions: 'regions',
@@ -737,6 +766,8 @@ function loadCurrentTab() {
         loadStats();
     } else if (state.currentTab === 'users') {
         loadUsers();
+    } else if (state.currentTab === 'listing-requests') {
+        loadListingRequests();
     } else if (state.currentTab === 'notifications') {
         loadNotifications();
     } else if (state.currentTab === 'bookings') {
@@ -1221,6 +1252,170 @@ async function toggleUserActive(userId) {
         loadUsers(state.usersPage);
     } catch (err) {
         loadUsers(state.usersPage);
+    }
+}
+
+// ─── LISTING REQUESTS (register-as-owner) ────────────────────────────────────
+
+async function loadListingRequests(page = 1) {
+    state.listingRequestsPage = page;
+    const search = document.getElementById('listing-request-search')?.value?.trim() || '';
+    const status = document.getElementById('listing-request-filter-status')?.value ?? 'pending';
+
+    const params = new URLSearchParams({
+        page: String(state.listingRequestsPage),
+        limit: '10',
+    });
+    if (status) params.append('status', status);
+    if (search) params.append('search', search);
+
+    const tbody = document.getElementById('listing-requests-table-body');
+    if (tbody) {
+        tbody.innerHTML = `<tr><td colspan="5" class="text-center py-8 text-slate-400">${state.lang === 'ar' ? 'جاري التحميل...' : 'Loading...'}</td></tr>`;
+    }
+
+    try {
+        const res = await apiFetch(`/api/v1/admin/register-as-owner?${params.toString()}`);
+        state.listingRequests = res.data?.requests || [];
+        state.listingRequestsTotal = res.total || 0;
+        state.listingRequestsTotalPages = res.totalPages || 1;
+        renderListingRequestsTable();
+    } catch (err) {
+        console.error('Listing requests load error:', err);
+        if (tbody) {
+            tbody.innerHTML = `<tr><td colspan="5" class="text-center py-8 text-rose-500 text-xs">${err.message || 'تعذّر تحميل الطلبات'}</td></tr>`;
+        }
+    }
+}
+
+function listingRequestStatusBadge(status) {
+    const map = {
+        pending: { ar: 'قيد المراجعة', en: 'Pending', cls: 'bg-amber-100 text-amber-800 border-amber-200' },
+        approved: { ar: 'مقبول', en: 'Approved', cls: 'bg-emerald-100 text-emerald-800 border-emerald-200' },
+        rejected: { ar: 'مرفوض', en: 'Rejected', cls: 'bg-rose-100 text-rose-800 border-rose-200' },
+    };
+    const s = map[status] || { ar: status, en: status, cls: 'bg-slate-100 text-slate-700' };
+    const label = state.lang === 'ar' ? s.ar : s.en;
+    return `<span class="badge border text-[10px] font-bold ${s.cls}">${label}</span>`;
+}
+
+function renderListingRequestsTable() {
+    const tbody = document.getElementById('listing-requests-table-body');
+    const paginationEl = document.getElementById('listing-requests-pagination');
+    if (!tbody) return;
+
+    if (state.listingRequests.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="5" class="text-center py-8 text-slate-400">${state.lang === 'ar' ? 'لا توجد طلبات مطابقة' : 'No matching requests'}</td></tr>`;
+        if (paginationEl) paginationEl.innerHTML = '';
+        return;
+    }
+
+    tbody.innerHTML = state.listingRequests.map((item) => {
+        const reqId = item.id || item._id;
+        const user = item.user || {};
+        const ad = item.advertisement || {};
+        const userName = user.name || '—';
+        const userEmail = user.email || '—';
+        const adTitle = ad.title || ad.titleAr || '—';
+        const adId = ad.id || ad._id;
+        const cityName = ad.city?.nameAr || ad.city?.name || '';
+        const categoryName = ad.category?.nameAr || ad.category?.name || '';
+        const meta = [categoryName, cityName].filter(Boolean).join(' · ');
+        const img = ad.image || '';
+        const imgSrc = img ? (String(img).startsWith('http') || String(img).startsWith('/uploads/') ? img : `/uploads/${img}`) : '';
+        const created = item.createdAt ? new Date(item.createdAt).toLocaleString(state.lang === 'ar' ? 'ar-EG' : 'en-GB', { dateStyle: 'medium', timeStyle: 'short' }) : '—';
+        const isPending = item.status === 'pending';
+        const rejection = item.rejectionReason ? `<div class="text-[10px] text-rose-600 mt-1">${item.rejectionReason}</div>` : '';
+
+        return `
+            <tr>
+                <td>
+                    <div class="font-bold text-sm text-slate-900">${userName}</div>
+                    <div class="text-xs text-slate-500">${userEmail}</div>
+                    ${user.phone ? `<div class="text-xs text-slate-400">${user.phone}</div>` : ''}
+                </td>
+                <td>
+                    <div class="flex items-start gap-2">
+                        ${imgSrc ? `<img src="${imgSrc}" alt="" class="w-12 h-12 rounded-lg object-cover border border-slate-100 shrink-0" onerror="this.style.display='none'">` : ''}
+                        <div class="min-w-0">
+                            <div class="font-semibold text-sm text-slate-900 truncate max-w-[220px]">${adTitle}</div>
+                            ${meta ? `<div class="text-[10px] text-slate-500">${meta}</div>` : ''}
+                            ${adId ? `<div class="text-[10px] text-slate-400 font-mono truncate">${adId}</div>` : ''}
+                        </div>
+                    </div>
+                </td>
+                <td class="text-xs text-slate-600 whitespace-nowrap">${created}</td>
+                <td>
+                    ${listingRequestStatusBadge(item.status)}
+                    ${rejection}
+                </td>
+                <td>
+                    <div class="flex flex-wrap items-center gap-1.5">
+                        ${isPending ? `
+                            <button type="button" class="gold-btn text-[10px] py-1 px-2" onclick="approveListingRequest('${reqId}')">
+                                <i class="fas fa-check"></i> ${t('listingRequestApprove')}
+                            </button>
+                            <button type="button" class="btn-danger text-[10px] py-1 px-2" onclick="rejectListingRequest('${reqId}')">
+                                <i class="fas fa-times"></i> ${t('listingRequestReject')}
+                            </button>
+                        ` : ''}
+                        ${adId ? `
+                            <button type="button" class="btn-secondary text-[10px] py-1 px-2" onclick="openEditAdvertisementModal('${adId}')" title="${t('edit')}">
+                                <i class="fas fa-eye"></i>
+                            </button>
+                        ` : ''}
+                    </div>
+                </td>
+            </tr>
+        `;
+    }).join('');
+
+    if (paginationEl) {
+        paginationEl.innerHTML = `
+            <div class="text-xs text-gray-400">
+                ${t('page')} ${state.listingRequestsPage} ${t('of')} ${state.listingRequestsTotalPages} (${state.listingRequestsTotal})
+            </div>
+            <div class="flex gap-2">
+                <button type="button" class="btn-secondary text-xs py-1 px-3" ${state.listingRequestsPage <= 1 ? 'disabled style="opacity:0.5"' : ''} onclick="loadListingRequests(${state.listingRequestsPage - 1})">${t('previous')}</button>
+                <button type="button" class="btn-secondary text-xs py-1 px-3" ${state.listingRequestsPage >= state.listingRequestsTotalPages ? 'disabled style="opacity:0.5"' : ''} onclick="loadListingRequests(${state.listingRequestsPage + 1})">${t('next')}</button>
+            </div>
+        `;
+    }
+}
+
+async function approveListingRequest(requestId) {
+    if (!requestId) return;
+    if (!window.confirm(t('confirmApproveListingRequest'))) return;
+
+    try {
+        const res = await apiFetch(`/api/v1/admin/register-as-owner/${requestId}/approve`, {
+            method: 'PATCH',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ notes: '' }),
+        });
+        showToast(res.message || (state.lang === 'ar' ? 'تم قبول الطلب' : 'Request approved'), 'success');
+        await loadListingRequests(state.listingRequestsPage);
+        if (state.currentTab === 'advertisements') loadAdvertisementsTab();
+    } catch (err) {
+        showToast(err.message || 'Error', 'error');
+    }
+}
+
+async function rejectListingRequest(requestId) {
+    if (!requestId) return;
+    const reason = window.prompt(t('listingRequestRejectPrompt'), '');
+    if (reason === null) return;
+
+    try {
+        const res = await apiFetch(`/api/v1/admin/register-as-owner/${requestId}/reject`, {
+            method: 'PATCH',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ rejectionReason: reason.trim(), notes: '' }),
+        });
+        showToast(res.message || (state.lang === 'ar' ? 'تم رفض الطلب' : 'Request rejected'), 'success');
+        await loadListingRequests(state.listingRequestsPage);
+    } catch (err) {
+        showToast(err.message || 'Error', 'error');
     }
 }
 
