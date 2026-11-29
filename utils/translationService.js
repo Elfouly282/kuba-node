@@ -5,15 +5,10 @@ const MYMEMORY_URL = 'https://api.mymemory.translated.net/get';
 const CHUNK = 450;
 
 /**
- * Languages stored from the Arabic source. Any other code the app sends
- * is translated on demand and stored the same way.
+ * Arabic is the source. These are the only languages stored up front.
+ * Any other code the app sends is translated on demand and stored too.
  */
-const WORLD_LANGS = [
-    'en', 'fr', 'de', 'es', 'it', 'pt', 'ru', 'uk', 'pl', 'nl', 'tr', 'zh', 'ja', 'ko',
-    'hi', 'id', 'ms', 'th', 'vi', 'fa', 'ur', 'bn', 'he', 'el', 'sv', 'da', 'no', 'fi',
-    'cs', 'ro', 'hu', 'bg', 'hr', 'sk', 'sl', 'sr', 'lt', 'lv', 'et', 'sq', 'az', 'ka',
-    'hy', 'kk', 'uz', 'sw', 'af', 'ca', 'eu', 'gl', 'is', 'mk', 'mt', 'ne', 'si', 'ta', 'te', 'ml',
-];
+const WORLD_LANGS = ['en', 'fr', 'de', 'ru'];
 
 const translationSchema = new mongoose.Schema(
     {
