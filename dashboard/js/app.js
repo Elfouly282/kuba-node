@@ -1360,7 +1360,7 @@ function renderListingRequestsTable() {
                             </button>
                         ` : ''}
                         ${adId ? `
-                            <button type="button" class="btn-secondary text-[10px] py-1 px-2" onclick="openEditAdvertisementModal('${adId}')" title="${t('edit')}">
+                            <button type="button" class="btn-secondary text-[10px] py-1 px-2" onclick="viewListingRequest('${reqId}')" title="${state.lang === 'ar' ? 'عرض الطلب' : 'View request'}">
                                 <i class="fas fa-eye"></i>
                             </button>
                         ` : ''}
@@ -1416,6 +1416,87 @@ async function rejectListingRequest(requestId) {
         await loadListingRequests(state.listingRequestsPage);
     } catch (err) {
         showToast(err.message || 'Error', 'error');
+    }
+}
+
+async function viewListingRequest(requestId) {
+    if (!requestId) return;
+    const body = document.getElementById('listing-request-modal-body');
+    const openAdBtn = document.getElementById('listing-request-open-ad-btn');
+    if (!body) return;
+
+    body.innerHTML = `<p class="text-center text-slate-400 text-xs py-6">${state.lang === 'ar' ? 'جاري التحميل...' : 'Loading...'}</p>`;
+    if (openAdBtn) {
+        openAdBtn.classList.add('hidden');
+        openAdBtn.onclick = null;
+    }
+    document.getElementById('listing-request-modal')?.classList.add('active');
+
+    try {
+        const res = await apiFetch(`/api/v1/admin/register-as-owner/${requestId}`);
+        const item = res.data?.request;
+        if (!item) {
+            throw new Error(state.lang === 'ar' ? 'الطلب غير موجود' : 'Request not found');
+        }
+
+        const acc = item.dashboardAccount || {};
+        const ad = item.advertisement || {};
+        const adTitle = ad.title || ad.titleAr || '—';
+        const adId = ad.id || ad._id;
+        const pricing = ad.pricing || {};
+        const price = pricing.finalPrice ?? ad.price ?? '—';
+        const img = ad.image || '';
+        const imgSrc = img
+            ? (String(img).startsWith('http') || String(img).startsWith('/uploads/') ? img : `/uploads/${img}`)
+            : '';
+        const statusHtml = listingRequestStatusBadge(item.status);
+        const created = item.createdAt
+            ? new Date(item.createdAt).toLocaleString(state.lang === 'ar' ? 'ar-EG' : 'en-GB', { dateStyle: 'medium', timeStyle: 'short' })
+            : '—';
+
+        body.innerHTML = `
+            <div class="rounded-xl border border-amber-200 bg-amber-50/80 p-3 text-xs text-amber-900">
+                <strong>${state.lang === 'ar' ? 'حساب لوحة المالك (بعد القبول)' : 'Owner dashboard account (on approve)'}</strong>
+                <div class="mt-2 space-y-1">
+                    <div><span class="text-slate-500">${state.lang === 'ar' ? 'الاسم:' : 'Name:'}</span> <strong>${acc.name || '—'}</strong></div>
+                    <div><span class="text-slate-500">${state.lang === 'ar' ? 'البريد:' : 'Email:'}</span> <strong dir="ltr">${acc.email || '—'}</strong></div>
+                    <div><span class="text-slate-500">${state.lang === 'ar' ? 'الهاتف:' : 'Phone:'}</span> ${acc.phone || '—'}</div>
+                </div>
+            </div>
+            <div class="flex items-start gap-3">
+                ${imgSrc ? `<img src="${imgSrc}" alt="" class="w-20 h-20 rounded-lg object-cover border border-slate-200 shrink-0" onerror="this.style.display='none'">` : ''}
+                <div class="min-w-0 flex-1">
+                    <div class="font-bold text-slate-900">${adTitle}</div>
+                    <div class="text-xs text-slate-500 mt-1">${ad.location || ad.address || ''}</div>
+                    <div class="text-xs text-[#2D4F2E] font-bold mt-1">${price !== '—' ? `${price} EGP` : '—'}</div>
+                </div>
+            </div>
+            <div class="text-xs text-slate-600 prose prose-sm max-w-none listing-request-desc"></div>
+            <div class="flex items-center justify-between gap-2 text-xs pt-2 border-t border-slate-100">
+                <span>${state.lang === 'ar' ? 'تاريخ الطلب:' : 'Submitted:'} ${created}</span>
+                ${statusHtml}
+            </div>
+            ${item.rejectionReason ? `<p class="text-rose-600 text-xs">${item.rejectionReason}</p>` : ''}
+        `;
+
+        const descHost = body.querySelector('.listing-request-desc');
+        if (descHost) {
+            if (ad.description && String(ad.description).trim()) {
+                descHost.innerHTML = ad.description;
+            } else {
+                descHost.innerHTML = `<span class="text-slate-400">${state.lang === 'ar' ? 'لا يوجد وصف' : 'No description'}</span>`;
+            }
+        }
+
+        if (openAdBtn && adId) {
+            openAdBtn.classList.remove('hidden');
+            openAdBtn.onclick = async () => {
+                closeModal('listing-request-modal');
+                await openEditAdvertisementModal(adId);
+            };
+        }
+    } catch (err) {
+        body.innerHTML = `<p class="text-center text-rose-500 text-xs py-4">${err.message || 'Error'}</p>`;
     }
 }
 
@@ -5791,8 +5872,28 @@ function openAddAdvertisementModal() {
 
 async function openEditAdvertisementModal(adId) {
     exitMapFullscreen();
-    const listed = state.advertisements.find(a => (a.id || a._id) === adId);
-    if (!listed) return;
+    let listed = state.advertisements.find(a => (a.id || a._id) === adId);
+    if (!listed) {
+        try {
+            const res = await apiFetch(`/api/v1/admin/advertisements/${adId}`);
+            listed = res.data?.advertisement;
+        } catch (err) {
+            showToast(
+                err.message || (state.lang === 'ar' ? 'تعذّر تحميل بيانات الإعلان' : 'Could not load listing details'),
+                'error',
+            );
+            return;
+        }
+    }
+    if (!listed) {
+        showToast(state.lang === 'ar' ? 'الإعلان غير موجود' : 'Listing not found', 'warning');
+        return;
+    }
+
+    if (!state.categories?.length || !state.unitTypes?.length || !state.cities?.length) {
+        await Promise.all([loadCategories(), loadUnitTypes(), loadCitiesAndRegions()]);
+    }
+
     const pair = await fetchLangPair(`/api/v1/admin/advertisements/${adId}`, (res) => res.data?.advertisement);
     const ad = pair.en.id || pair.en._id ? pair.en : listed;
     const ar = pair.ar.id || pair.ar._id ? pair.ar : {};
