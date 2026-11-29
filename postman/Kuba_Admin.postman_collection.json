@@ -87,6 +87,12 @@
       "key": "attributeId",
       "value": "",
       "type": "string"
+    },
+    {
+      "key": "ownerRequestId",
+      "value": "",
+      "type": "string",
+      "description": "طلب التسجيل كمقدّم خدمة"
     }
   ],
   "item": [
@@ -536,6 +542,81 @@
               ]
             },
             "description": ""
+          }
+        }
+      ]
+    },
+    {
+      "name": "Register as Owner (requests)",
+      "description": "طلبات التسجيل كمقدّم خدمة من التطبيق — قائمة، قبول، رفض (requireAdmin).",
+      "item": [
+        {
+          "name": "List Owner Requests",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/admin/register-as-owner?status=pending&page=1&limit=10",
+              "host": ["{{baseUrl}}"],
+              "path": ["admin", "register-as-owner"],
+              "query": [
+                { "key": "status", "value": "pending", "description": "pending | approved | rejected" },
+                { "key": "page", "value": "1" },
+                { "key": "limit", "value": "10" },
+                { "key": "search", "value": "", "disabled": true }
+              ]
+            },
+            "description": "يعرض طلبات إضافة إعلان من مستخدمين يريدون التسجيل كمقدّم خدمة."
+          }
+        },
+        {
+          "name": "Get Owner Request",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/admin/register-as-owner/:id",
+              "host": ["{{baseUrl}}"],
+              "path": ["admin", "register-as-owner", ":id"],
+              "variable": [{ "key": "id", "value": "{{ownerRequestId}}" }]
+            }
+          }
+        },
+        {
+          "name": "Approve Owner Request",
+          "request": {
+            "method": "PATCH",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"notes\": \"\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/admin/register-as-owner/:id/approve",
+              "host": ["{{baseUrl}}"],
+              "path": ["admin", "register-as-owner", ":id", "approve"],
+              "variable": [{ "key": "id", "value": "{{ownerRequestId}}" }]
+            },
+            "description": "يفعّل الحساب (owner) والإعلان (published) ويرسل إيميل القبول."
+          }
+        },
+        {
+          "name": "Reject Owner Request",
+          "request": {
+            "method": "PATCH",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"rejectionReason\": \"الصور غير واضحة\",\n  \"notes\": \"\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/admin/register-as-owner/:id/reject",
+              "host": ["{{baseUrl}}"],
+              "path": ["admin", "register-as-owner", ":id", "reject"],
+              "variable": [{ "key": "id", "value": "{{ownerRequestId}}" }]
+            }
           }
         }
       ]

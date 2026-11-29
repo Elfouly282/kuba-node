@@ -921,6 +921,7 @@ exports.setMainImage = async (req, res, next) => {
     });
 };
 
+exports.presentOne = presentOne;
 exports.deleteImageFile = deleteImageFile;
 exports.formatAdvertisement = formatAdvertisement;
 exports.attachDetailsHtml = attachDetailsHtml;

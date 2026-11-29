@@ -81,4 +81,57 @@ const sendPasswordResetOtpEmail = (to, name, otp, locale) => {
     return sendEmail(to, subject, html);
 };
 
-module.exports = { sendVerificationEmail, sendPasswordResetOtpEmail };
+const sendOwnerRequestApprovedEmail = (to, name, listingTitle, locale) => {
+    const isAr = locale === 'ar';
+    const title = listingTitle || (isAr ? 'إعلانك' : 'your listing');
+
+    const subject = isAr ? 'تم قبول طلبك كمقدّم خدمة - Kuba' : 'Your host application was approved – Kuba';
+    const html = isAr
+        ? `<div dir="rtl" style="font-family:Arial,sans-serif;max-width:600px;margin:auto">
+               <h2>${greeting(name, true)}</h2>
+               <p>يسعدنا إبلاغك بأنه تم <strong>قبول</strong> طلبك للتسجيل كمقدّم خدمة على <strong>Kuba</strong>.</p>
+               <p>تم تفعيل حسابك كصاحب إعلان، وإعلانك «<strong>${title}</strong>» أصبح منشوراً في التطبيق.</p>
+               <p>يمكنك تسجيل الدخول من لوحة المالك لمتابعة الحجوزات وتعديل الإعلان.</p>
+           </div>`
+        : `<div style="font-family:Arial,sans-serif;max-width:600px;margin:auto">
+               <h2>${greeting(name, false)}</h2>
+               <p>Great news — your request to join <strong>Kuba</strong> as a host has been <strong>approved</strong>.</p>
+               <p>Your account is now active as a host, and your listing «<strong>${title}</strong>» is live in the app.</p>
+               <p>Log in to the owner dashboard to manage bookings and update your listing.</p>
+           </div>`;
+
+    return sendEmail(to, subject, html);
+};
+
+const sendOwnerRequestRejectedEmail = (to, name, reason, locale) => {
+    const isAr = locale === 'ar';
+    const reasonBlock = reason
+        ? (isAr
+            ? `<p>السبب: ${reason}</p>`
+            : `<p>Reason: ${reason}</p>`)
+        : '';
+
+    const subject = isAr ? 'تحديث بخصوص طلب التسجيل كمقدّم خدمة - Kuba' : 'Update on your host application – Kuba';
+    const html = isAr
+        ? `<div dir="rtl" style="font-family:Arial,sans-serif;max-width:600px;margin:auto">
+               <h2>${greeting(name, true)}</h2>
+               <p>بعد المراجعة، لم يتم قبول طلبك للتسجيل كمقدّم خدمة على <strong>Kuba</strong> حالياً.</p>
+               ${reasonBlock}
+               <p>يمكنك تعديل البيانات وإرسال طلب جديد لاحقاً.</p>
+           </div>`
+        : `<div style="font-family:Arial,sans-serif;max-width:600px;margin:auto">
+               <h2>${greeting(name, false)}</h2>
+               <p>After review, your host application on <strong>Kuba</strong> was not approved at this time.</p>
+               ${reasonBlock}
+               <p>You may update your details and submit a new request later.</p>
+           </div>`;
+
+    return sendEmail(to, subject, html);
+};
+
+module.exports = {
+    sendVerificationEmail,
+    sendPasswordResetOtpEmail,
+    sendOwnerRequestApprovedEmail,
+    sendOwnerRequestRejectedEmail,
+};

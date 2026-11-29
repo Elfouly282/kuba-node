@@ -46,6 +46,7 @@ const bookingRoutes = require('./features/bookings/routes/bookingRoutes');
 const wishlistRoutes = require('./features/wishlist/routes/wishlistRoutes');
 const roomRoutes = require('./features/rooms/routes/roomRoutes');
 const policyRoutes = require('./features/policies/routes/policyRoutes');
+const ownerRequestRoutes = require('./features/owner-requests/routes/ownerRequestRoutes');
 const adminPolicyRoutes = require('../admin/features/policies/routes/policyRoutes');
 const { renderPrivacyPage } = require('./features/policies/controllers/policyController');
 
@@ -62,6 +63,7 @@ const adminUnitTypeRoutes = require('../admin/features/unit-types/routes/unitTyp
 const adminBookingRoutes = require('../admin/features/bookings/routes/bookingRoutes');
 const adminPaymentMethodRoutes = require('../admin/features/payments/routes/paymentMethodRoutes');
 const adminNotificationRoutes = require('../admin/features/notifications/routes/notificationRoutes');
+const adminOwnerRequestRoutes = require('../admin/features/owner-requests/routes/ownerRequestRoutes');
 
 console.log('NODE_ENV:', process.env.NODE_ENV);
 console.log('DB_URI exists:', Boolean(process.env.DB_URI));
@@ -114,6 +116,7 @@ app.use('/api/v1/bookings', bookingRoutes);
 app.use('/api/v1/wishlist', wishlistRoutes);
 app.use('/api/v1/rooms', roomRoutes);
 app.use('/api/v1/privacy-policy', policyRoutes);
+app.use('/api/v1/register-as-owner', ownerRequestRoutes);
 
 // Admin APIs
 app.use('/api/v1/admin/auth', adminAuthRoutes);
@@ -130,6 +133,7 @@ app.use('/api/v1/admin/bookings', adminBookingRoutes);
 app.use('/api/v1/admin/payment-methods', adminPaymentMethodRoutes);
 app.use('/api/v1/admin/notifications', adminNotificationRoutes);
 app.use('/api/v1/admin/privacy-policy', adminPolicyRoutes);
+app.use('/api/v1/admin/register-as-owner', adminOwnerRequestRoutes);
 
 app.get(['/privacy-policy', '/privacy', '/policy'], renderPrivacyPage);
 

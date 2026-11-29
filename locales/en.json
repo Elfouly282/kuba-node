@@ -52,7 +52,10 @@
         "paymentMethodDeleted": "Payment platform removed.",
         "fcmTokenSaved": "This device is now linked for notifications.",
         "fcmTokenRemoved": "Notifications were turned off for this device.",
-        "notificationSent": "Notification sent."
+        "notificationSent": "Notification sent.",
+        "ownerRequestSubmitted": "Your listing request has been submitted. It will appear in the admin dashboard for review.",
+        "ownerRequestApproved": "Owner registration request approved.",
+        "ownerRequestRejected": "Owner registration request rejected."
     },
     "errors": {
         "somethingWentWrong": "Something went wrong. Please try again later.",
@@ -107,6 +110,12 @@
         "imageRequired": "Image is required (please upload an image file or provide an image URL).",
         "dashboardAccessDenied": "Sorry, this account is not authorized to access the dashboard. Access is restricted to Administrators and Listing Owners only.",
         "ownerNotFound": "The specified owner account was not found.",
+        "ownerRegisterAccountRequired": "Please provide your name, email, and password, or log in before submitting your listing.",
+        "ownerRegisterLoginRequired": "An account with this email already exists. Please log in and submit your listing request again.",
+        "ownerRequestAlreadyPending": "You already have a listing request under review. Please wait for admin approval.",
+        "ownerRequestNotFound": "No owner registration request was found.",
+        "ownerRequestNotPending": "This request is no longer pending review.",
+        "invalidOwnerRequestId": "Invalid owner registration request ID.",
         "adNotOwned": "You do not have permission to manage this listing.",
         "roomNotFound": "The requested room was not found.",
         "roomImagesLimit": "A room can have at most 3 images.",

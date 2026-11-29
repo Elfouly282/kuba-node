@@ -52,7 +52,10 @@
         "paymentMethodDeleted": "تم حذف منصة الدفع.",
         "fcmTokenSaved": "تم ربط جهازك بالإشعارات.",
         "fcmTokenRemoved": "تم إيقاف الإشعارات على هذا الجهاز.",
-        "notificationSent": "تم إرسال الإشعار."
+        "notificationSent": "تم إرسال الإشعار.",
+        "ownerRequestSubmitted": "تم تسجيل طلبك. سيظهر في لوحة التحكم للمراجعة.",
+        "ownerRequestApproved": "تم قبول طلب التسجيل كمقدّم خدمة.",
+        "ownerRequestRejected": "تم رفض طلب التسجيل كمقدّم خدمة."
     },
     "errors": {
         "somethingWentWrong": "حدث خطأ ما. يرجى المحاولة مرة أخرى لاحقاً.",
@@ -107,6 +110,12 @@
         "imageRequired": "الصورة مطلوبة (يرجى رفع ملف صورة أو توفير رابط الصورة).",
         "dashboardAccessDenied": "عذراً، هذا الحساب غير مصرح له بالدخول للوحة التحكم. الدخول مخصص للمدراء وأصحاب الإعلانات فقط.",
         "ownerNotFound": "لم يتم العثور على حساب المالك المحدد.",
+        "ownerRegisterAccountRequired": "يرجى إدخال الاسم والبريد وكلمة المرور، أو تسجيل الدخول قبل إرسال طلب الإعلان.",
+        "ownerRegisterLoginRequired": "يوجد حساب بهذا البريد. سجّل الدخول ثم أرسل طلب الإعلان مرة أخرى.",
+        "ownerRequestAlreadyPending": "لديك طلب إعلان قيد المراجعة بالفعل. انتظر موافقة الإدارة.",
+        "ownerRequestNotFound": "لم يتم العثور على طلب التسجيل كمقدّم خدمة.",
+        "ownerRequestNotPending": "هذا الطلب لم يعد قيد المراجعة.",
+        "invalidOwnerRequestId": "معرف طلب التسجيل غير صالح.",
         "adNotOwned": "ليس لديك صلاحية لإدارة هذا الإعلان.",
         "roomNotFound": "الغرفة المطلوبة غير موجودة.",
         "roomImagesLimit": "يمكن إضافة 3 صور كحد أقصى لكل غرفة.",
