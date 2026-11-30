@@ -12,6 +12,16 @@ const { isPointInPolygon, getPolygonBoundingBox } = require('../../utils/geospat
 
 const HOUR_MS = 60 * 60 * 1000;
 const DAY_MS = 24 * HOUR_MS;
+
+/** Listings visible in the mobile app / public API (excludes owner-review queue). */
+const PUBLIC_EXCLUDED_STATUSES = ['draft', 'pending', 'archived'];
+
+const isPublicListing = (doc) => {
+    if (!doc) return false;
+    const active = doc.active !== false;
+    const status = doc.status || 'published';
+    return active && !PUBLIC_EXCLUDED_STATUSES.includes(status);
+};
 const CAPACITY_KEYS = ['guests_count', 'max_passengers', 'passengers', 'guests', 'guest_count', 'guestcount', 'capacity'];
 
 const parseIdList = (...values) => {
@@ -335,7 +345,7 @@ const buildMongoFilter = async (query, params, options) => {
     if (query.status) {
         filter.status = query.status;
     } else if (options.defaultPublic) {
-        filter.status = { $nin: ['draft', 'pending', 'archived'] };
+        filter.status = { $nin: PUBLIC_EXCLUDED_STATUSES };
     }
 
     if (query.minPrice !== undefined || query.maxPrice !== undefined) {
@@ -548,6 +558,8 @@ const searchAdvertisements = async (query, options = {}) => {
 
 module.exports = {
     searchAdvertisements,
+    isPublicListing,
+    PUBLIC_EXCLUDED_STATUSES,
     listingCapacity,
     stayRequirement,
     findFreeSlot,

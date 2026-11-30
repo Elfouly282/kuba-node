@@ -9,7 +9,7 @@ const APIError = require('../../../utils/apiError');
 const { SuccessResponse, FailResponse } = require('../../../utils/apiResponse');
 const { getImageUrl, getRelativeImagePath, deleteImageFile } = require('../../../utils/imageUrl');
 const { findRegionForCoordinates } = require('../../../utils/geospatial');
-const { searchAdvertisements } = require('../../search/listingSearch');
+const { searchAdvertisements, isPublicListing } = require('../../search/listingSearch');
 const { attachDetailsHtml } = require('../presentDetails');
 const { normalizeDescriptionHtml } = require('../../../utils/descriptionHtml');
 const { resolveBooking } = require('../../bookings/bookingMode');
@@ -164,9 +164,10 @@ exports.getAll = async (req, res) => {
         input.owner = String(req.user._id);
     }
 
+    const isAdmin = req.user?.role === 'admin';
     const result = await searchAdvertisements(input, {
         strict: false,
-        defaultPublic: false,
+        defaultPublic: !isAdmin,
         defaultLimit: 100,
     });
 
@@ -225,6 +226,11 @@ exports.getOne = async (req, res, next) => {
         .populate('owner', 'name email phone avatar');
 
     if (!advertisement) {
+        return next(new APIError('errors.advertisementNotFound', 404));
+    }
+
+    const isAdmin = req.user?.role === 'admin';
+    if (!isPublicListing(advertisement) && !isAdmin) {
         return next(new APIError('errors.advertisementNotFound', 404));
     }
 

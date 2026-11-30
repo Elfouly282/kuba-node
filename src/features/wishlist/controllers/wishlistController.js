@@ -4,6 +4,7 @@ const Advertisement = require('../../advertisements/models/advertisementModel');
 const { formatAdvertisement, attachDetailsHtml } = require('../../advertisements/controllers/advertisementController');
 const { attachHasRooms } = require('../../advertisements/hasRooms');
 const { extractAdvertisementId } = require('../middleware/wishlistMiddleware');
+const { PUBLIC_EXCLUDED_STATUSES } = require('../../search/listingSearch');
 const APIError = require('../../../utils/apiError');
 const { SuccessResponse } = require('../../../utils/apiResponse');
 
@@ -27,6 +28,7 @@ exports.getWishlist = async (req, res, next) => {
     const advertisements = await Advertisement.find({
         _id: { $in: wishlistIds },
         active: { $ne: false },
+        status: { $nin: PUBLIC_EXCLUDED_STATUSES },
     })
         .populate('category', 'name nameAr image')
         .populate('city', 'name nameAr image')
