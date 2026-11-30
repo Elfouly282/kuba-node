@@ -6,10 +6,22 @@ const APIError = require('../../../utils/apiError');
 const { SuccessResponse } = require('../../../utils/apiResponse');
 const { createPendingAdvertisement } = require('../services/createPendingAdvertisement');
 const { presentOne } = require('../../advertisements/controllers/advertisementController');
+const OwnerListingContactVerification = require('../models/ownerListingContactVerificationModel');
 const {
+    sendOwnerListingContactOtpEmail,
+    sendOwnerRequestPendingEmail,
     sendOwnerRequestApprovedEmail,
     sendOwnerRequestRejectedEmail,
 } = require('../../../utils/sendEmail');
+const {
+    hashToken,
+    otpExpiresAt,
+    verificationExpiresAt,
+    generateOtp,
+    generateVerificationToken,
+    normalizeContactEmail,
+    isValidEmail,
+} = require('../utils/ownerContactVerification');
 
 const POPULATE_AD = [
     { path: 'category', select: 'name nameAr image' },
@@ -26,10 +38,13 @@ const formatRequest = async (doc, req) => {
         name: obj.ownerName,
         email: obj.ownerEmail,
         phone: obj.ownerPhone || null,
+        contactEmail: obj.contactEmail || null,
     };
     delete obj.ownerName;
     delete obj.ownerEmail;
     delete obj.ownerPhone;
+    delete obj.contactEmail;
+    delete obj.contactEmailVerified;
 
     if (obj.ownerUser && typeof obj.ownerUser === 'object' && (obj.ownerUser._id || obj.ownerUser.id)) {
         obj.dashboardAccount.userId = obj.ownerUser._id || obj.ownerUser.id;
@@ -50,6 +65,78 @@ const formatRequest = async (doc, req) => {
     return obj;
 };
 
+exports.sendContactOtp = async (req, res, next) => {
+    const contactEmail = normalizeContactEmail(req.body.contactEmail);
+    if (!contactEmail || !isValidEmail(contactEmail)) {
+        return next(new APIError('errors.ownerContactEmailInvalid', 400));
+    }
+
+    const otp = generateOtp();
+    const locale = req.locale === 'ar' || req.headers['accept-language']?.startsWith('ar') ? 'ar' : 'en';
+
+    try {
+        await sendOwnerListingContactOtpEmail(contactEmail, otp, locale);
+    } catch (err) {
+        console.error('[sendContactOtp] SMTP error:', err);
+        return next(new APIError('errors.emailSendFailed', 500));
+    }
+
+    await OwnerListingContactVerification.findOneAndUpdate(
+        { contactEmail },
+        {
+            contactEmail,
+            otpHash: hashToken(otp),
+            otpExpires: otpExpiresAt(),
+            verificationTokenHash: null,
+            verificationExpires: null,
+        },
+        { upsert: true, new: true, setDefaultsOnInsert: true },
+    );
+
+    SuccessResponse.ok(res, {
+        message: req.t('messages.ownerContactOtpSent'),
+        data: { contactEmail, expiresInMinutes: 10 },
+    });
+};
+
+exports.verifyContactOtp = async (req, res, next) => {
+    const contactEmail = normalizeContactEmail(req.body.contactEmail);
+    const otp = req.body.otp ? String(req.body.otp).trim() : '';
+
+    if (!contactEmail || !otp) {
+        return next(new APIError('errors.missingFields', 400));
+    }
+
+    const record = await OwnerListingContactVerification.findOne({ contactEmail })
+        .select('+otpHash +otpExpires');
+
+    if (
+        !record
+        || !record.otpHash
+        || record.otpHash !== hashToken(otp)
+        || !record.otpExpires
+        || record.otpExpires < new Date()
+    ) {
+        return next(new APIError('errors.invalidOrExpiredOtp', 400));
+    }
+
+    const rawToken = generateVerificationToken();
+    record.otpHash = undefined;
+    record.otpExpires = undefined;
+    record.verificationTokenHash = hashToken(rawToken);
+    record.verificationExpires = verificationExpiresAt();
+    await record.save();
+
+    SuccessResponse.ok(res, {
+        message: req.t('messages.ownerContactVerified'),
+        data: {
+            contactEmail,
+            contactVerificationToken: rawToken,
+            expiresInMinutes: 30,
+        },
+    });
+};
+
 exports.submit = async (req, res, next) => {
     const app = req.validatedOwnerApplication;
     if (!app) {
@@ -67,10 +154,24 @@ exports.submit = async (req, res, next) => {
         ownerName: app.ownerName,
         ownerEmail: app.ownerEmail,
         ownerPhone: app.ownerPhone,
+        contactEmail: app.contactEmail,
+        contactEmailVerified: true,
         ownerPasswordPending: app.ownerPassword,
         advertisement: advertisement._id,
         status: 'pending',
     });
+
+    if (req.contactVerificationRecordId) {
+        await OwnerListingContactVerification.findByIdAndDelete(req.contactVerificationRecordId);
+    }
+
+    const locale = req.locale === 'ar' || req.headers['accept-language']?.startsWith('ar') ? 'ar' : 'en';
+    sendOwnerRequestPendingEmail(
+        app.contactEmail,
+        app.ownerName,
+        advertisement.title || advertisement.titleAr,
+        locale,
+    ).catch(console.error);
 
     const populated = await OwnerRegistrationRequest.findById(ownerRequest._id)
         .populate({ path: 'advertisement', populate: POPULATE_AD });
@@ -100,6 +201,7 @@ exports.getAll = async (req, res, next) => {
             filter.$or = [
                 { ownerName: regex },
                 { ownerEmail: regex },
+                { contactEmail: regex },
                 { ownerPhone: regex },
                 { advertisement: { $in: ads.map((a) => a._id) } },
             ];
@@ -198,10 +300,12 @@ exports.approve = async (req, res, next) => {
         .populate({ path: 'reviewedBy', select: 'name email' });
 
     const locale = req.locale === 'ar' || req.headers['accept-language']?.startsWith('ar') ? 'ar' : 'en';
+    const notifyEmail = ownerRequest.contactEmail || ownerRequest.ownerEmail;
     sendOwnerRequestApprovedEmail(
-        ownerUser.email,
-        ownerUser.name,
+        notifyEmail,
+        ownerRequest.ownerName,
         advertisement.title || advertisement.titleAr,
+        ownerUser.email,
         locale,
     ).catch(console.error);
 
@@ -240,8 +344,9 @@ exports.reject = async (req, res, next) => {
     }
 
     const locale = req.locale === 'ar' || req.headers['accept-language']?.startsWith('ar') ? 'ar' : 'en';
+    const notifyEmail = ownerRequest.contactEmail || ownerRequest.ownerEmail;
     sendOwnerRequestRejectedEmail(
-        ownerRequest.ownerEmail,
+        notifyEmail,
         ownerRequest.ownerName,
         reason,
         locale,

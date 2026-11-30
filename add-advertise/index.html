@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>إضافة إعلان | Kuba Tours</title>
+    <meta name="description" content="قدّم إعلانك على كوبا تورز — تحقق من بريدك وأرسل طلب المراجعة.">
+    <link rel="icon" type="image/jpeg" href="/images/kuba-logo.jpg">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&family=Jacques+Francois&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link rel="stylesheet" href="/add-advertise/css/add-advertise.css">
+</head>
+<body class="text-white antialiased selection:bg-[#D4AF37] selection:text-[#07150A]">
+
+    <header class="sticky top-0 z-40 border-b border-[#D4AF37]/20 bg-[#07150A]/90 backdrop-blur-md">
+        <div class="max-w-3xl mx-auto px-4 h-16 flex items-center justify-between gap-3">
+            <a href="/" class="flex items-center gap-2.5 min-w-0">
+                <div class="w-10 h-10 rounded-xl overflow-hidden border border-[#D4AF37]/50 bg-[#234927] shrink-0">
+                    <img src="/images/kuba-logo.jpg" alt="Kuba" class="w-full h-full object-cover">
+                </div>
+                <div class="min-w-0">
+                    <span class="font-brand text-sm sm:text-base font-bold text-white block truncate">KUBA TOURS</span>
+                    <span class="text-[10px] text-[#D4AF37] tracking-wider">ADD LISTING</span>
+                </div>
+            </a>
+            <button type="button" id="lang-btn" class="btn-outline text-[11px] py-1.5 px-3 shrink-0">
+                <i class="fa-solid fa-globe text-[#D4AF37] me-1"></i>
+                <span id="lang-btn-text">English</span>
+            </button>
+        </div>
+    </header>
+
+    <main class="max-w-3xl mx-auto px-4 py-8 sm:py-12">
+        <div class="text-center mb-8 sm:mb-10">
+            <h1 class="text-2xl sm:text-3xl font-bold font-brand text-white mb-2" data-i18n="pageTitle">إضافة إعلانك على كوبا</h1>
+            <p class="text-sm text-[#F4E7BD]/85 max-w-lg mx-auto leading-relaxed" data-i18n="pageSub">قدّم طلبك بخطوات بسيطة</p>
+        </div>
+
+        <!-- Steps indicator -->
+        <h2 class="sr-only">Progress</h2>
+        <div class="flex items-center justify-between max-w-md mx-auto mb-8 px-2">
+            <div class="flex flex-col items-center gap-1">
+                <span id="step-dot-1" class="step-dot active">1</span>
+                <span id="step-label-1" class="text-[10px] text-[#D4AF37]/90 font-semibold">البريد</span>
+            </div>
+            <div class="step-line"></div>
+            <div class="flex flex-col items-center gap-1">
+                <span id="step-dot-2" class="step-dot">2</span>
+                <span id="step-label-2" class="text-[10px] text-white/50 font-semibold">التحقق</span>
+            </div>
+            <div class="step-line"></div>
+            <div class="flex flex-col items-center gap-1">
+                <span id="step-dot-3" class="step-dot">3</span>
+                <span id="step-label-3" class="text-[10px] text-white/50 font-semibold">البيانات</span>
+            </div>
+            <div class="step-line"></div>
+            <div class="flex flex-col items-center gap-1">
+                <span id="step-dot-4" class="step-dot">4</span>
+                <span id="step-label-4" class="text-[10px] text-white/50 font-semibold">تم</span>
+            </div>
+        </div>
+
+        <div class="card-form p-5 sm:p-8 text-slate-800">
+
+            <!-- Step 1 -->
+            <section class="panel-step active" data-step="1">
+                <h2 class="text-lg font-bold text-[#16321C] mb-1" data-i18n="contactTitle">تحقق من بريدك الشخصي</h2>
+                <p class="hint-pill mb-5" data-i18n="contactHint">هذا البريد يستقبل إشعارات الطلب</p>
+                <label class="field-label" for="field-contact-email" data-i18n="contactEmail">البريد الشخصي</label>
+                <input type="email" id="field-contact-email" class="field-input mb-4" dir="ltr" placeholder="you@gmail.com" autocomplete="email" required>
+                <button type="button" id="btn-send-otp" class="btn-gold w-full">
+                    <i class="fa-solid fa-paper-plane"></i>
+                    <span data-i18n="sendOtp">إرسال رمز التحقق</span>
+                </button>
+            </section>
+
+            <!-- Step 2 -->
+            <section class="panel-step" data-step="2">
+                <h2 class="text-lg font-bold text-[#16321C] mb-1" data-i18n="otpTitle">أدخل رمز التحقق</h2>
+                <p class="text-xs text-slate-500 mb-4">
+                    <span data-i18n="otpHint">أرسلنا رمزاً إلى</span>
+                    <strong id="otp-email-display" class="text-[#2D4F2E] ms-1" dir="ltr"></strong>
+                </p>
+                <label class="field-label" for="field-otp" data-i18n="otp">رمز OTP</label>
+                <input type="text" id="field-otp" class="field-input otp-box mb-4" inputmode="numeric" maxlength="6" pattern="[0-9]*" placeholder="000000" autocomplete="one-time-code">
+                <div class="flex flex-col sm:flex-row gap-2">
+                    <button type="button" id="btn-verify-otp" class="btn-gold flex-1">
+                        <i class="fa-solid fa-circle-check"></i>
+                        <span data-i18n="verify">تأكيد البريد</span>
+                    </button>
+                    <button type="button" id="btn-back-otp" class="btn-outline flex-1 border-slate-300 text-slate-600" data-i18n="back">رجوع</button>
+                </div>
+                <button type="button" id="btn-resend-otp" class="text-xs text-[#2D4F2E] font-semibold mt-4 underline w-full text-center" data-i18n="resend">إعادة الإرسال</button>
+            </section>
+
+            <!-- Step 3 -->
+            <section class="panel-step" data-step="3">
+                <h2 class="text-lg font-bold text-[#16321C] mb-4" data-i18n="formTitle">بيانات الإعلان</h2>
+
+                <form id="listing-form" class="space-y-6">
+                    <input type="hidden" name="contactVerificationToken" id="field-verification-token">
+                    <input type="hidden" name="contactEmail" id="field-form-contact">
+
+                    <p class="section-title" data-i18n="sectionContact">حساب لوحة التحكم</p>
+                    <div class="grid sm:grid-cols-2 gap-3">
+                        <div class="sm:col-span-2">
+                            <label class="field-label" data-i18n="ownerName">اسم المالك</label>
+                            <input type="text" name="ownerName" class="field-input" required minlength="2">
+                        </div>
+                        <div class="sm:col-span-2">
+                            <label class="field-label" data-i18n="ownerEmail">بريد الداشبورد</label>
+                            <input type="email" name="ownerEmail" id="ownerEmail" class="field-input" dir="ltr" placeholder="myunit@kuba-app.com" required>
+                            <p class="text-[10px] text-slate-500 mt-1" data-i18n="ownerEmailHint">مثال: myunit@kuba-app.com</p>
+                        </div>
+                        <div>
+                            <label class="field-label" data-i18n="ownerPassword">كلمة مرور الداشبورد</label>
+                            <input type="password" name="ownerPassword" class="field-input" minlength="8" required autocomplete="new-password">
+                        </div>
+                        <div>
+                            <label class="field-label" data-i18n="ownerPhone">الهاتف</label>
+                            <input type="tel" name="ownerPhone" class="field-input" dir="ltr">
+                        </div>
+                    </div>
+
+                    <p class="section-title" data-i18n="sectionListing">تفاصيل الإعلان</p>
+                    <div class="grid sm:grid-cols-2 gap-3">
+                        <div class="sm:col-span-2">
+                            <label class="field-label" data-i18n="title">عنوان الإعلان</label>
+                            <input type="text" name="title" class="field-input" required>
+                        </div>
+                        <div>
+                            <label class="field-label" data-i18n="category">التصنيف</label>
+                            <select name="category" id="field-category" class="field-select" required></select>
+                        </div>
+                        <div>
+                            <label class="field-label" data-i18n="unitType">نوع الوحدة</label>
+                            <select name="unitType" id="field-unit-type" class="field-select"></select>
+                        </div>
+                        <div>
+                            <label class="field-label" data-i18n="city">المدينة</label>
+                            <select name="city" id="field-city" class="field-select"></select>
+                        </div>
+                        <div>
+                            <label class="field-label" data-i18n="region">المنطقة</label>
+                            <select name="region" id="field-region" class="field-select"></select>
+                        </div>
+                        <div>
+                            <label class="field-label" data-i18n="location">الموقع</label>
+                            <input type="text" name="location" class="field-input">
+                        </div>
+                        <div>
+                            <label class="field-label" data-i18n="address">العنوان</label>
+                            <input type="text" name="address" class="field-input">
+                        </div>
+                        <div>
+                            <label class="field-label" data-i18n="lat">خط العرض</label>
+                            <input type="text" name="latitude" class="field-input" dir="ltr" placeholder="27.04">
+                        </div>
+                        <div>
+                            <label class="field-label" data-i18n="lng">خط الطول</label>
+                            <input type="text" name="longitude" class="field-input" dir="ltr" placeholder="33.89">
+                        </div>
+                        <div class="sm:col-span-2">
+                            <label class="field-label" data-i18n="price">السعر الأساسي</label>
+                            <input type="number" name="price" id="field-price" class="field-input" min="0" step="1" required>
+                        </div>
+                        <div class="sm:col-span-2">
+                            <label class="field-label" data-i18n="description">الوصف</label>
+                            <textarea name="description" class="field-textarea min-h-[100px]" rows="4"></textarea>
+                        </div>
+                        <div>
+                            <label class="field-label" data-i18n="mainImage">الصورة الرئيسية</label>
+                            <input type="file" name="image" id="field-image" accept="image/*" class="text-xs w-full">
+                            <img id="preview-main" class="preview-thumb mt-2 hidden" alt="">
+                        </div>
+                        <div>
+                            <label class="field-label" data-i18n="gallery">صور إضافية</label>
+                            <input type="file" name="images" multiple accept="image/*" class="text-xs w-full">
+                        </div>
+                    </div>
+
+                    <button type="submit" id="btn-submit-listing" class="btn-gold w-full mt-2">
+                        <i class="fa-solid fa-cloud-arrow-up"></i>
+                        <span data-i18n="submit">إرسال الطلب للمراجعة</span>
+                    </button>
+                </form>
+            </section>
+
+            <!-- Step 4 -->
+            <section class="panel-step text-center py-4" data-step="4">
+                <div class="w-16 h-16 rounded-full bg-emerald-100 text-emerald-700 flex items-center justify-center mx-auto mb-4 text-2xl">
+                    <i class="fa-solid fa-check"></i>
+                </div>
+                <h2 class="text-xl font-bold text-[#16321C] mb-2" data-i18n="successTitle">تم تسجيل طلبك</h2>
+                <p class="text-sm text-slate-600 leading-relaxed max-w-md mx-auto mb-6" data-i18n="successBody">طلبك قيد المراجعة</p>
+                <div class="flex flex-col sm:flex-row gap-2 justify-center">
+                    <a href="/" class="btn-gold" data-i18n="home">العودة للرئيسية</a>
+                    <button type="button" id="btn-new-request" class="btn-outline border-slate-300 text-slate-600" data-i18n="newRequest">طلب جديد</button>
+                </div>
+            </section>
+        </div>
+
+        <p class="text-center text-[11px] text-white/40 mt-8">© Kuba Tours — مراجعة الطلبات من لوحة الإدارة</p>
+    </main>
+
+    <div id="toast" class="toast" role="status"></div>
+
+    <script src="/add-advertise/js/add-advertise.js"></script>
+</body>
+</html>

@@ -1,0 +1,207 @@
+:root {
+    --kuba-deep: #07150a;
+    --kuba-green: #16321c;
+    --kuba-green-mid: #234927;
+    --kuba-brand: #2d4f2e;
+    --kuba-gold: #d4af37;
+    --kuba-gold-soft: #f4e7bd;
+    --kuba-cream: #f8faf9;
+}
+
+body {
+    font-family: 'Cairo', system-ui, sans-serif;
+    background: linear-gradient(165deg, var(--kuba-deep) 0%, var(--kuba-green) 45%, #1a3d22 100%);
+    min-height: 100vh;
+}
+
+.font-brand {
+    font-family: 'Jacques Francois', 'Cairo', serif;
+}
+
+.step-dot {
+    width: 2.25rem;
+    height: 2.25rem;
+    border-radius: 9999px;
+    border: 2px solid rgba(212, 175, 55, 0.35);
+    color: rgba(255, 255, 255, 0.5);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.75rem;
+    font-weight: 700;
+    transition: all 0.25s ease;
+}
+
+.step-dot.active {
+    background: var(--kuba-gold);
+    color: var(--kuba-deep);
+    border-color: var(--kuba-gold);
+    box-shadow: 0 0 20px rgba(212, 175, 55, 0.35);
+}
+
+.step-dot.done {
+    background: var(--kuba-green-mid);
+    border-color: var(--kuba-gold);
+    color: var(--kuba-gold-soft);
+}
+
+.step-line {
+    flex: 1;
+    height: 2px;
+    background: rgba(212, 175, 55, 0.2);
+    margin: 0 0.35rem;
+    align-self: center;
+}
+
+.card-form {
+    background: rgba(255, 255, 255, 0.97);
+    border: 1px solid rgba(212, 175, 55, 0.25);
+    border-radius: 1.25rem;
+    box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.45);
+}
+
+.field-label {
+    display: block;
+    font-size: 0.75rem;
+    font-weight: 700;
+    color: #334155;
+    margin-bottom: 0.35rem;
+}
+
+.field-input,
+.field-select,
+.field-textarea {
+    width: 100%;
+    border: 1px solid #e2e8f0;
+    border-radius: 0.65rem;
+    padding: 0.55rem 0.75rem;
+    font-size: 0.8125rem;
+    color: #0f172a;
+    background: #fff;
+    transition: border-color 0.2s, box-shadow 0.2s;
+}
+
+.field-input:focus,
+.field-select:focus,
+.field-textarea:focus {
+    outline: none;
+    border-color: var(--kuba-brand);
+    box-shadow: 0 0 0 3px rgba(45, 79, 46, 0.15);
+}
+
+.btn-gold {
+    background: linear-gradient(135deg, var(--kuba-gold) 0%, #c9a227 100%);
+    color: var(--kuba-deep);
+    font-weight: 700;
+    border-radius: 0.75rem;
+    padding: 0.65rem 1.25rem;
+    font-size: 0.875rem;
+    border: none;
+    cursor: pointer;
+    transition: transform 0.15s, box-shadow 0.15s;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+}
+
+.btn-gold:hover:not(:disabled) {
+    transform: translateY(-1px);
+    box-shadow: 0 8px 20px rgba(212, 175, 55, 0.35);
+}
+
+.btn-gold:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+}
+
+.btn-outline {
+    background: transparent;
+    border: 1px solid rgba(212, 175, 55, 0.5);
+    color: var(--kuba-gold-soft);
+    font-weight: 600;
+    border-radius: 0.75rem;
+    padding: 0.55rem 1rem;
+    font-size: 0.8125rem;
+    cursor: pointer;
+}
+
+.btn-outline:hover {
+    background: rgba(212, 175, 55, 0.12);
+}
+
+.otp-box {
+    letter-spacing: 0.45em;
+    text-align: center;
+    font-size: 1.5rem;
+    font-weight: 800;
+}
+
+.panel-step {
+    display: none;
+}
+
+.panel-step.active {
+    display: block;
+    animation: fadeIn 0.35s ease;
+}
+
+@keyframes fadeIn {
+    from { opacity: 0; transform: translateY(8px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+.toast {
+    position: fixed;
+    bottom: 1.25rem;
+    left: 50%;
+    transform: translateX(-50%) translateY(120%);
+    z-index: 100;
+    padding: 0.75rem 1.25rem;
+    border-radius: 0.75rem;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    box-shadow: 0 10px 40px rgba(0, 0, 0, 0.3);
+    transition: transform 0.3s ease;
+    max-width: 90vw;
+}
+
+.toast.show {
+    transform: translateX(-50%) translateY(0);
+}
+
+.toast.ok { background: #ecfdf5; color: #065f46; border: 1px solid #6ee7b7; }
+.toast.err { background: #fef2f2; color: #991b1b; border: 1px solid #fecaca; }
+
+.hint-pill {
+    background: rgba(45, 79, 46, 0.08);
+    border: 1px solid rgba(45, 79, 46, 0.15);
+    border-radius: 0.65rem;
+    padding: 0.65rem 0.85rem;
+    font-size: 0.75rem;
+    color: #475569;
+    line-height: 1.5;
+}
+
+.hint-pill strong {
+    color: var(--kuba-brand);
+}
+
+.preview-thumb {
+    width: 5rem;
+    height: 5rem;
+    object-fit: cover;
+    border-radius: 0.65rem;
+    border: 1px solid #e2e8f0;
+}
+
+.section-title {
+    font-size: 0.7rem;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--kuba-brand);
+    margin-bottom: 0.75rem;
+    padding-bottom: 0.35rem;
+    border-bottom: 1px solid #e2e8f0;
+}

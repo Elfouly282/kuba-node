@@ -81,7 +81,44 @@ const sendPasswordResetOtpEmail = (to, name, otp, locale) => {
     return sendEmail(to, subject, html);
 };
 
-const sendOwnerRequestApprovedEmail = (to, name, listingTitle, locale) => {
+const sendOwnerListingContactOtpEmail = (to, otp, locale) => {
+    const isAr = locale === 'ar';
+    const subject = isAr ? 'رمز التحقق من بريدك - Kuba' : 'Your verification code – Kuba';
+    const html = isAr
+        ? `<div dir="rtl" style="font-family:Arial,sans-serif;max-width:600px;margin:auto">
+               <h2>${greeting(null, true)}</h2>
+               <p>استخدم الرمز التالي للتحقق من بريدك قبل إرسال طلب إضافة الإعلان على <strong>Kuba</strong>:</p>
+               <div style="font-size:36px;font-weight:bold;letter-spacing:10px;text-align:center;padding:20px;background:#f4f4f4;border-radius:8px;margin:24px 0">${otp}</div>
+               <p style="color:#888;font-size:13px">الرمز صالح 10 دقائق.</p>
+           </div>`
+        : `<div style="font-family:Arial,sans-serif;max-width:600px;margin:auto">
+               <h2>${greeting(null, false)}</h2>
+               <p>Use this code to verify your email before submitting your listing request on <strong>Kuba</strong>:</p>
+               <div style="font-size:36px;font-weight:bold;letter-spacing:10px;text-align:center;padding:20px;background:#f4f4f4;border-radius:8px;margin:24px 0">${otp}</div>
+               <p style="color:#888;font-size:13px">Valid for 10 minutes.</p>
+           </div>`;
+    return sendEmail(to, subject, html);
+};
+
+const sendOwnerRequestPendingEmail = (to, name, listingTitle, locale) => {
+    const isAr = locale === 'ar';
+    const title = listingTitle || (isAr ? 'إعلانك' : 'your listing');
+    const subject = isAr ? 'تم استلام طلب إعلانك - Kuba' : 'We received your listing request – Kuba';
+    const html = isAr
+        ? `<div dir="rtl" style="font-family:Arial,sans-serif;max-width:600px;margin:auto">
+               <h2>${greeting(name, true)}</h2>
+               <p>تم استلام طلبك لإضافة «<strong>${title}</strong>» وهو الآن <strong>قيد المراجعة</strong>.</p>
+               <p>سنراسلك على هذا البريد عند القبول أو الرفض.</p>
+           </div>`
+        : `<div style="font-family:Arial,sans-serif;max-width:600px;margin:auto">
+               <h2>${greeting(name, false)}</h2>
+               <p>We received your request to add «<strong>${title}</strong>». It is now <strong>under review</strong>.</p>
+               <p>We will email you here when it is approved or rejected.</p>
+           </div>`;
+    return sendEmail(to, subject, html);
+};
+
+const sendOwnerRequestApprovedEmail = (to, name, listingTitle, dashboardEmail, locale) => {
     const isAr = locale === 'ar';
     const title = listingTitle || (isAr ? 'إعلانك' : 'your listing');
 
@@ -91,13 +128,13 @@ const sendOwnerRequestApprovedEmail = (to, name, listingTitle, locale) => {
                <h2>${greeting(name, true)}</h2>
                <p>يسعدنا إبلاغك بأنه تم <strong>قبول</strong> طلبك للتسجيل كمقدّم خدمة على <strong>Kuba</strong>.</p>
                <p>تم تفعيل حسابك كصاحب إعلان، وإعلانك «<strong>${title}</strong>» أصبح منشوراً في التطبيق.</p>
-               <p>سجّل الدخول إلى لوحة المالك عبر <strong>/admin</strong> بنفس البريد وكلمة المرور اللي قدّمتهما في الطلب.</p>
+               <p>سجّل الدخول إلى لوحة المالك عبر <strong>/admin</strong> بالبريد <strong>${dashboardEmail || ''}</strong> وكلمة المرور اللي اخترتها لحساب @kuba-app.com.</p>
            </div>`
         : `<div style="font-family:Arial,sans-serif;max-width:600px;margin:auto">
                <h2>${greeting(name, false)}</h2>
                <p>Great news — your request to join <strong>Kuba</strong> as a host has been <strong>approved</strong>.</p>
-               <p>Your account is now active as a host, and your listing «<strong>${title}</strong>» is live in the app.</p>
-               <p>Sign in at <strong>/admin</strong> with the same @kuba-app.com email and password you submitted in your application.</p>
+               <p>Your listing «<strong>${title}</strong>» is live in the app.</p>
+               <p>Sign in at <strong>/admin</strong> with <strong>${dashboardEmail || ''}</strong> and the @kuba-app.com password from your application.</p>
            </div>`;
 
     return sendEmail(to, subject, html);
@@ -132,6 +169,8 @@ const sendOwnerRequestRejectedEmail = (to, name, reason, locale) => {
 module.exports = {
     sendVerificationEmail,
     sendPasswordResetOtpEmail,
+    sendOwnerListingContactOtpEmail,
+    sendOwnerRequestPendingEmail,
     sendOwnerRequestApprovedEmail,
     sendOwnerRequestRejectedEmail,
 };

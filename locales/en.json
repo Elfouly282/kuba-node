@@ -55,7 +55,9 @@
         "notificationSent": "Notification sent.",
         "ownerRequestSubmitted": "Your request has been registered. After admin approval you can sign in to the owner dashboard with your @kuba-app.com email.",
         "ownerRequestApproved": "Owner registration request approved.",
-        "ownerRequestRejected": "Owner registration request rejected."
+        "ownerRequestRejected": "Owner registration request rejected.",
+        "ownerContactOtpSent": "A verification code was sent to your email.",
+        "ownerContactVerified": "Email verified. You can submit your listing request."
     },
     "errors": {
         "somethingWentWrong": "Something went wrong. Please try again later.",
@@ -110,10 +112,13 @@
         "imageRequired": "Image is required (please upload an image file or provide an image URL).",
         "dashboardAccessDenied": "Sorry, this account is not authorized to access the dashboard. Access is restricted to Administrators and Listing Owners only.",
         "ownerNotFound": "The specified owner account was not found.",
-        "ownerDashboardAccountRequired": "Provide the dashboard account: owner name, @kuba-app.com email, and password (at least 8 characters).",
+        "ownerDashboardAccountRequired": "Provide verified personal email, dashboard name, @kuba-app.com email, and password (at least 8 characters).",
         "ownerDashboardEmailInvalid": "Dashboard email must end with @kuba-app.com (e.g. mychalet@kuba-app.com).",
         "ownerDashboardEmailTaken": "This @kuba-app.com email is already registered for the dashboard.",
         "ownerDashboardPasswordMissing": "The stored dashboard password for this request is missing. Ask the applicant to submit a new request.",
+        "ownerContactEmailInvalid": "Please enter a valid personal email address.",
+        "ownerContactNotVerified": "Verify your personal email with the OTP before submitting.",
+        "ownerContactEmailMismatch": "The personal email does not match the verified email.",
         "ownerRequestAlreadyPending": "You already have a listing request under review. Please wait for admin approval.",
         "ownerRequestNotFound": "No owner registration request was found.",
         "ownerRequestNotPending": "This request is no longer pending review.",

@@ -55,7 +55,9 @@
         "notificationSent": "تم إرسال الإشعار.",
         "ownerRequestSubmitted": "تم تسجيل طلبك. بعد موافقة الإدارة ادخل لوحة المالك من /admin ببريد @kuba-app.com وكلمة المرور اللي أرسلتهم.",
         "ownerRequestApproved": "تم قبول طلب التسجيل كمقدّم خدمة.",
-        "ownerRequestRejected": "تم رفض طلب التسجيل كمقدّم خدمة."
+        "ownerRequestRejected": "تم رفض طلب التسجيل كمقدّم خدمة.",
+        "ownerContactOtpSent": "تم إرسال رمز التحقق إلى بريدك.",
+        "ownerContactVerified": "تم التحقق من البريد. يمكنك إرسال طلب الإعلان."
     },
     "errors": {
         "somethingWentWrong": "حدث خطأ ما. يرجى المحاولة مرة أخرى لاحقاً.",
@@ -110,10 +112,13 @@
         "imageRequired": "الصورة مطلوبة (يرجى رفع ملف صورة أو توفير رابط الصورة).",
         "dashboardAccessDenied": "عذراً، هذا الحساب غير مصرح له بالدخول للوحة التحكم. الدخول مخصص للمدراء وأصحاب الإعلانات فقط.",
         "ownerNotFound": "لم يتم العثور على حساب المالك المحدد.",
-        "ownerDashboardAccountRequired": "أدخل بيانات حساب لوحة المالك: الاسم، بريد @kuba-app.com، وكلمة المرور (8 أحرف على الأقل).",
+        "ownerDashboardAccountRequired": "أدخل البريد الشخصي (بعد التحقق OTP)، اسم المالك، بريد @kuba-app.com، وكلمة المرور (8+ أحرف).",
         "ownerDashboardEmailInvalid": "بريد لوحة المالك لازم يكون @kuba-app.com (مثال: mychalet@kuba-app.com).",
         "ownerDashboardEmailTaken": "البريد @kuba-app.com ده مسجّل على لوحة التحكم بالفعل.",
         "ownerDashboardPasswordMissing": "كلمة مرور الطلب غير متوفرة. اطلب من المقدّم إرسال طلب جديد.",
+        "ownerContactEmailInvalid": "أدخل بريداً شخصياً صالحاً.",
+        "ownerContactNotVerified": "تحقق من البريد الشخصي برمز OTP قبل الإرسال.",
+        "ownerContactEmailMismatch": "البريد الشخصي لا يطابق البريد الذي تم التحقق منه.",
         "ownerRequestAlreadyPending": "لديك طلب إعلان قيد المراجعة بالفعل. انتظر موافقة الإدارة.",
         "ownerRequestNotFound": "لم يتم العثور على طلب التسجيل كمقدّم خدمة.",
         "ownerRequestNotPending": "هذا الطلب لم يعد قيد المراجعة.",

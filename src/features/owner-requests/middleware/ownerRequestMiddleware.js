@@ -3,13 +3,48 @@ const User = require('../../auth/models/userModel');
 const Category = require('../../categories/models/categoryModel');
 const UnitType = require('../../unit-types/models/unitTypeModel');
 const OwnerRegistrationRequest = require('../models/ownerRegistrationRequestModel');
+const OwnerListingContactVerification = require('../models/ownerListingContactVerificationModel');
 const APIError = require('../../../utils/apiError');
 const { buildPricingData } = require('../../advertisements/middleware/advertisementMiddleware');
+const {
+    hashToken,
+    normalizeContactEmail,
+    isValidEmail,
+} = require('../utils/ownerContactVerification');
 
 const KUBA_OWNER_EMAIL = /@kuba-app\.com$/i;
 
+const requireVerifiedContactEmail = async (req, _res, next) => {
+    const contactEmail = normalizeContactEmail(req.body.contactEmail);
+    const rawToken = req.body.contactVerificationToken ? String(req.body.contactVerificationToken) : '';
+
+    if (!contactEmail || !isValidEmail(contactEmail)) {
+        return next(new APIError('errors.ownerContactEmailInvalid', 400));
+    }
+    if (!rawToken) {
+        return next(new APIError('errors.ownerContactNotVerified', 403));
+    }
+
+    const record = await OwnerListingContactVerification.findOne({ contactEmail })
+        .select('+verificationTokenHash +verificationExpires');
+
+    if (
+        !record
+        || !record.verificationTokenHash
+        || record.verificationTokenHash !== hashToken(rawToken)
+        || !record.verificationExpires
+        || record.verificationExpires < new Date()
+    ) {
+        return next(new APIError('errors.ownerContactNotVerified', 403));
+    }
+
+    req.verifiedContactEmail = contactEmail;
+    req.contactVerificationRecordId = record._id;
+    next();
+};
+
 const validateOwnerListingApplication = async (req, res, next) => {
-    let { title, category, unitType, type, ownerName, ownerEmail, ownerPassword } = req.body;
+    let { title, category, unitType, type, ownerName, ownerEmail, ownerPassword, contactEmail } = req.body;
 
     if ((!title || !String(title).trim()) && req.body.titleAr) {
         title = String(req.body.titleAr).trim();
@@ -21,9 +56,18 @@ const validateOwnerListingApplication = async (req, res, next) => {
     ownerName = ownerName ? String(ownerName).trim() : '';
     ownerEmail = ownerEmail ? String(ownerEmail).toLowerCase().trim() : '';
     ownerPassword = ownerPassword ? String(ownerPassword) : '';
+    contactEmail = normalizeContactEmail(contactEmail || req.verifiedContactEmail);
 
-    if (!ownerName || !ownerEmail || !ownerPassword) {
+    if (!ownerName || !ownerEmail || !ownerPassword || !contactEmail) {
         return next(new APIError('errors.ownerDashboardAccountRequired', 400));
+    }
+
+    if (req.verifiedContactEmail && contactEmail !== req.verifiedContactEmail) {
+        return next(new APIError('errors.ownerContactEmailMismatch', 400));
+    }
+
+    if (!isValidEmail(contactEmail)) {
+        return next(new APIError('errors.ownerContactEmailInvalid', 400));
     }
 
     if (!KUBA_OWNER_EMAIL.test(ownerEmail)) {
@@ -69,6 +113,7 @@ const validateOwnerListingApplication = async (req, res, next) => {
         ownerEmail,
         ownerPassword,
         ownerPhone: req.body.ownerPhone ? String(req.body.ownerPhone).trim() : null,
+        contactEmail,
     };
 
     req.validatedAdData = {
@@ -83,16 +128,16 @@ const validateOwnerListingApplication = async (req, res, next) => {
 };
 
 const ensureNoPendingOwnerRequest = async (req, _res, next) => {
-    const email = req.validatedOwnerApplication?.ownerEmail
-        || (req.body.ownerEmail ? String(req.body.ownerEmail).toLowerCase().trim() : '');
+    const dashEmail = req.validatedOwnerApplication?.ownerEmail;
+    const contactEmail = req.validatedOwnerApplication?.contactEmail;
 
-    if (!email) {
+    if (!dashEmail || !contactEmail) {
         return next(new APIError('errors.ownerDashboardAccountRequired', 400));
     }
 
     const pending = await OwnerRegistrationRequest.findOne({
-        ownerEmail: email,
         status: 'pending',
+        $or: [{ ownerEmail: dashEmail }, { contactEmail }],
     });
     if (pending) {
         return next(new APIError('errors.ownerRequestAlreadyPending', 409));
@@ -108,6 +153,7 @@ const validateOwnerRequestId = (req, _res, next) => {
 };
 
 module.exports = {
+    requireVerifiedContactEmail,
     validateOwnerListingApplication,
     ensureNoPendingOwnerRequest,
     validateOwnerRequestId,

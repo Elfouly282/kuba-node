@@ -1331,7 +1331,8 @@ function renderListingRequestsTable() {
             <tr>
                 <td>
                     <div class="font-bold text-sm text-slate-900">${userName}</div>
-                    <div class="text-xs text-slate-500">${userEmail}</div>
+                    <div class="text-xs text-slate-500" dir="ltr">${userEmail}</div>
+                    ${account.contactEmail ? `<div class="text-[10px] text-indigo-600" dir="ltr" title="${state.lang === 'ar' ? 'بريد التواصل' : 'Contact email'}"><i class="fas fa-envelope-circle-check me-1"></i>${account.contactEmail}</div>` : ''}
                     ${account.phone ? `<div class="text-xs text-slate-400">${account.phone}</div>` : ''}
                 </td>
                 <td>
@@ -1459,7 +1460,8 @@ async function viewListingRequest(requestId) {
                 <strong>${state.lang === 'ar' ? 'حساب لوحة المالك (بعد القبول)' : 'Owner dashboard account (on approve)'}</strong>
                 <div class="mt-2 space-y-1">
                     <div><span class="text-slate-500">${state.lang === 'ar' ? 'الاسم:' : 'Name:'}</span> <strong>${acc.name || '—'}</strong></div>
-                    <div><span class="text-slate-500">${state.lang === 'ar' ? 'البريد:' : 'Email:'}</span> <strong dir="ltr">${acc.email || '—'}</strong></div>
+                    <div><span class="text-slate-500">${state.lang === 'ar' ? 'دخول الداشبورد:' : 'Dashboard login:'}</span> <strong dir="ltr">${acc.email || '—'}</strong></div>
+                    <div><span class="text-slate-500">${state.lang === 'ar' ? 'البريد الشخصي:' : 'Personal email:'}</span> <strong dir="ltr">${acc.contactEmail || '—'}</strong></div>
                     <div><span class="text-slate-500">${state.lang === 'ar' ? 'الهاتف:' : 'Phone:'}</span> ${acc.phone || '—'}</div>
                 </div>
             </div>

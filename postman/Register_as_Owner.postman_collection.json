@@ -2,65 +2,77 @@
   "info": {
     "name": "Register as Owner",
     "_postman_id": "kuba-register-as-owner",
-    "description": "تقديم إعلان من التطبيق — **منفصل تماماً عن حساب المستخدم**.\n\n**POST /register-as-owner** بدون Bearer:\n- `ownerName`, `ownerEmail` (لازم ينتهي بـ @kuba-app.com), `ownerPassword`, `ownerPhone`\n- بيانات إعلان أساسية: title, category, unitType, city, region, pricing, description, صور...\n\nبعد **قبول الأدمن** في الداشبورد: يُنشأ حساب لوحة مالك بنفس البريد والباسورد (دخول /admin فقط).",
+    "description": "تقديم إعلان — منفصل عن حساب مستخدم التطبيق.\n\n**1)** POST contact-otp بالبريد الشخصي\n**2)** POST verify-contact-otp بالـ OTP → يحفظ contactVerificationToken\n**3)** POST register-as-owner (form-data) مع contactEmail + contactVerificationToken + owner* + بيانات الإعلان\n\nإيميل الإشعارات (قيد المراجعة / قبول / رفض) → contactEmail\nدخول الداشبورد بعد القبول → ownerEmail (@kuba-app.com) + ownerPassword",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "variable": [
-    {
-      "key": "baseUrl",
-      "value": "http://localhost:3000/api/v1",
-      "type": "string"
-    },
-    {
-      "key": "ownerRequestId",
-      "value": "",
-      "type": "string"
-    },
-    {
-      "key": "categoryId",
-      "value": "",
-      "type": "string"
-    },
-    {
-      "key": "unitTypeId",
-      "value": "",
-      "type": "string"
-    },
-    {
-      "key": "cityId",
-      "value": "",
-      "type": "string"
-    },
-    {
-      "key": "regionId",
-      "value": "",
-      "type": "string"
-    }
+    { "key": "baseUrl", "value": "http://localhost:3000/api/v1", "type": "string" },
+    { "key": "contactVerificationToken", "value": "", "type": "string" },
+    { "key": "ownerRequestId", "value": "", "type": "string" },
+    { "key": "categoryId", "value": "", "type": "string" },
+    { "key": "unitTypeId", "value": "", "type": "string" },
+    { "key": "cityId", "value": "", "type": "string" },
+    { "key": "regionId", "value": "", "type": "string" }
   ],
   "item": [
     {
       "name": "Reference (public)",
-      "description": "معرفات للفورم.",
+      "item": [
+        { "name": "Get Categories", "request": { "method": "GET", "url": "{{baseUrl}}/categories" } },
+        { "name": "Get Unit Types", "request": { "method": "GET", "url": "{{baseUrl}}/unit-types" } },
+        { "name": "Get Cities", "request": { "method": "GET", "url": "{{baseUrl}}/cities" } }
+      ]
+    },
+    {
+      "name": "Email verify (personal)",
       "item": [
         {
-          "name": "Get Categories",
-          "request": { "method": "GET", "url": "{{baseUrl}}/categories" }
+          "name": "1 — Send OTP to personal email",
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"contactEmail\": \"owner.personal@gmail.com\"\n}"
+            },
+            "url": "{{baseUrl}}/register-as-owner/contact-otp"
+          }
         },
         {
-          "name": "Get Unit Types",
-          "request": { "method": "GET", "url": "{{baseUrl}}/unit-types" }
-        },
-        {
-          "name": "Get Cities",
-          "request": { "method": "GET", "url": "{{baseUrl}}/cities" }
+          "name": "2 — Verify OTP",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const j = pm.response.json();",
+                  "const t = j?.data?.contactVerificationToken;",
+                  "if (t) pm.collectionVariables.set('contactVerificationToken', t);"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"contactEmail\": \"owner.personal@gmail.com\",\n  \"otp\": \"123456\"\n}"
+            },
+            "url": "{{baseUrl}}/register-as-owner/verify-contact-otp",
+            "description": "ضع الـ OTP من الإيميل في حقل otp"
+          }
         }
       ]
     },
     {
-      "name": "Submit listing application",
+      "name": "Submit listing",
       "item": [
         {
-          "name": "Submit (dashboard account + basic listing)",
+          "name": "3 — Submit listing application",
           "event": [
             {
               "listen": "test",
@@ -80,29 +92,12 @@
             "body": {
               "mode": "formdata",
               "formdata": [
-                {
-                  "key": "ownerName",
-                  "value": "أحمد — مالك الشاليه",
-                  "type": "text",
-                  "description": "اسم يظهر في لوحة المالك"
-                },
-                {
-                  "key": "ownerEmail",
-                  "value": "mychalet@kuba-app.com",
-                  "type": "text",
-                  "description": "يجب أن ينتهي بـ @kuba-app.com — دخول الداشبورد"
-                },
-                {
-                  "key": "ownerPassword",
-                  "value": "OwnerPass123",
-                  "type": "text",
-                  "description": "كلمة مرور لوحة المالك (8+)"
-                },
-                {
-                  "key": "ownerPhone",
-                  "value": "+201234567890",
-                  "type": "text"
-                },
+                { "key": "contactEmail", "value": "owner.personal@gmail.com", "type": "text" },
+                { "key": "contactVerificationToken", "value": "{{contactVerificationToken}}", "type": "text" },
+                { "key": "ownerName", "value": "أحمد — مالك الشاليه", "type": "text" },
+                { "key": "ownerEmail", "value": "mychalet@kuba-app.com", "type": "text" },
+                { "key": "ownerPassword", "value": "OwnerPass123", "type": "text" },
+                { "key": "ownerPhone", "value": "+201234567890", "type": "text" },
                 { "key": "title", "value": "شاليه على البحر", "type": "text" },
                 { "key": "category", "value": "{{categoryId}}", "type": "text" },
                 { "key": "unitType", "value": "{{unitTypeId}}", "type": "text" },
@@ -115,12 +110,11 @@
                 { "key": "description", "value": "<p>وصف مختصر</p>", "type": "text" },
                 { "key": "pricing[basePrice]", "value": "2500", "type": "text" },
                 { "key": "pricing[pricingUnit]", "value": "per_night", "type": "text" },
-                { "key": "image", "type": "file", "src": [], "description": "اختياري" },
-                { "key": "images", "type": "file", "src": [], "description": "اختياري — حتى 4" }
+                { "key": "image", "type": "file", "src": [] },
+                { "key": "images", "type": "file", "src": [] }
               ]
             },
-            "url": "{{baseUrl}}/register-as-owner",
-            "description": "لا يستخدم توكن تطبيق المستخدم. لا يربط بحساب الموبايل."
+            "url": "{{baseUrl}}/register-as-owner"
           }
         }
       ]

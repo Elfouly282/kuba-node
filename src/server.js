@@ -94,6 +94,7 @@ app.use(localizeResponseMiddleware);
 app.use('/uploads', express.static(getUploadsRoot()));
 app.use('/images', express.static(path.join(__dirname, '..', 'images')));
 app.use('/landing', express.static(path.join(__dirname, '..', 'landing')));
+app.use('/add-advertise', express.static(path.join(__dirname, '..', 'add-advertise')));
 
 // Serve Dashboard UI
 app.get('/admin', (_req, res) => res.sendFile(path.join(__dirname, '..', 'dashboard', 'index.html')));
@@ -134,6 +135,10 @@ app.use('/api/v1/admin/payment-methods', adminPaymentMethodRoutes);
 app.use('/api/v1/admin/notifications', adminNotificationRoutes);
 app.use('/api/v1/admin/privacy-policy', adminPolicyRoutes);
 app.use('/api/v1/admin/register-as-owner', adminOwnerRequestRoutes);
+
+app.get(['/add-advertise', '/add-advertise/'], (_req, res) => {
+    res.sendFile(path.join(__dirname, '..', 'add-advertise', 'index.html'));
+});
 
 app.get(['/privacy-policy', '/privacy', '/policy'], renderPrivacyPage);
 

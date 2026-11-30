@@ -8,6 +8,17 @@ const ownerRegistrationRequestSchema = new mongoose.Schema(
             required: true,
             minlength: 2,
         },
+        contactEmail: {
+            type: String,
+            lowercase: true,
+            trim: true,
+            default: null,
+            index: true,
+        },
+        contactEmailVerified: {
+            type: Boolean,
+            default: true,
+        },
         ownerEmail: {
             type: String,
             required: [true, 'validation.emailRequired'],
@@ -65,6 +76,7 @@ const ownerRegistrationRequestSchema = new mongoose.Schema(
 );
 
 ownerRegistrationRequestSchema.index({ ownerEmail: 1, status: 1 });
+ownerRegistrationRequestSchema.index({ contactEmail: 1, status: 1 });
 ownerRegistrationRequestSchema.index({ createdAt: -1 });
 
 ownerRegistrationRequestSchema.set('toJSON', {
