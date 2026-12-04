@@ -7,6 +7,10 @@ const {
     ACTIVE_STATUSES,
     isValidId,
     prepareBooking,
+    preparePlan,
+    planQuote,
+    planStaySnapshot,
+    planItemsForSave,
     buildAvailability,
     populateBooking,
     formatBooking,
@@ -87,10 +91,112 @@ exports.checkBooking = async (req, res) => {
     });
 };
 
+const planPreview = (plan, paymentMethods) => ({
+    available: plan.available,
+    unavailableReason: plan.unavailableReason,
+    startDate: plan.trip.start,
+    endDate: plan.trip.end,
+    bookingType: 'plan',
+    currency: plan.currency,
+    totalPrice: plan.totalPrice,
+    quote: planQuote(plan),
+    items: plan.prepared.map((item) => ({
+        available: item.available,
+        unavailableReason: item.unavailableReason,
+        advertisementId: item.ad._id,
+        roomId: item.room ? item.room._id : null,
+        bookingType: item.price.bookingType,
+        typeKey: item.typeKey,
+        title: item.ad.title || '',
+        titleAr: item.ad.titleAr || '',
+        startDate: item.start,
+        endDate: item.end,
+        ...item.price,
+    })),
+    ...(paymentMethods ? { paymentMethods } : {}),
+});
+
+const savePlan = async (req) => {
+    const guestDetails = normalizeGuest(req.body, req.user);
+    const payment = await resolvePayment(req.body);
+    const plan = await preparePlan({ ...req.body, guestDetails });
+    if (!plan.available) {
+        throw new APIError(plan.unavailableReason === 'closed' ? 'errors.bookingClosed' : 'errors.bookingDateConflict', 400);
+    }
+
+    const quote = planQuote(plan);
+    const items = planItemsForSave(plan);
+    const first = plan.prepared[0];
+    const booking = await Booking.create({
+        reference: await nextReference(),
+        bookingType: 'plan',
+        rentalType: 'fixed',
+        pricingUnit: 'fixed',
+        advertisement: first.ad._id,
+        room: first.room ? first.room._id : null,
+        user: req.user._id,
+        startDate: plan.trip.start,
+        endDate: plan.trip.end,
+        duration: quote.duration,
+        unitPrice: plan.totalPrice,
+        totalPrice: plan.totalPrice,
+        priceBreakdown: quote,
+        staySnapshot: planStaySnapshot(plan),
+        addOns: items.flatMap((item) => item.addOns),
+        items,
+        guestDetails,
+        acceptedTerms: payment.accepted,
+        paymentMethod: payment.method,
+        paymentMethodLabel: payment.label,
+        paymentMethodLabelAr: payment.labelAr,
+        notes: req.body.notes ? String(req.body.notes).trim() : '',
+    });
+
+    return populateBooking(Booking.findById(booking._id));
+};
+
+/**
+ * POST /bookings/plan/check
+ * Prices a trip made of different listing types. Saves nothing.
+ */
+exports.checkPlan = async (req, res) => {
+    const guestDetails = normalizeGuest(req.body, req.user);
+    const plan = await preparePlan({ ...req.body, guestDetails });
+
+    SuccessResponse.ok(res, {
+        data: {
+            ...planPreview(plan),
+            paymentMethods: await listActive(req.locale),
+        },
+    });
+};
+
+/**
+ * POST /bookings/plan
+ * One booking for several listings of different types on one trip.
+ */
+exports.createPlan = async (req, res) => {
+    const populated = await savePlan(req);
+
+    SuccessResponse.created(res, {
+        message: req.t('messages.bookingCreated'),
+        data: { booking: formatBooking(populated, req.locale, req.localeExact) },
+    });
+};
+
 /**
  * POST /bookings
  */
 exports.createBooking = async (req, res) => {
+    if (Array.isArray(req.body.items) && req.body.items.length >= 2) {
+        const populated = await savePlan(req);
+        SuccessResponse.created(res, {
+            message: req.t('messages.bookingCreated'),
+            data: { booking: formatBooking(populated, req.locale, req.localeExact) },
+        });
+        return;
+    }
+
     const guestDetails = normalizeGuest(req.body, req.user);
     const payment = await resolvePayment(req.body);
     const { ad, room, start, end, price, available, unavailableReason } = await prepareBooking({ ...req.body, guestDetails });

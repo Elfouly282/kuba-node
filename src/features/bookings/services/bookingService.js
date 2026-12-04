@@ -23,6 +23,7 @@ const {
     resolveCalendarWindow,
     buildCalendar,
 } = require('../blockedPeriods');
+const { listingTypeKey, bookingTypeOf, isInsideWindow } = require('../listingType');
 
 const HOUR_MS = 60 * 60 * 1000;
 const DAY_MS = 24 * HOUR_MS;
@@ -38,9 +39,11 @@ const RENTAL_TYPE_BY_UNIT = {
     fixed: 'fixed',
 };
 
-const BOOKING_TYPES = ['hotel', 'chalet', 'yacht', 'golf_car', 'apartment', 'villa'];
+const PLAN_MAX = 6;
 
 const isValidId = (id) => mongoose.Types.ObjectId.isValid(id);
+
+const money = (value) => Math.round((Number(value) || 0) * 100) / 100;
 
 const text = (value) => (value === undefined || value === null ? '' : String(value).trim());
 
@@ -147,11 +150,49 @@ const findBookable = async ({ advertisement, room } = {}) => {
     return { ad, room: roomDoc };
 };
 
-const getBookingType = (ad) => {
-    if (ad.isHotel) return 'hotel';
-    const type = String(ad.type || '').toLowerCase();
-    if (type.includes('golf')) return 'golf_car';
-    return BOOKING_TYPES.includes(type) ? type : 'general';
+const getBookingType = (ad) => bookingTypeOf(ad);
+
+const singleListingOnly = { items: { $in: [null, []] } };
+
+const slotFilter = ({ ad, room, start, end }) => {
+    const window = {
+        startDate: { $lt: end },
+        endDate: { $gt: start },
+    };
+    const status = { status: { $in: ACTIVE_STATUSES } };
+
+    if (room) {
+        return {
+            ...status,
+            $or: [
+                { room: room._id, ...window, ...singleListingOnly },
+                {
+                    items: {
+                        $elemMatch: {
+                            room: room._id,
+                            ...window,
+                        },
+                    },
+                },
+            ],
+        };
+    }
+
+    return {
+        ...status,
+        $or: [
+            { advertisement: ad._id, ...window, ...singleListingOnly },
+            {
+                items: {
+                    $elemMatch: {
+                        advertisement: ad._id,
+                        room: null,
+                        ...window,
+                    },
+                },
+            },
+        ],
+    };
 };
 
 /**
@@ -206,21 +247,157 @@ const calculatePrice = ({ ad, room, start, end, addOnIds = [], guests = { adults
     };
 };
 
-const isSlotTaken = async ({ ad, room, start, end }) => {
-    const query = {
-        status: { $in: ACTIVE_STATUSES },
-        startDate: { $lt: end },
-        endDate: { $gt: start },
-    };
+const isSlotTaken = async ({ ad, room, start, end }) => Boolean(
+    await Booking.exists(slotFilter({ ad, room, start, end }))
+);
 
-    if (room) {
-        query.room = room._id;
-    } else {
-        query.advertisement = ad._id;
+const tripWindow = (input) => parseDates(input, 'per_night');
+
+const isBookableDuring = async (ad, start, end) => {
+    if (!ad || ad.isHotel) return true;
+    const closure = await findOverlappingClosure({ ad, room: null, start, end });
+    if (closure) return false;
+    return !(await isSlotTaken({ ad, room: null, start, end }));
+};
+
+const planItemInput = (item, trip, guestDetails) => {
+    const next = {
+        ...item,
+        guestDetails,
+        adults: guestDetails?.adults,
+        children: guestDetails?.children,
+    };
+    if (!text(item.startDate) && !text(item.date) && !text(item.bookingDate)) {
+        next.startDate = trip.start.toISOString();
+        next.endDate = trip.end.toISOString();
+        delete next.date;
+        delete next.startTime;
+        delete next.endTime;
+    }
+    return next;
+};
+
+const preparePlan = async (input) => {
+    const itemsInput = Array.isArray(input.items) ? input.items : null;
+    if (!itemsInput || itemsInput.length < 2) {
+        throw new APIError('validation.planItemsRequired', 400);
+    }
+    if (itemsInput.length > PLAN_MAX) {
+        throw new APIError('validation.planItemsLimit', 400);
     }
 
-    return Boolean(await Booking.exists(query));
+    const trip = tripWindow(input);
+    const guestDetails = input.guestDetails;
+    const seenAds = new Set();
+    const seenTypes = new Set();
+    const prepared = [];
+
+    for (let i = 0; i < itemsInput.length; i += 1) {
+        const item = itemsInput[i];
+        if (!item || typeof item !== 'object' || Array.isArray(item)) {
+            throw new APIError('validation.planItemsRequired', 400);
+        }
+
+        const result = await prepareBooking(planItemInput(item, trip, guestDetails));
+        if (!isInsideWindow(result.start, result.end, trip.start, trip.end)) {
+            throw new APIError('validation.planItemOutsideTrip', 400);
+        }
+
+        const adId = String(result.ad._id);
+        if (seenAds.has(adId)) throw new APIError('validation.duplicatePlanItem', 400);
+        const typeKey = listingTypeKey(result.ad);
+        if (seenTypes.has(typeKey)) throw new APIError('validation.sameBookingType', 400);
+        seenAds.add(adId);
+        seenTypes.add(typeKey);
+        prepared.push({ ...result, typeKey });
+    }
+
+    const currency = prepared.find((item) => item.price.currency)?.price.currency || 'EGP';
+    const totalPrice = money(prepared.reduce((sum, item) => sum + Number(item.price.totalPrice || 0), 0));
+    const unavailable = prepared.find((item) => !item.available);
+
+    return {
+        trip,
+        prepared,
+        currency,
+        totalPrice,
+        available: !unavailable,
+        unavailableReason: unavailable ? unavailable.unavailableReason : null,
+    };
 };
+
+const planQuote = (plan) => {
+    const lines = [];
+    plan.prepared.forEach((item) => {
+        const title = item.ad.title || '';
+        const titleAr = item.ad.titleAr || title;
+        (item.price.quote?.lines || []).forEach((line) => {
+            lines.push({
+                ...line,
+                itemTitle: title,
+                itemTitleAr: titleAr,
+            });
+        });
+    });
+
+    const tripDays = Math.max(1, Math.ceil((plan.trip.end.getTime() - plan.trip.start.getTime()) / DAY_MS));
+    return {
+        total: plan.totalPrice,
+        currency: plan.currency,
+        duration: tripDays,
+        pricingUnit: 'fixed',
+        plan: true,
+        lines,
+    };
+};
+
+const planStaySnapshot = (plan) => {
+    const titles = plan.prepared.map((item) => item.ad.title || '').filter(Boolean);
+    const titlesAr = plan.prepared.map((item) => item.ad.titleAr || item.ad.title || '').filter(Boolean);
+    const first = plan.prepared[0];
+    return {
+        propertyTitle: titles.join(' + '),
+        propertyTitleAr: titlesAr.join(' + '),
+        title: titles.join(' + '),
+        titleAr: titlesAr.join(' + '),
+        image: first?.ad.image || '',
+        bedType: '',
+        bedTypeAr: '',
+        bedCount: null,
+        area: null,
+        amenities: [],
+        amenitiesAr: [],
+        breakfastIncluded: false,
+        checkInTime: '',
+        checkOutTime: '',
+        policies: undefined,
+    };
+};
+
+const planItemsForSave = (plan) => plan.prepared.map((item) => ({
+    advertisement: item.ad._id,
+    room: item.room ? item.room._id : null,
+    bookingType: item.price.bookingType,
+    typeKey: item.typeKey,
+    rentalType: item.price.rentalType,
+    pricingUnit: item.price.pricingUnit,
+    startDate: item.start,
+    endDate: item.end,
+    duration: item.price.duration,
+    unitPrice: item.price.unitPrice,
+    totalPrice: item.price.totalPrice,
+    priceBreakdown: item.price.quote,
+    staySnapshot: staySnapshotFor({ ad: item.ad, room: item.room, quote: item.price.quote }),
+    addOns: (item.price.quote.selectedAddOns || []).map((addOn) => ({
+        addOn: addOn.id,
+        title: addOn.title,
+        titleAr: addOn.titleAr || '',
+        description: addOn.description,
+        descriptionAr: addOn.descriptionAr || '',
+        price: addOn.price,
+        category: addOn.category,
+    })),
+}));
 
 /**
  * Runs every check a booking needs and returns the computed price.
@@ -268,16 +445,47 @@ const prepareBooking = async (input) => {
  * Pass ?month=YYYY-MM or ?from=&to= to move the calendar. Defaults to the current month.
  * ?room= limits both bookings and closures to that room, and still includes listing-wide closures.
  */
+const rangesForListing = (docs, ad, roomId) => {
+    const ranges = [];
+    docs.forEach((doc) => {
+        const items = Array.isArray(doc.items) ? doc.items : [];
+        if (!items.length) {
+            const sameAd = String(doc.advertisement) === String(ad._id);
+            const sameRoom = roomId ? String(doc.room) === String(roomId) : !doc.room;
+            if (sameAd && sameRoom) ranges.push({ startDate: doc.startDate, endDate: doc.endDate });
+            return;
+        }
+        items.forEach((item) => {
+            const sameAd = String(item.advertisement) === String(ad._id);
+            const sameRoom = roomId ? String(item.room) === String(roomId) : !item.room;
+            if (sameAd && sameRoom) ranges.push({ startDate: item.startDate, endDate: item.endDate });
+        });
+    });
+    return ranges.sort((a, b) => new Date(a.startDate) - new Date(b.startDate));
+};
+
 const buildAvailability = async ({ ad, roomDoc, booking, roomId, hasRooms, query }) => {
     const scopeRoom = roomDoc ? roomDoc._id : null;
+    const now = new Date();
     const bookings = await Booking.find({
-        advertisement: ad._id,
-        room: roomId || null,
         status: { $in: ACTIVE_STATUSES },
-        endDate: { $gt: new Date() },
-    })
-        .select('startDate endDate')
-        .sort({ startDate: 1 });
+        $or: [
+            {
+                advertisement: ad._id,
+                room: roomId || null,
+                endDate: { $gt: now },
+                ...singleListingOnly,
+            },
+            {
+                items: {
+                    $elemMatch: roomId
+                        ? { room: roomId, endDate: { $gt: now } }
+                        : { advertisement: ad._id, room: null, endDate: { $gt: now } },
+                },
+            },
+        ],
+    }).select('startDate endDate advertisement room items');
+    const bookedRanges = rangesForListing(bookings, ad, roomId);
 
     const closed = await listUpcomingBlocks(ad._id, scopeRoom);
     const window = resolveCalendarWindow(query);
@@ -289,10 +497,10 @@ const buildAvailability = async ({ ad, roomDoc, booking, roomId, hasRooms, query
         roomId: scopeRoom,
         pricingUnit: booking.pricingUnit,
         booking,
-        bookedDates: bookings.map((item) => ({ startDate: item.startDate, endDate: item.endDate })),
+        bookedDates: bookedRanges,
         closedPeriods,
         unavailable: [
-            ...bookings.map((item) => ({
+            ...bookedRanges.map((item) => ({
                 startDate: item.startDate,
                 endDate: item.endDate,
                 reason: 'booked',
@@ -309,34 +517,47 @@ const buildAvailability = async ({ ad, roomDoc, booking, roomId, hasRooms, query
             fromDay: window.from,
             toDay: window.to,
             blocks: closed,
-            bookings,
+            bookings: bookedRanges,
             mode: booking.mode,
         }),
     };
 };
 
+const LISTING_FIELDS = 'title titleAr price pricing image images location locationAr address addressAr category region unitType owner isHotel type';
+const ROOM_FIELDS = 'title titleAr description descriptionAr roomNumber roomType price pricing capacity beds bathrooms area amenities amenitiesAr image images';
+
+const paintMedia = (ref, field, locale, exact) => {
+    if (!ref || typeof ref !== 'object') return;
+    if (ref.image) ref.image = getImageUrl(ref.image);
+    if (Array.isArray(ref.images)) {
+        ref.images = ref.images.map(getImageUrl).filter(Boolean);
+        if (field === 'room') ref.images = ref.images.slice(0, 3);
+    }
+    if (field === 'room') {
+        ref.details = buildRoomDetails(ref, locale, exact);
+        ref.detailsHtml = buildRoomDetailsHtml(ref.details, locale);
+    }
+};
+
 const populateBooking = (query) => query
-    .populate('advertisement', 'title titleAr price pricing image images location locationAr address addressAr category region unitType owner isHotel type')
-    .populate('room', 'title titleAr description descriptionAr roomNumber roomType price pricing capacity beds bathrooms area amenities amenitiesAr image images')
+    .populate('advertisement', LISTING_FIELDS)
+    .populate('room', ROOM_FIELDS)
+    .populate('items.advertisement', LISTING_FIELDS)
+    .populate('items.room', ROOM_FIELDS)
     .populate('user', 'name email phone');
 
 const formatBooking = (doc, locale = 'en', exact = false) => {
     if (!doc) return null;
     const obj = typeof doc.toJSON === 'function' ? doc.toJSON() : { ...doc };
 
-    ['advertisement', 'room'].forEach((field) => {
-        const ref = obj[field];
-        if (!ref || typeof ref !== 'object') return;
-        if (ref.image) ref.image = getImageUrl(ref.image);
-        if (Array.isArray(ref.images)) {
-            ref.images = ref.images.map(getImageUrl).filter(Boolean);
-            if (field === 'room') ref.images = ref.images.slice(0, 3);
-        }
-        if (field === 'room') {
-            ref.details = buildRoomDetails(ref, locale, exact);
-            ref.detailsHtml = buildRoomDetailsHtml(ref.details, locale);
-        }
-    });
+    ['advertisement', 'room'].forEach((field) => paintMedia(obj[field], field, locale, exact));
+    if (Array.isArray(obj.items)) {
+        obj.items.forEach((item) => {
+            paintMedia(item.advertisement, 'advertisement', locale, exact);
+            paintMedia(item.room, 'room', locale, exact);
+            if (item.staySnapshot?.image) item.staySnapshot.image = getImageUrl(item.staySnapshot.image) || '';
+        });
+    }
 
     if (obj.staySnapshot?.image) obj.staySnapshot.image = getImageUrl(obj.staySnapshot.image) || '';
     obj.confirmation = presentConfirmation(obj);
@@ -425,6 +646,27 @@ const formatBookingReceipt = (doc, locale = 'en') => {
         policies: confirmation.policies || undefined,
     };
 
+    if (Array.isArray(obj.items) && obj.items.length) {
+        receipt.plan = true;
+        receipt.items = obj.items.map((item) => {
+            const ad = item.advertisement && typeof item.advertisement === 'object' ? item.advertisement : {};
+            const room = item.room && typeof item.room === 'object' ? item.room : null;
+            const snap = item.staySnapshot || {};
+            return {
+                id: item.id || item._id,
+                bookingType: item.bookingType,
+                advertisementId: ad.id || ad._id || item.advertisement,
+                title: locale === 'ar'
+                    ? (snap.titleAr || ad.titleAr || snap.title || ad.title || '')
+                    : (snap.title || ad.title || snap.titleAr || ad.titleAr || ''),
+                image: receiptImage(snap.image || room?.image || ad.image),
+                startDate: item.startDate,
+                endDate: item.endDate,
+                totalPrice: item.totalPrice,
+                currency: item.priceBreakdown?.currency || 'EGP',
+            };
+        });
+    }
     if (obj.notes) receipt.notes = obj.notes;
     if (obj.status === 'cancelled' && obj.cancellationReason) {
         receipt.cancellationReason = obj.cancellationReason;
@@ -464,6 +706,12 @@ module.exports = {
     ACTIVE_STATUSES,
     isValidId,
     prepareBooking,
+    preparePlan,
+    planQuote,
+    planStaySnapshot,
+    planItemsForSave,
+    tripWindow,
+    isBookableDuring,
     buildAvailability,
     populateBooking,
     formatBooking,

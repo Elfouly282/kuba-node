@@ -55,6 +55,7 @@ const attachDetailsHtml = async (items, req) => {
             description: written,
             location,
             address,
+            mapUrl: ad.mapUrl,
             attributes: ad.attributes,
             attributeDefs: defs,
             locale,

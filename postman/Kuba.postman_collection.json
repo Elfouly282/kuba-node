@@ -1231,6 +1231,39 @@
           }
         },
         {
+          "name": "Listing suggestions (اقتراحات من أنواع أخرى)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/advertisements/:id/suggestions?startDate=2026-12-10&endDate=2026-12-14&limit=8",
+              "host": ["{{baseUrl}}"],
+              "path": ["advertisements", ":id", "suggestions"],
+              "query": [
+                {
+                  "key": "startDate",
+                  "value": "2026-12-10",
+                  "description": "Optional trip start. When both dates are sent, booked listings of other types are left out."
+                },
+                {
+                  "key": "endDate",
+                  "value": "2026-12-14",
+                  "description": "Optional trip end."
+                },
+                {
+                  "key": "limit",
+                  "value": "8",
+                  "description": "Max suggestions, 1 to 12. At most 3 per type."
+                }
+              ],
+              "variable": [
+                { "key": "id", "value": "<ADVERTISEMENT_ID>", "description": "The listing the customer currently has open." }
+              ]
+            },
+            "description": "Public. Suggestions for the open listing, only from other types (other unit type, or other listing type when it has no unit type). The open type is excluded, so a villa does not suggest another villa. Same city is preferred, then the same region. Pass the trip dates to hide listings already booked for that window. Hotels stay in the list because a room is chosen later. Each item is a normal listing card plus suggestionType and suggestionTypeKey."
+          }
+        },
+        {
           "name": "Get Hotel Available Rooms (الغرف المتاحة بالفندق بالتواريخ والنزلاء)",
           "request": {
             "method": "GET",
@@ -1606,7 +1639,60 @@
                 }
               }
             },
-            "description": "Requires login. For a hotel send `room` instead of `advertisement`. The server recalculates the quote, so the saved `totalPrice`, `priceBreakdown.total` and `confirmation.price.total` match Check for the same dates, guests and add-ons. `confirmation` is the confirmation screen: reference, guest, stay, payment amount, the same lines, and `policies` copied from the listing at booking time. `policies.content` is sanitized HTML and `policies.html` is the organized article saved with the booking. paymentMethod: `on_arrival` (pay on arrival; `cash` is accepted as the same method) or the `key` of a platform added in the dashboard. A platform with `requiresTerms` needs `acceptedTerms`. Saved as pending / unpaid until the owner confirms."
+            "description": "Requires login. For a hotel send `room` instead of `advertisement`. The server recalculates the quote, so the saved `totalPrice`, `priceBreakdown.total` and `confirmation.price.total` match Check for the same dates, guests and add-ons. `confirmation` is the confirmation screen: reference, guest, stay, payment amount, the same lines, and `policies` copied from the listing at booking time. `policies.content` is sanitized HTML and `policies.html` is the organized article saved with the booking. paymentMethod: `on_arrival` (pay on arrival; `cash` is accepted as the same method) or the `key` of a platform added in the dashboard. A platform with `requiresTerms` needs `acceptedTerms`. Saved as pending / unpaid until the owner confirms. Sending `items` with two or more listings creates one trip plan instead (same rules as Create Trip Plan)."
+          }
+        },
+        {
+          "name": "3b. Check Trip Plan (مراجعة خطة رحلة)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/bookings/plan/check",
+              "host": ["{{baseUrl}}"],
+              "path": ["bookings", "plan", "check"]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"startDate\": \"2026-12-10\",\n  \"endDate\": \"2026-12-14\",\n  \"guestDetails\": { \"adults\": 2, \"children\": 0 },\n  \"items\": [\n    { \"advertisement\": \"<VILLA_ID>\" },\n    { \"advertisement\": \"<YACHT_ID>\", \"date\": \"2026-12-11\", \"startTime\": \"17:00\", \"endTime\": \"19:00\" },\n    { \"advertisement\": \"<CAR_ID>\" }\n  ]\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "description": "Public. Prices one trip that books several listings at once. At least 2 and at most 6 items. Each item must be a different type (unit type, or listing type when there is no unit type). The same listing cannot be repeated. Trip startDate and endDate are the journey. An item with no dates uses that whole window. An item may set its own dates, or date + startTime + endTime for an hourly rental, and those must fall inside the trip. available is false when any item is already booked or closed. totalPrice is the sum. Nothing is saved."
+          }
+        },
+        {
+          "name": "3c. Create Trip Plan (حجز رحلة متعددة)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const booking = pm.response.json()?.data?.booking;",
+                  "if (booking) pm.collectionVariables.set('bookingId', booking.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/bookings/plan",
+              "host": ["{{baseUrl}}"],
+              "path": ["bookings", "plan"]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"startDate\": \"2026-12-10\",\n  \"endDate\": \"2026-12-14\",\n  \"guestDetails\": {\n    \"adults\": 2,\n    \"children\": 0,\n    \"bookingFor\": \"me\",\n    \"email\": \"nadia.hassan@example.com\",\n    \"phoneCountryCode\": \"+20\",\n    \"phone\": \"1258966\",\n    \"firstName\": \"Nadia\",\n    \"lastName\": \"Hassan\"\n  },\n  \"items\": [\n    { \"advertisement\": \"<VILLA_ID>\" },\n    { \"advertisement\": \"<YACHT_ID>\", \"date\": \"2026-12-11\", \"startTime\": \"17:00\", \"endTime\": \"19:00\" },\n    { \"advertisement\": \"<CAR_ID>\" }\n  ],\n  \"paymentMethod\": \"on_arrival\",\n  \"acceptedTerms\": true,\n  \"notes\": \"\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "description": "Requires login. Saves one booking (bookingType plan) for a yacht, a car, and a villa — or any mix of different types — on the dates of one trip. Two villas, or the same listing twice, are rejected. Each listing is blocked only for its own dates. Cancel cancels the whole trip. My Bookings returns plan true and an items list. Receipt lines are prefixed with the listing title."
           }
         },
         {

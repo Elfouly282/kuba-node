@@ -148,6 +148,11 @@ const advertisementSchema = new mongoose.Schema(
             type: Number,
             default: null,
         },
+        mapUrl: {
+            type: String,
+            trim: true,
+            default: '',
+        },
         category: {
             type: mongoose.Schema.Types.ObjectId,
             ref: 'Category',

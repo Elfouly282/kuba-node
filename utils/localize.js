@@ -418,6 +418,10 @@ const presentReceiptLine = (line, locale = DEFAULT_LOCALE) => {
         copy.label = pickText(copy.label, copy.labelAr, lang, false);
     }
     relabelKnownCopy(copy, lang);
+    const itemTitle = lang === 'ar'
+        ? (copy.itemTitleAr || copy.itemTitle || '')
+        : (copy.itemTitle || copy.itemTitleAr || '');
+    if (itemTitle && copy.label) copy.label = `${itemTitle} — ${copy.label}`;
     const row = {
         label: copy.label || '',
         amount: copy.amount,

@@ -1,10 +1,83 @@
 const mongoose = require('mongoose');
 
+const bookingAddOnSchema = new mongoose.Schema({
+    addOn: { type: mongoose.Schema.Types.ObjectId },
+    title: { type: String, trim: true, default: '' },
+    titleAr: { type: String, trim: true, default: '' },
+    description: { type: String, trim: true, default: '' },
+    descriptionAr: { type: String, trim: true, default: '' },
+    price: { type: Number, default: 0, min: 0 },
+    category: { type: String, trim: true, default: 'extra' },
+}, { _id: false });
+
+const bookingItemSchema = new mongoose.Schema({
+    advertisement: {
+        type: mongoose.Schema.Types.ObjectId,
+        ref: 'Advertisement',
+        required: true,
+    },
+    room: {
+        type: mongoose.Schema.Types.ObjectId,
+        ref: 'Room',
+        default: null,
+    },
+    bookingType: {
+        type: String,
+        default: 'general',
+    },
+    typeKey: {
+        type: String,
+        trim: true,
+        default: '',
+    },
+    rentalType: {
+        type: String,
+        default: 'per_night',
+    },
+    pricingUnit: {
+        type: String,
+        default: 'per_night',
+    },
+    startDate: {
+        type: Date,
+        required: true,
+    },
+    endDate: {
+        type: Date,
+        required: true,
+    },
+    duration: {
+        type: Number,
+        default: 1,
+        min: 1,
+    },
+    unitPrice: {
+        type: Number,
+        default: 0,
+        min: 0,
+    },
+    totalPrice: {
+        type: Number,
+        default: 0,
+        min: 0,
+    },
+    priceBreakdown: {
+        type: mongoose.Schema.Types.Mixed,
+    },
+    staySnapshot: {
+        type: mongoose.Schema.Types.Mixed,
+    },
+    addOns: {
+        type: [bookingAddOnSchema],
+        default: [],
+    },
+}, { _id: true });
+
 const bookingSchema = new mongoose.Schema(
     {
         bookingType: {
             type: String,
-            enum: ['hotel', 'chalet', 'yacht', 'golf_car', 'apartment', 'villa', 'general'],
+            enum: ['hotel', 'chalet', 'yacht', 'golf_car', 'apartment', 'villa', 'general', 'plan'],
             default: 'general',
             index: true,
         },
@@ -70,17 +143,14 @@ const bookingSchema = new mongoose.Schema(
         staySnapshot: {
             type: mongoose.Schema.Types.Mixed,
         },
-        addOns: [
-            {
-                addOn: { type: mongoose.Schema.Types.ObjectId },
-                title: { type: String, trim: true, default: '' },
-                titleAr: { type: String, trim: true, default: '' },
-                description: { type: String, trim: true, default: '' },
-                descriptionAr: { type: String, trim: true, default: '' },
-                price: { type: Number, default: 0, min: 0 },
-                category: { type: String, trim: true, default: 'extra' },
-            },
-        ],
+        addOns: {
+            type: [bookingAddOnSchema],
+            default: [],
+        },
+        items: {
+            type: [bookingItemSchema],
+            default: [],
+        },
         acceptedTerms: {
             type: Boolean,
             default: false,
@@ -209,6 +279,7 @@ const bookingSchema = new mongoose.Schema(
     }
 );
 
+bookingSchema.index({ 'items.advertisement': 1, 'items.startDate': 1, 'items.endDate': 1 });
 bookingSchema.index({ advertisement: 1, startDate: 1, endDate: 1 });
 bookingSchema.index({ room: 1, startDate: 1, endDate: 1 });
 bookingSchema.index({ advertisement: 1, room: 1, status: 1 });

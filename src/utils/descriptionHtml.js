@@ -78,10 +78,11 @@ const styleDescription = (html) => String(html || '')
     .replace(/<blockquote>/g, '<blockquote style="margin:0 0 8px;padding:8px 12px;border-right:3px solid #2D4F2E;color:#475569;">');
 
 const { lookupSync } = require('../../utils/translationService');
+const { normalizeMapUrl } = require('./googleMapsUrl');
 
 const COPY = {
-    ar: { yes: 'نعم', specs: 'المواصفات', description: 'الوصف', location: 'الموقع', joiner: '، ' },
-    en: { yes: 'Yes', specs: 'Specifications', description: 'Description', location: 'Location', joiner: ', ' },
+    ar: { yes: 'نعم', specs: 'المواصفات', description: 'الوصف', location: 'الموقع', viewOnMap: 'الموقع على الخريطة', joiner: '، ' },
+    en: { yes: 'Yes', specs: 'Specifications', description: 'Description', location: 'Location', viewOnMap: 'View on map', joiner: ', ' },
 };
 
 const RTL_LOCALES = new Set(['ar', 'he', 'fa', 'ur']);
@@ -170,7 +171,7 @@ const buildAttributeSpecsHtml = (attributes, attributeDefs, locale = 'ar') => {
     return `<div class="ad-auto-specs"><p style="display:block;margin:14px 0 8px;font-size:15px;font-weight:700;color:#2D4F2E;">${copy.specs}</p>${formatSpecLinesHtml(items)}</div>`;
 };
 
-const buildDetailsHtml = ({ description, location, address, attributes, attributeDefs, locale = 'ar' } = {}) => {
+const buildDetailsHtml = ({ description, location, address, mapUrl, attributes, attributeDefs, locale = 'ar' } = {}) => {
     const copy = copyFor(locale);
     const descriptionHtml = styleDescription(normalizeDescriptionHtml(description));
     const rows = formatSpecLinesHtml(collectSpecItems(attributes, attributeDefs, locale));
@@ -197,11 +198,16 @@ const buildDetailsHtml = ({ description, location, address, attributes, attribut
     }
 
     const place = [location, address].map((part) => String(part || '').trim()).filter(Boolean);
-    if (place.length) {
+    const safeMapUrl = normalizeMapUrl(mapUrl) || '';
+    if (place.length || safeMapUrl) {
+        const mapLink = safeMapUrl
+            ? `<p style="margin:8px 0 0;"><a href="${escapeHtml(safeMapUrl)}" target="_blank" rel="noopener noreferrer" style="color:#2D4F2E;font-weight:700;font-size:14px;text-decoration:underline;">${copy.viewOnMap}</a></p>`
+            : '';
         sections.push(
             `<section style="margin:0 0 16px;">`
             + `<h2 style="margin:0 0 8px;font-size:16px;font-weight:700;color:#2D4F2E;">${copy.location}</h2>`
             + place.map((part) => `<p style="margin:0 0 6px;font-size:14px;line-height:1.7;color:#334155;">${escapeHtml(part)}</p>`).join('')
+            + mapLink
             + `</section>`
         );
     }

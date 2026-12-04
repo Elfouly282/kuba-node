@@ -9,11 +9,13 @@ const APIError = require('../../../utils/apiError');
 const { SuccessResponse, FailResponse } = require('../../../utils/apiResponse');
 const { getImageUrl, getRelativeImagePath, deleteImageFile } = require('../../../utils/imageUrl');
 const { findRegionForCoordinates } = require('../../../utils/geospatial');
+const { normalizeMapUrl, fillCoordinatesFromMapUrl } = require('../../../utils/googleMapsUrl');
 const { searchAdvertisements, isPublicListing } = require('../../search/listingSearch');
 const { attachDetailsHtml } = require('../presentDetails');
 const { normalizeDescriptionHtml } = require('../../../utils/descriptionHtml');
 const { resolveBooking } = require('../../bookings/bookingMode');
 const { attachHasRooms } = require('../hasRooms');
+const { findSuggestions } = require('../suggestions');
 
 const GALLERY_MAX = 4;
 
@@ -213,6 +215,50 @@ exports.search = async (req, res) => {
     });
 };
 
+exports.getSuggestions = async (req, res, next) => {
+    if (mongoose.connection.readyState !== 1) {
+        return SuccessResponse.ok(res, {
+            data: { suggestions: [] },
+            dbConnected: false,
+        });
+    }
+
+    const result = await findSuggestions(req.params.id, req.query);
+    if (!result) return next(new APIError('errors.advertisementNotFound', 404));
+
+    const ids = result.suggestions.map((item) => item.id);
+    const meta = new Map(result.suggestions.map((item) => [String(item.id), item]));
+    const docs = ids.length
+        ? await Advertisement.find({ _id: { $in: ids } })
+            .populate('category', 'name nameAr image')
+            .populate('city', 'name nameAr image')
+            .populate('region', 'name nameAr')
+            .populate('unitType', 'name nameAr slug icon')
+            .populate('owner', 'name email phone')
+        : [];
+    const order = new Map(ids.map((id, index) => [String(id), index]));
+    docs.sort((a, b) => order.get(String(a._id)) - order.get(String(b._id)));
+
+    const suggestions = (await presentAdvertisements(docs, null, req)).map((ad) => {
+        const extra = meta.get(String(ad.id || ad._id)) || {};
+        return {
+            ...ad,
+            suggestionType: extra.bookingType || '',
+            suggestionTypeKey: extra.typeKey || '',
+        };
+    });
+
+    SuccessResponse.ok(res, {
+        results: suggestions.length,
+        data: {
+            advertisementId: result.advertisementId,
+            typeKey: result.typeKey,
+            bookingType: result.bookingType,
+            suggestions,
+        },
+    });
+};
+
 exports.getOne = async (req, res, next) => {
     if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
         return next(new APIError('errors.invalidAdvertisementId', 400));
@@ -332,8 +378,17 @@ exports.create = async (req, res, next) => {
         return next(new APIError('errors.advertisementGalleryLimit', 400));
     }
 
-    const parsedLat = (latitude !== undefined && latitude !== null && latitude !== '' && !isNaN(Number(latitude))) ? Number(latitude) : null;
-    const parsedLng = (longitude !== undefined && longitude !== null && longitude !== '' && !isNaN(Number(longitude))) ? Number(longitude) : null;
+    let parsedLat = (latitude !== undefined && latitude !== null && latitude !== '' && !isNaN(Number(latitude))) ? Number(latitude) : null;
+    let parsedLng = (longitude !== undefined && longitude !== null && longitude !== '' && !isNaN(Number(longitude))) ? Number(longitude) : null;
+
+    const mapUrl = normalizeMapUrl(req.body.mapUrl);
+    if (mapUrl === null) {
+        discardNewUploads([...uploadedGallery, ...uploadedMain]);
+        return next(new APIError('validation.invalidMapUrl', 400));
+    }
+    const filledCoords = fillCoordinatesFromMapUrl(mapUrl, parsedLat, parsedLng);
+    parsedLat = filledCoords.latitude;
+    parsedLng = filledCoords.longitude;
 
     let finalCity = (req.body.city && mongoose.Types.ObjectId.isValid(req.body.city)) ? req.body.city : null;
     let finalRegion = region && mongoose.Types.ObjectId.isValid(region) ? region : null;
@@ -382,6 +437,7 @@ exports.create = async (req, res, next) => {
         addressAr: req.body.addressAr ? String(req.body.addressAr).trim() : '',
         latitude: parsedLat,
         longitude: parsedLng,
+        mapUrl,
         category: validCategory,
         city: finalCity,
         region: finalRegion,
@@ -451,6 +507,18 @@ exports.update = async (req, res, next) => {
     }
     if (req.body.longitude !== undefined) {
         advertisement.longitude = (req.body.longitude !== '' && req.body.longitude !== null && !isNaN(Number(req.body.longitude))) ? Number(req.body.longitude) : null;
+    }
+    if (req.body.mapUrl !== undefined) {
+        const nextMapUrl = normalizeMapUrl(req.body.mapUrl);
+        if (nextMapUrl === null) {
+            return next(new APIError('validation.invalidMapUrl', 400));
+        }
+        advertisement.mapUrl = nextMapUrl;
+        if (nextMapUrl && (advertisement.latitude === null || advertisement.longitude === null)) {
+            const filled = fillCoordinatesFromMapUrl(nextMapUrl, advertisement.latitude, advertisement.longitude);
+            advertisement.latitude = filled.latitude;
+            advertisement.longitude = filled.longitude;
+        }
     }
     if (req.body.active !== undefined) advertisement.active = String(req.body.active) === 'true' || req.body.active === true;
     if (req.body.isFlashSale !== undefined) {

@@ -147,13 +147,18 @@
                             <label class="field-label" data-i18n="region">المنطقة</label>
                             <select name="region" id="field-region" class="field-select"></select>
                         </div>
-                        <div>
+                        <div class="sm:col-span-2">
                             <label class="field-label" data-i18n="location">الموقع</label>
-                            <input type="text" name="location" class="field-input">
+                            <input type="text" name="location" class="field-input" placeholder="سهل حشيش">
                         </div>
-                        <div>
-                            <label class="field-label" data-i18n="address">العنوان</label>
-                            <input type="text" name="address" class="field-input">
+                        <div class="sm:col-span-2">
+                            <label class="field-label" for="field-address" data-i18n="detailedAddress">العنوان التفصيلي</label>
+                            <textarea name="address" id="field-address" class="field-textarea min-h-[88px]" rows="3" placeholder="الكورنيش، بجوار المارينا، عمارة 12، الدور الثالث"></textarea>
+                        </div>
+                        <div class="sm:col-span-2">
+                            <label class="field-label" for="field-map-url" data-i18n="mapUrl">رابط خرائط جوجل</label>
+                            <input type="url" name="mapUrl" id="field-map-url" class="field-input" dir="ltr" placeholder="https://maps.app.goo.gl/...">
+                            <p class="text-[10px] text-slate-500 mt-1" data-i18n="mapUrlHint">الصق رابط المكان من خرائط جوجل (مشاركة ← نسخ الرابط)</p>
                         </div>
                         <div>
                             <label class="field-label" data-i18n="lat">خط العرض</label>

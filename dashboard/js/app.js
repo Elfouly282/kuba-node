@@ -1469,7 +1469,9 @@ async function viewListingRequest(requestId) {
                 ${imgSrc ? `<img src="${imgSrc}" alt="" class="w-20 h-20 rounded-lg object-cover border border-slate-200 shrink-0" onerror="this.style.display='none'">` : ''}
                 <div class="min-w-0 flex-1">
                     <div class="font-bold text-slate-900">${adTitle}</div>
-                    <div class="text-xs text-slate-500 mt-1">${ad.location || ad.address || ''}</div>
+                    <div class="text-xs text-slate-500 mt-1">${escapeHtmlText(ad.location || '')}</div>
+                    ${ad.address || ad.addressAr ? `<div class="text-xs text-slate-600 mt-1 whitespace-pre-wrap">${escapeHtmlText(ad.addressAr || ad.address)}</div>` : ''}
+                    ${ad.mapUrl ? `<a href="${escapeHtmlText(ad.mapUrl)}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 text-xs text-emerald-700 font-bold mt-1 underline">${state.lang === 'ar' ? 'الموقع على الخريطة' : 'View on map'}</a>` : ''}
                     <div class="text-xs text-[#2D4F2E] font-bold mt-1">${price !== '—' ? `${price} EGP` : '—'}</div>
                 </div>
             </div>

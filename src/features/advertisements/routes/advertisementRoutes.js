@@ -4,6 +4,7 @@ const router = express.Router();
 const {
     getAll,
     search,
+    getSuggestions,
     getOne,
     create,
     update,
@@ -30,6 +31,7 @@ const {
 router.get('/', getAll);
 router.get('/search', search);
 router.post('/search', search);
+router.get('/:id/suggestions', validateAdvertisementId, getSuggestions);
 router.get('/:id', validateAdvertisementId, getOne);
 router.use(buildBlockedPeriodRoutes(protect));
 

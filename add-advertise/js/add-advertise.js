@@ -45,7 +45,10 @@ const T = {
         city: 'المدينة',
         region: 'المنطقة',
         location: 'الموقع',
-        address: 'العنوان',
+        detailedAddress: 'العنوان التفصيلي',
+        mapUrl: 'رابط خرائط جوجل',
+        mapUrlHint: 'الصق رابط المكان من خرائط جوجل (مشاركة ← نسخ الرابط)',
+        errMapUrl: 'رابط خرائط جوجل غير صالح',
         lat: 'خط العرض',
         lng: 'خط الطول',
         description: 'الوصف',
@@ -91,7 +94,10 @@ const T = {
         city: 'City',
         region: 'Region',
         location: 'Location',
-        address: 'Address',
+        detailedAddress: 'Detailed address',
+        mapUrl: 'Google Maps link',
+        mapUrlHint: 'Paste the place link from Google Maps (Share → Copy link)',
+        errMapUrl: 'That Google Maps link is not valid',
         lat: 'Latitude',
         lng: 'Longitude',
         description: 'Description',
@@ -125,6 +131,12 @@ function setLang(lang) {
     });
     const langBtn = document.getElementById('lang-btn-text');
     if (langBtn) langBtn.textContent = lang === 'ar' ? 'English' : 'العربية';
+    const addressField = document.getElementById('field-address');
+    if (addressField) {
+        addressField.placeholder = lang === 'ar'
+            ? 'الكورنيش، بجوار المارينا، عمارة 12، الدور الثالث'
+            : 'Corniche, next to the marina, building 12, 3rd floor';
+    }
     renderSteps();
 }
 
@@ -280,6 +292,55 @@ function previewImages() {
     }
 }
 
+function coordinatesFromMapUrl(value) {
+    const raw = String(value || '');
+    const patterns = [
+        /@(-?\d{1,3}(?:\.\d+)?),\s*(-?\d{1,3}(?:\.\d+)?)/,
+        /[?&](?:q|ll|query)=(-?\d{1,3}(?:\.\d+)?),\s*(-?\d{1,3}(?:\.\d+)?)/i,
+        /!3d(-?\d{1,3}(?:\.\d+)?)!4d(-?\d{1,3}(?:\.\d+)?)/,
+    ];
+    for (let i = 0; i < patterns.length; i += 1) {
+        const match = raw.match(patterns[i]);
+        if (!match) continue;
+        const latitude = Number(match[1]);
+        const longitude = Number(match[2]);
+        if (latitude >= -90 && latitude <= 90 && longitude >= -180 && longitude <= 180) {
+            return { latitude, longitude };
+        }
+    }
+    return null;
+}
+
+function isMapsLink(value) {
+    const raw = String(value || '').trim();
+    if (!raw) return true;
+    try {
+        const url = new URL(raw);
+        if (url.protocol !== 'http:' && url.protocol !== 'https:') return false;
+        const host = url.hostname.toLowerCase();
+        if (host === 'maps.app.goo.gl') return true;
+        if (host === 'goo.gl' || host === 'www.goo.gl') return url.pathname.toLowerCase().startsWith('/maps');
+        if (host === 'maps.google.com' || host.startsWith('maps.google.')) return true;
+        if (!/(^|\.)google\.[a-z.]+$/i.test(host)) return false;
+        return url.pathname.toLowerCase().includes('/maps')
+            || url.searchParams.has('q')
+            || url.searchParams.has('ll')
+            || url.searchParams.has('query');
+    } catch (_) {
+        return false;
+    }
+}
+
+function fillCoordsFromMapLink() {
+    const link = document.getElementById('field-map-url')?.value?.trim();
+    const coords = coordinatesFromMapUrl(link);
+    if (!coords) return;
+    const latInput = document.querySelector('[name="latitude"]');
+    const lngInput = document.querySelector('[name="longitude"]');
+    if (latInput && !latInput.value.trim()) latInput.value = String(coords.latitude);
+    if (lngInput && !lngInput.value.trim()) lngInput.value = String(coords.longitude);
+}
+
 async function submitListing(e) {
     e.preventDefault();
     if (state.submitting) return;
@@ -298,7 +359,17 @@ async function submitListing(e) {
         return;
     }
 
+    const mapLink = form.mapUrl?.value?.trim() || '';
+    if (mapLink && !isMapsLink(mapLink)) {
+        showToast(t('errMapUrl'), 'err');
+        return;
+    }
+    fillCoordsFromMapLink();
+
     const fd = new FormData(form);
+    const detailedAddress = form.address?.value?.trim() || '';
+    fd.set('address', detailedAddress);
+    fd.set('addressAr', detailedAddress);
     fd.set('contactEmail', state.contactEmail);
     fd.set('contactVerificationToken', token);
     fd.set('pricing[basePrice]', form.price.value || '0');
@@ -350,6 +421,7 @@ document.addEventListener('DOMContentLoaded', () => {
     document.getElementById('btn-back-otp')?.addEventListener('click', () => goStep(1));
     document.getElementById('field-city')?.addEventListener('change', onCityChange);
     document.getElementById('field-image')?.addEventListener('change', previewImages);
+    document.getElementById('field-map-url')?.addEventListener('change', fillCoordsFromMapLink);
     document.getElementById('listing-form')?.addEventListener('submit', submitListing);
     document.getElementById('btn-new-request')?.addEventListener('click', resetFlow);
     renderSteps();
