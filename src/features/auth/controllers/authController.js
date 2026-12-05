@@ -14,6 +14,7 @@ const { generateToken } = require('../../../utils/generateToken');
 const { sendVerificationEmail, sendPasswordResetOtpEmail } = require('../../../utils/sendEmail');
 const { deleteImageFile } = require('../../../utils/imageUrl');
 const { linkFcmToken, parseFcmToken, removeFcmToken: removeStoredFcmToken } = require('../../notifications/fcmToken');
+const { normalizeLocale } = require('../../../utils/i18n');
 
 const hashToken = (token) => crypto.createHash('sha256').update(token).digest('hex');
 
@@ -99,6 +100,7 @@ exports.signUp = async (req, res, next) => {
         phone: phone || null,
         password,
         provider: 'local',
+        language: req.locale === 'en' ? 'en' : 'ar',
         emailVerificationToken: hashed,
         emailVerificationExpires: expiresIn('EMAIL_VERIFICATION_EXPIRE', '24h'),
     });
@@ -366,7 +368,10 @@ exports.getMe = (req, res) => {
 };
 
 exports.updateProfile = async (req, res, next) => {
-    const updates = pick(req.body, ['name', 'avatar']);
+    const updates = pick(req.body, ['name', 'avatar', 'language']);
+    if (updates.language && updates.language !== 'ar' && updates.language !== 'en') {
+        delete updates.language;
+    }
 
     if (!Object.keys(updates).length) return next(new APIError('errors.noUpdatableFields', 400));
 
@@ -482,6 +487,7 @@ const upsertSocialUser = async (decoded, cityId, provider = 'google') => {
             avatar: picture,
             provider,
             isEmailVerified: true,
+            language: 'ar',
             ...(city ? { city } : {}),
         });
     } catch (err) {
@@ -525,6 +531,11 @@ const socialLogin = (provider) => async (req, res, next) => {
         );
         const fcmTokenLinked = await linkFcmToken(saved._id, req.body);
         const user = await User.findById(saved._id).populate('city', 'name nameAr image').populate('region', 'name nameAr');
+        const chosen = normalizeLocale(req.headers.lang || req.headers['x-lang']);
+        if ((chosen === 'ar' || chosen === 'en') && user && user.language !== chosen) {
+            user.language = chosen;
+            await User.updateOne({ _id: user._id }, { language: chosen });
+        }
         const presented = presentUser(user);
 
         SuccessResponse.ok(res, {

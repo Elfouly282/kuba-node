@@ -22,6 +22,7 @@ const { resolveBooking } = require('../bookingMode');
 const { normalizeGuest } = require('../quote');
 const { listActive, resolvePayment } = require('../../payments/paymentMethods');
 const { publicPolicies } = require('../../advertisements/listingPolicies');
+const { deliverBookingInvoice } = require('../bookingInvoice');
 
 const findMyBooking = async (req) => {
     if (!isValidId(req.params.id)) throw new APIError('errors.invalidBookingId', 400);
@@ -177,6 +178,7 @@ exports.checkPlan = async (req, res) => {
  */
 exports.createPlan = async (req, res) => {
     const populated = await savePlan(req);
+    await deliverBookingInvoice(populated, req.user?.language || req.locale);
 
     SuccessResponse.created(res, {
         message: req.t('messages.bookingCreated'),
@@ -190,6 +192,7 @@ exports.createPlan = async (req, res) => {
 exports.createBooking = async (req, res) => {
     if (Array.isArray(req.body.items) && req.body.items.length >= 2) {
         const populated = await savePlan(req);
+        await deliverBookingInvoice(populated, req.user?.language || req.locale);
         SuccessResponse.created(res, {
             message: req.t('messages.bookingCreated'),
             data: { booking: formatBooking(populated, req.locale, req.localeExact) },
@@ -239,6 +242,7 @@ exports.createBooking = async (req, res) => {
     });
 
     const populated = await populateBooking(Booking.findById(booking._id));
+    await deliverBookingInvoice(populated, req.user?.language || req.locale);
 
     SuccessResponse.created(res, {
         message: req.t('messages.bookingCreated'),

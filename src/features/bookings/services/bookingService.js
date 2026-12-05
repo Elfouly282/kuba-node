@@ -544,7 +544,7 @@ const populateBooking = (query) => query
     .populate('room', ROOM_FIELDS)
     .populate('items.advertisement', LISTING_FIELDS)
     .populate('items.room', ROOM_FIELDS)
-    .populate('user', 'name email phone');
+    .populate('user', 'name email phone language');
 
 const formatBooking = (doc, locale = 'en', exact = false) => {
     if (!doc) return null;

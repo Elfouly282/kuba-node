@@ -48,6 +48,11 @@ const userSchema = new mongoose.Schema(
             enum: ['user', 'admin', 'owner', 'advertiser'],
             default: 'user',
         },
+        language: {
+            type: String,
+            enum: ['ar', 'en'],
+            default: 'ar',
+        },
         city: {
             type: mongoose.Schema.Types.ObjectId,
             ref: 'City',

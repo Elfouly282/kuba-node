@@ -19,12 +19,13 @@ const getTransporter = () => {
     return _transporter;
 };
 
-const sendEmail = (to, subject, html) =>
+const sendEmail = (to, subject, html, attachments) =>
     getTransporter().sendMail({
         from: `"Kuba" <${process.env.EMAIL_USER}>`,
         to,
         subject,
         html,
+        ...(Array.isArray(attachments) && attachments.length ? { attachments } : {}),
     });
 
 const greeting = (name, isAr) => {
@@ -166,7 +167,60 @@ const sendOwnerRequestRejectedEmail = (to, name, reason, locale) => {
     return sendEmail(to, subject, html);
 };
 
+const sendBookingConfirmationEmail = ({
+    to,
+    subject,
+    locale,
+    name,
+    reference,
+    property,
+    total,
+    lead,
+    filename,
+    pdf,
+}) => {
+    const isAr = locale === 'ar';
+    const safe = (value) => String(value ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;');
+    const html = isAr
+        ? `<div dir="rtl" style="font-family:Tahoma,Arial,sans-serif;max-width:600px;margin:auto;color:#16321c">
+               <div style="background:#0e2414;color:#fff;padding:22px 24px;border-radius:16px 16px 0 0">
+                   <div style="font-size:18px;font-weight:800;letter-spacing:1px">KUBA <span style="color:#d4af37">TOURS</span></div>
+               </div>
+               <div style="border:1px solid #eadfca;border-top:0;padding:22px 24px;border-radius:0 0 16px 16px">
+                   <h2 style="margin:0 0 8px">${greeting(name, true)}</h2>
+                   <p>${safe(lead)}</p>
+                   <p>الإعلان: <strong>${safe(property)}</strong></p>
+                   <p>رقم الحجز: <strong style="color:#8a7340">${safe(reference)}</strong></p>
+                   <p>الإجمالي: <strong>${safe(total)}</strong></p>
+                   <p style="color:#6d7a72;font-size:13px">فاتورة PDF مرفقة مع هذا البريد.</p>
+               </div>
+           </div>`
+        : `<div style="font-family:Arial,sans-serif;max-width:600px;margin:auto;color:#16321c">
+               <div style="background:#0e2414;color:#fff;padding:22px 24px;border-radius:16px 16px 0 0">
+                   <div style="font-size:18px;font-weight:800;letter-spacing:1px">KUBA <span style="color:#d4af37">TOURS</span></div>
+               </div>
+               <div style="border:1px solid #eadfca;border-top:0;padding:22px 24px;border-radius:0 0 16px 16px">
+                   <h2 style="margin:0 0 8px">${greeting(name, false)}</h2>
+                   <p>${safe(lead)}</p>
+                   <p>Listing: <strong>${safe(property)}</strong></p>
+                   <p>Reference: <strong style="color:#8a7340">${safe(reference)}</strong></p>
+                   <p>Total: <strong>${safe(total)}</strong></p>
+                   <p style="color:#6d7a72;font-size:13px">The PDF invoice is attached.</p>
+               </div>
+           </div>`;
+
+    return sendEmail(to, subject, html, [{
+        filename: filename || 'Kuba-invoice.pdf',
+        content: pdf,
+        contentType: 'application/pdf',
+    }]);
+};
+
 module.exports = {
+    sendBookingConfirmationEmail,
     sendVerificationEmail,
     sendPasswordResetOtpEmail,
     sendOwnerListingContactOtpEmail,

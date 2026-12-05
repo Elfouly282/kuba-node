@@ -1,7 +1,20 @@
+const mongoose = require('mongoose');
 const jwt = require('jsonwebtoken');
 const User = require('../models/userModel');
 const APIError = require('../../../utils/apiError');
 const { decompressId } = require('../../../utils/generateToken');
+const { normalizeLocale } = require('../../../../utils/i18n');
+
+const rememberLanguage = (req) => {
+    const chosen = normalizeLocale(req.headers.lang || req.headers['x-lang']);
+    if (chosen !== 'ar' && chosen !== 'en') return;
+    const user = req.user;
+    if (!user?._id || !mongoose.Types.ObjectId.isValid(user._id) || user.language === chosen) return;
+    user.language = chosen;
+    User.updateOne({ _id: user._id }, { language: chosen }).catch((err) => {
+        console.error('Could not save user language:', err.message);
+    });
+};
 
 const protect = async (req, _res, next) => {
     const authHeader = req.headers.authorization;
@@ -40,6 +53,7 @@ const protect = async (req, _res, next) => {
             return next(new APIError('errors.emailNotVerified', 403));
         }
         req.user = user;
+        rememberLanguage(req);
         return next();
     }
 
@@ -74,6 +88,7 @@ const protect = async (req, _res, next) => {
 
         if (!user) return next(new APIError('errors.userNotFound', 401));
         req.user = user;
+        rememberLanguage(req);
         return next();
     }
 
