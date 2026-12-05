@@ -79,6 +79,7 @@ const buildInvoiceModel = (booking, locale = 'ar') => {
         issuedAt: formatWhen(obj.createdAt || new Date(), isAr, false),
         guestName: guest.name || '',
         guestEmail: guest.email || obj.user?.email || '',
+        accountEmail: obj.user?.email || '',
         guestPhone: [guest.phoneCountryCode, guest.phone].filter(Boolean).join(' '),
         guests: isAr
             ? `${guest.adults ?? 1} بالغين${guest.children ? ` · ${guest.children === 1 ? 'طفل' : `${guest.children} أطفال`}` : ''}`
@@ -123,7 +124,9 @@ const copyFor = (isAr) => (isAr
         unpaid: 'الدفع عند الوصول',
         paid: 'مدفوع',
         note: 'الحجز مسجّل وبنراجع التوفر مع مقدّم الخدمة. الفاتورة دي إثبات للحجز.',
-        emailLead: 'حجزك اتسجل بنجاح. الفاتورة مرفقة في الملف.',
+        emailLead: 'حجزك اتسجل بنجاح.',
+        emailAttached: 'فاتورة PDF مرفقة مع هذا البريد.',
+        emailPlain: 'تفاصيل الحجز موجودة في الرسالة دي.',
         emailSubject: (reference) => `تم استلام حجزك ${reference} - Kuba`,
     }
     : {
@@ -149,7 +152,9 @@ const copyFor = (isAr) => (isAr
         unpaid: 'Pay on arrival',
         paid: 'Paid',
         note: 'Your booking is saved. We confirm availability with the host. This invoice is your record.',
-        emailLead: 'Your booking was received. The invoice is attached.',
+        emailLead: 'Your booking was received.',
+        emailAttached: 'The PDF invoice is attached.',
+        emailPlain: 'The booking details are in this email.',
         emailSubject: (reference) => `Your booking ${reference} was received – Kuba`,
     });
 
@@ -315,14 +320,22 @@ const deliverBookingInvoice = async (booking, accountLanguage) => {
         ? accountLanguage
         : (saved === 'en' ? 'en' : 'ar');
     const model = buildInvoiceModel(booking, locale);
-    const to = model.guestEmail;
-    if (!to) return { sent: false, reason: 'no-email' };
+    const recipients = [...new Set([model.guestEmail, model.accountEmail]
+        .map((email) => String(email || '').trim().toLowerCase())
+        .filter(Boolean))];
+    if (!recipients.length) return { sent: false, reason: 'no-email' };
+
+    let pdf = null;
+    try {
+        pdf = await htmlToPdf(buildInvoiceHtml(model));
+    } catch (error) {
+        console.error('Booking invoice PDF skipped:', error.message);
+    }
 
     try {
-        const pdf = await htmlToPdf(buildInvoiceHtml(model));
         const copy = copyFor(model.isAr);
         await sendBookingConfirmationEmail({
-            to,
+            to: recipients.join(', '),
             subject: copy.emailSubject(model.reference),
             locale: model.isAr ? 'ar' : 'en',
             name: model.guestName,
@@ -330,10 +343,12 @@ const deliverBookingInvoice = async (booking, accountLanguage) => {
             property: model.property,
             total: model.total,
             lead: copy.emailLead,
+            attachedNote: pdf ? copy.emailAttached : copy.emailPlain,
             filename: `Kuba-${model.reference || 'invoice'}.pdf`,
             pdf,
+            items: model.items,
         });
-        return { sent: true };
+        return { sent: true, pdf: Boolean(pdf) };
     } catch (error) {
         console.error('Booking invoice email failed:', error.message);
         return { sent: false, reason: error.message };

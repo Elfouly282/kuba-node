@@ -19,6 +19,15 @@ const getOwnedAdIds = async (user) => {
 };
 
 // Admins manage every booking; owners only bookings on their own listings
+const bookingAdIds = (booking) => {
+    const ids = [];
+    if (booking?.advertisement) ids.push(booking.advertisement);
+    (booking?.items || []).forEach((item) => {
+        if (item?.advertisement) ids.push(item.advertisement);
+    });
+    return ids;
+};
+
 const findManagedBooking = async (req) => {
     if (!isValidId(req.params.id)) throw new APIError('errors.invalidBookingId', 400);
 
@@ -26,7 +35,7 @@ const findManagedBooking = async (req) => {
     if (!booking) throw new APIError('errors.bookingNotFound', 404);
 
     if (!isAdmin(req.user)) {
-        const owned = await Advertisement.exists({ _id: booking.advertisement, owner: req.user._id });
+        const owned = await Advertisement.exists({ _id: { $in: bookingAdIds(booking) }, owner: req.user._id });
         if (!owned) throw new APIError('errors.forbidden', 403);
     }
 
@@ -37,16 +46,25 @@ exports.getAll = async (req, res) => {
     const filter = {};
 
     if (!isAdmin(req.user)) {
-        filter.advertisement = { $in: await getOwnedAdIds(req.user) };
+        const owned = await getOwnedAdIds(req.user);
+        filter.$or = [
+            { advertisement: { $in: owned } },
+            { 'items.advertisement': { $in: owned } },
+        ];
     } else if (isValidId(req.query.user)) {
         filter.user = req.query.user;
     }
 
     if (isValidId(req.query.advertisement)) {
+        const ownedIds = filter.$or?.[0]?.advertisement?.$in;
         const allowed = isAdmin(req.user)
-            || filter.advertisement.$in.some((id) => String(id) === String(req.query.advertisement));
+            || (ownedIds || []).some((id) => String(id) === String(req.query.advertisement));
         if (!allowed) return SuccessResponse.ok(res, { results: 0, data: { bookings: [] } });
-        filter.advertisement = req.query.advertisement;
+        delete filter.$or;
+        filter.$or = [
+            { advertisement: req.query.advertisement },
+            { 'items.advertisement': req.query.advertisement },
+        ];
     }
 
     if (isValidId(req.query.room)) filter.room = req.query.room;

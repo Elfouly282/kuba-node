@@ -5553,6 +5553,73 @@ function bookingContactPhone(guest = {}, customer = {}) {
     return code ? `+${code}${digits}` : raw;
 }
 
+function bookingPlanItems(booking) {
+    return Array.isArray(booking?.items) ? booking.items : [];
+}
+
+function isPlanBooking(booking) {
+    return booking?.bookingType === 'plan' || bookingPlanItems(booking).length > 1;
+}
+
+const PLAN_TYPE_LABELS = {
+    hotel: 'فندق',
+    chalet: 'شاليه',
+    yacht: 'يخت',
+    golf_car: 'جولف كار',
+    villa: 'فيلا',
+    apartment: 'شقة',
+    plan: 'خطة رحلة',
+    general: 'نشاط',
+};
+
+function planItemTitle(item) {
+    const ad = item?.advertisement && typeof item.advertisement === 'object' ? item.advertisement : {};
+    const room = item?.room && typeof item.room === 'object' ? item.room : null;
+    const snap = item?.staySnapshot || {};
+    return snap.titleAr || room?.titleAr || ad.titleAr || snap.title || room?.title || ad.title || 'عنصر';
+}
+
+function planItemWhen(item) {
+    const start = item?.startDate ? new Date(item.startDate) : null;
+    const end = item?.endDate ? new Date(item.endDate) : null;
+    if (!start || Number.isNaN(start.getTime())) return '—';
+    const withTime = item.pricingUnit === 'per_hour' || item.bookingType === 'yacht' || item.bookingType === 'golf_car';
+    const dateText = start.toLocaleDateString('ar-EG', { weekday: 'short', day: 'numeric', month: 'short' });
+    if (!withTime) {
+        const endText = end && !Number.isNaN(end.getTime())
+            ? end.toLocaleDateString('ar-EG', { day: 'numeric', month: 'short' })
+            : '';
+        return endText ? `${dateText} → ${endText}` : dateText;
+    }
+    const clock = (value) => value.toLocaleTimeString('ar-EG', { hour: 'numeric', minute: '2-digit' });
+    const endClock = end && !Number.isNaN(end.getTime()) ? clock(end) : '';
+    return `${dateText} · ${clock(start)}${endClock ? ` – ${endClock}` : ''}`;
+}
+
+function bookingPlanItemsHtml(booking) {
+    const items = bookingPlanItems(booking);
+    if (!isPlanBooking(booking) || !items.length) return '';
+    const rows = items.map((item) => {
+        const type = PLAN_TYPE_LABELS[item.bookingType] || item.bookingType || '';
+        return `
+            <div class="flex items-start justify-between gap-3 p-2.5 rounded-lg bg-slate-50 border border-slate-100">
+                <div class="min-w-0">
+                    <div class="font-bold text-slate-900 text-xs">${escapeHtmlText(planItemTitle(item))}</div>
+                    <div class="text-[11px] text-slate-500 mt-0.5">${escapeHtmlText(type)} · ${escapeHtmlText(planItemWhen(item))}</div>
+                </div>
+                <div class="font-bold text-[#2D4F2E] text-xs shrink-0">${Number(item.totalPrice || 0).toLocaleString()} ج.م</div>
+            </div>`;
+    }).join('');
+    return `
+        <div class="p-4 bg-white border border-slate-200 rounded-xl space-y-2">
+            <div class="text-[11px] font-bold text-slate-400 uppercase tracking-wider flex items-center gap-1.5">
+                <i class="fas fa-route text-[#2D4F2E]"></i>
+                <span>عناصر خطة الرحلة</span>
+            </div>
+            <div class="space-y-2">${rows}</div>
+        </div>`;
+}
+
 function bookingLinesHtml(quote) {
     if (!quote || !Array.isArray(quote.lines) || !quote.lines.length) return '';
     const rows = quote.lines.map((line) => `
@@ -6563,7 +6630,8 @@ function filterAdminBookings() {
             const guestPhone = b.guestDetails?.phone?.toLowerCase() || '';
             const reference = (b.reference || '').toLowerCase();
             const bookingId = (b.id || b._id || '').toLowerCase();
-            return userName.includes(search) || userEmail.includes(search) || userPhone.includes(search) || adTitle.includes(search) || roomTitle.includes(search) || guestName.includes(search) || guestEmail.includes(search) || guestPhone.includes(search) || reference.includes(search) || bookingId.includes(search);
+            const planTitle = bookingPlanItems(b).map((item) => planItemTitle(item).toLowerCase()).join(' ');
+            return userName.includes(search) || userEmail.includes(search) || userPhone.includes(search) || adTitle.includes(search) || roomTitle.includes(search) || guestName.includes(search) || guestEmail.includes(search) || guestPhone.includes(search) || reference.includes(search) || bookingId.includes(search) || planTitle.includes(search);
         });
     }
 
@@ -6600,6 +6668,7 @@ function renderAdminBookingsTable(list) {
         golf_car: '<span class="badge bg-emerald-50 text-emerald-700 border border-emerald-200 font-bold whitespace-nowrap"><i class="fas fa-car-side me-1"></i>جولف كار</span>',
         villa: '<span class="badge bg-indigo-50 text-indigo-700 border border-indigo-200 font-bold whitespace-nowrap"><i class="fas fa-house-chimney me-1"></i>فيلا</span>',
         apartment: '<span class="badge bg-blue-50 text-blue-700 border border-blue-200 font-bold whitespace-nowrap"><i class="fas fa-building me-1"></i>شقة</span>',
+        plan: '<span class="badge bg-amber-50 text-amber-800 border border-amber-300 font-bold whitespace-nowrap"><i class="fas fa-route me-1"></i>خطة رحلة</span>',
     };
 
     const statusBadge = {
@@ -6623,6 +6692,11 @@ function renderAdminBookingsTable(list) {
         const room = b.room || null;
         const customer = b.user || {};
         const bType = b.bookingType || ad.type || 'general';
+        const planItems = bookingPlanItems(b);
+        const plan = isPlanBooking(b);
+        const planLabel = plan
+            ? (b.staySnapshot?.propertyTitleAr || b.staySnapshot?.propertyTitle || planItems.map(planItemTitle).join(' + '))
+            : '';
         const adImg = ad.image?.startsWith('http') ? ad.image : (ad.image ? `/uploads/${ad.image}` : 'images/kuba-logo.jpeg');
 
         const startStr = b.startDate ? new Date(b.startDate).toLocaleDateString('ar-EG', { month: 'short', day: 'numeric', year: 'numeric' }) : '--';
@@ -6643,8 +6717,8 @@ function renderAdminBookingsTable(list) {
                     <div class="flex items-center gap-2">
                         <img src="${adImg}" class="w-10 h-10 rounded-lg object-cover border border-slate-200 shrink-0" onerror="this.src='images/kuba-logo.jpeg'">
                         <div class="max-w-[180px]">
-                            <div class="font-bold text-slate-900 truncate" title="${ad.title || '--'}">${ad.title || 'إعلان محذوف'}</div>
-                            <div class="text-[11px] text-slate-400 truncate">${ad.location || ''}</div>
+                            <div class="font-bold text-slate-900 truncate" title="${escapeHtmlText(plan ? planLabel : (ad.title || '--'))}">${escapeHtmlText(plan ? (planLabel || 'خطة رحلة') : (ad.title || 'إعلان محذوف'))}</div>
+                            <div class="text-[11px] text-slate-400 truncate">${plan ? `${planItems.length} عناصر` : escapeHtmlText(ad.location || '')}</div>
                             ${room ? `
                                 <div class="mt-1 inline-flex items-center gap-1 bg-purple-50 text-purple-700 border border-purple-200 px-1.5 py-0.5 rounded text-[10px] font-bold">
                                     <i class="fas fa-door-closed text-[9px]"></i>
@@ -6807,6 +6881,7 @@ async function openBookingDetailsModal(bookingId) {
         golf_car: '<span class="badge bg-emerald-50 text-emerald-700 border border-emerald-200 font-bold"><i class="fas fa-car-side me-1"></i>جولف كار</span>',
         villa: '<span class="badge bg-indigo-50 text-indigo-700 border border-indigo-200 font-bold"><i class="fas fa-house-chimney me-1"></i>فيلا</span>',
         apartment: '<span class="badge bg-blue-50 text-blue-700 border border-blue-200 font-bold"><i class="fas fa-building me-1"></i>شقة</span>',
+        plan: '<span class="badge bg-amber-50 text-amber-800 border border-amber-300 font-bold"><i class="fas fa-route me-1"></i>خطة رحلة</span>',
     };
 
     const statusBadge = {
@@ -6856,12 +6931,12 @@ async function openBookingDetailsModal(bookingId) {
             <div class="flex items-start gap-3">
                 <img src="${adImg}" class="w-14 h-14 rounded-xl object-cover border border-slate-200 shrink-0" onerror="this.src='images/kuba-logo.jpeg'">
                 <div class="flex-1 min-w-0">
-                    <h4 class="font-bold text-slate-900 text-sm truncate">${ad.title || 'إعلان غير محدد'}</h4>
-                    <p class="text-xs text-slate-500 mt-0.5"><i class="fas fa-location-dot text-[#2D4F2E] me-1"></i>${ad.location || ad.address || 'العنوان غير محدد'}</p>
+                    <h4 class="font-bold text-slate-900 text-sm truncate">${escapeHtmlText(isPlanBooking(booking) ? (booking.staySnapshot?.propertyTitleAr || booking.staySnapshot?.propertyTitle || ad.title || 'خطة رحلة') : (ad.title || 'إعلان غير محدد'))}</h4>
+                    <p class="text-xs text-slate-500 mt-0.5"><i class="fas fa-location-dot text-[#2D4F2E] me-1"></i>${escapeHtmlText(ad.location || ad.address || 'العنوان غير محدد')}</p>
                 </div>
             </div>
 
-            ${room ? `
+            ${room && !isPlanBooking(booking) ? `
                 <div class="mt-2 p-3 bg-purple-50/80 border border-purple-200 rounded-lg space-y-1.5">
                     <div class="flex items-center justify-between">
                         <span class="font-bold text-purple-900 text-xs flex items-center gap-1.5">
@@ -6880,6 +6955,8 @@ async function openBookingDetailsModal(bookingId) {
                 </div>
             ` : ''}
         </div>
+
+        ${bookingPlanItemsHtml(booking)}
 
         <!-- Schedule & Timing -->
         <div class="p-4 bg-white border border-slate-200 rounded-xl space-y-2">
@@ -8315,7 +8392,8 @@ function renderOwnerBookings() {
             const guestName = b.guestDetails?.fullName?.toLowerCase() || '';
             const reference = (b.reference || '').toLowerCase();
             const bId = (b.id || b._id || '').toLowerCase();
-            return userName.includes(search) || userPhone.includes(search) || guestName.includes(search) || reference.includes(search) || bId.includes(search);
+            const planTitle = bookingPlanItems(b).map((item) => planItemTitle(item).toLowerCase()).join(' ');
+            return userName.includes(search) || userPhone.includes(search) || guestName.includes(search) || reference.includes(search) || bId.includes(search) || planTitle.includes(search);
         });
     }
 
@@ -8393,12 +8471,13 @@ function renderOwnerBookings() {
                         <div>من: <span class="font-bold text-slate-900">${startStr}</span></div>
                         <div>إلى: <span class="font-bold text-slate-900">${endStr}</span></div>
                         <div class="text-[11px] text-slate-500">المدة: <span class="font-bold text-[#2D4F2E]">${b.duration || 1}</span> ${b.pricingUnit === 'per_hour' ? 'ساعات' : 'أيام / ليال'}</div>
-                        ${b.room ? `
+                        ${b.room && !isPlanBooking(b) ? `
                             <div class="mt-1 inline-flex items-center gap-1 bg-purple-50 text-purple-700 border border-purple-200 px-1.5 py-0.5 rounded text-[10px] font-bold">
                                 <i class="fas fa-door-closed text-[9px]"></i>
-                                <span>غرفة: ${b.room.title || b.room.roomNumber || 'غرفة فندقية'}</span>
+                                <span>غرفة: ${escapeHtmlText(b.room.title || b.room.roomNumber || 'غرفة فندقية')}</span>
                             </div>
                         ` : ''}
+                        ${isPlanBooking(b) ? `<div class="pt-2 space-y-1.5">${bookingPlanItems(b).map((item) => `<div class="text-[11px] text-slate-700"><b>${escapeHtmlText(planItemTitle(item))}</b><div class="text-slate-500">${escapeHtmlText(planItemWhen(item))}</div></div>`).join('')}</div>` : ''}
                     </div>
 
                     <div class="space-y-1.5 p-3 rounded-xl bg-slate-50 border border-slate-100">

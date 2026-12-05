@@ -176,14 +176,28 @@ const sendBookingConfirmationEmail = ({
     property,
     total,
     lead,
+    attachedNote,
     filename,
     pdf,
+    items,
 }) => {
     const isAr = locale === 'ar';
     const safe = (value) => String(value ?? '')
         .replace(/&/g, '&amp;')
         .replace(/</g, '&lt;')
         .replace(/>/g, '&gt;');
+    const rows = (Array.isArray(items) ? items : []).map((item) => `
+        <tr>
+            <td style="padding:8px 0;border-bottom:1px solid #eadfca">
+                <strong>${safe(item.title)}</strong>
+                <div style="color:#6d7a72;font-size:12px">${safe(item.when)}</div>
+            </td>
+            <td style="padding:8px 0;border-bottom:1px solid #eadfca;text-align:end;white-space:nowrap">${safe(item.amount)}</td>
+        </tr>`).join('');
+    const trip = rows
+        ? `<p style="margin:16px 0 6px;font-weight:700">${isAr ? 'عناصر الرحلة' : 'Trip items'}</p>
+           <table style="width:100%;border-collapse:collapse">${rows}</table>`
+        : '';
     const html = isAr
         ? `<div dir="rtl" style="font-family:Tahoma,Arial,sans-serif;max-width:600px;margin:auto;color:#16321c">
                <div style="background:#0e2414;color:#fff;padding:22px 24px;border-radius:16px 16px 0 0">
@@ -195,7 +209,8 @@ const sendBookingConfirmationEmail = ({
                    <p>الإعلان: <strong>${safe(property)}</strong></p>
                    <p>رقم الحجز: <strong style="color:#8a7340">${safe(reference)}</strong></p>
                    <p>الإجمالي: <strong>${safe(total)}</strong></p>
-                   <p style="color:#6d7a72;font-size:13px">فاتورة PDF مرفقة مع هذا البريد.</p>
+                   ${trip}
+                   <p style="color:#6d7a72;font-size:13px">${safe(attachedNote)}</p>
                </div>
            </div>`
         : `<div style="font-family:Arial,sans-serif;max-width:600px;margin:auto;color:#16321c">
@@ -208,15 +223,18 @@ const sendBookingConfirmationEmail = ({
                    <p>Listing: <strong>${safe(property)}</strong></p>
                    <p>Reference: <strong style="color:#8a7340">${safe(reference)}</strong></p>
                    <p>Total: <strong>${safe(total)}</strong></p>
-                   <p style="color:#6d7a72;font-size:13px">The PDF invoice is attached.</p>
+                   ${trip}
+                   <p style="color:#6d7a72;font-size:13px">${safe(attachedNote)}</p>
                </div>
            </div>`;
 
-    return sendEmail(to, subject, html, [{
+    const attachments = pdf ? [{
         filename: filename || 'Kuba-invoice.pdf',
         content: pdf,
         contentType: 'application/pdf',
-    }]);
+    }] : [];
+
+    return sendEmail(to, subject, html, attachments);
 };
 
 module.exports = {
