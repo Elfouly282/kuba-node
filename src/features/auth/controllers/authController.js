@@ -14,7 +14,7 @@ const { generateToken } = require('../../../utils/generateToken');
 const { sendVerificationEmail, sendPasswordResetOtpEmail } = require('../../../utils/sendEmail');
 const { deleteImageFile } = require('../../../utils/imageUrl');
 const { linkFcmToken, parseFcmToken, removeFcmToken: removeStoredFcmToken } = require('../../notifications/fcmToken');
-const { normalizeLocale } = require('../../../utils/i18n');
+const { normalizeLocale } = require('../../../../utils/i18n');
 
 const hashToken = (token) => crypto.createHash('sha256').update(token).digest('hex');
 
