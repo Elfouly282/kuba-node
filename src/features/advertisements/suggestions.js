@@ -1,6 +1,7 @@
 const Advertisement = require('./models/advertisementModel');
 const { isPublicListing } = require('../search/listingSearch');
-const { listingTypeKey, bookingTypeOf } = require('../bookings/listingType');
+const { listingTypeKey, bookingTypeOf, isAccommodation } = require('../bookings/listingType');
+const { resolveBooking } = require('../bookings/bookingMode');
 const { tripWindow, isBookableDuring } = require('../bookings/services/bookingService');
 
 const PER_TYPE = 3;
@@ -31,10 +32,11 @@ const takeVaried = (groups, limit) => {
 
 const findSuggestions = async (adId, query = {}) => {
     const current = await Advertisement.findById(adId)
-        .select('type unitType isHotel city region active status');
+        .select('type unitType isHotel city region active status pricing');
     if (!current || !isPublicListing(current)) return null;
 
     const typeKey = listingTypeKey(current);
+    const stayListing = isAccommodation(current);
     const hasDates = Boolean(query.startDate && query.endDate);
     const window = hasDates ? tripWindow(query) : null;
     const limit = Math.min(12, Math.max(1, Number(query.limit) || 8));
@@ -52,7 +54,8 @@ const findSuggestions = async (adId, query = {}) => {
     for (let i = 0; i < candidates.length; i += 1) {
         const ad = candidates[i];
         if (listingTypeKey(ad) === typeKey) continue;
-        if (window && !(await isBookableDuring(ad, window.start, window.end))) continue;
+        if (stayListing && isAccommodation(ad)) continue;
+        if (window && isAccommodation(ad) && !(await isBookableDuring(ad, window.start, window.end))) continue;
         ranked.push(ad);
     }
 
@@ -72,10 +75,13 @@ const findSuggestions = async (adId, query = {}) => {
         advertisementId: current._id,
         typeKey,
         bookingType: bookingTypeOf(current),
+        excludesAccommodation: stayListing,
+        stay: window ? { startDate: window.start, endDate: window.end } : null,
         suggestions: picked.map((ad) => ({
             id: ad._id,
             typeKey: listingTypeKey(ad),
             bookingType: bookingTypeOf(ad),
+            bookingMode: resolveBooking(ad).mode,
         })),
     };
 };

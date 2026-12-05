@@ -1,4 +1,5 @@
 const BOOKING_TYPES = ['hotel', 'chalet', 'yacht', 'golf_car', 'apartment', 'villa'];
+const ACCOMMODATION_TYPES = new Set(['hotel', 'chalet', 'apartment', 'villa']);
 
 const idOf = (value) => {
     if (!value) return '';
@@ -23,6 +24,15 @@ const bookingTypeOf = (ad) => {
     return BOOKING_TYPES.includes(type) ? type : 'general';
 };
 
+const isAccommodation = (ad) => {
+    if (!ad) return false;
+    const type = bookingTypeOf(ad);
+    if (type === 'yacht' || type === 'golf_car') return false;
+    if (ad.isHotel || ACCOMMODATION_TYPES.has(type)) return true;
+    const unit = ad.pricing?.pricingUnit || 'per_night';
+    return unit === 'per_night' || unit === 'per_day';
+};
+
 const isInsideWindow = (start, end, tripStart, tripEnd) => (
     start instanceof Date
     && end instanceof Date
@@ -35,5 +45,6 @@ const isInsideWindow = (start, end, tripStart, tripEnd) => (
 module.exports = {
     listingTypeKey,
     bookingTypeOf,
+    isAccommodation,
     isInsideWindow,
 };

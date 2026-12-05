@@ -108,6 +108,7 @@ const planPreview = (plan, paymentMethods) => ({
         roomId: item.room ? item.room._id : null,
         bookingType: item.price.bookingType,
         typeKey: item.typeKey,
+        accommodation: Boolean(item.stayItem),
         title: item.ad.title || '',
         titleAr: item.ad.titleAr || '',
         startDate: item.start,

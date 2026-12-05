@@ -1260,7 +1260,7 @@
                 { "key": "id", "value": "<ADVERTISEMENT_ID>", "description": "The listing the customer currently has open." }
               ]
             },
-            "description": "Public. Suggestions for the open listing, only from other types (other unit type, or other listing type when it has no unit type). The open type is excluded, so a villa does not suggest another villa. Same city is preferred, then the same region. Pass the trip dates to hide listings already booked for that window. Hotels stay in the list because a room is chosen later. Each item is a normal listing card plus suggestionType and suggestionTypeKey."
+            "description": "Public. Suggestions beside the open listing. A stay (room, hotel, villa, apartment, chalet) never suggests another stay: only a yacht, golf car, or other non-stay. Pass startDate and endDate of the accommodation. stay in the response is that window. Each suggestion has bookingMode hourly or trip, so the app asks for a day and time inside the stay. excludesAccommodation is true when the open listing is a stay. Same city is preferred."
           }
         },
         {
@@ -1659,7 +1659,7 @@
               "raw": "{\n  \"startDate\": \"2026-12-10\",\n  \"endDate\": \"2026-12-14\",\n  \"guestDetails\": { \"adults\": 2, \"children\": 0 },\n  \"items\": [\n    { \"advertisement\": \"<VILLA_ID>\" },\n    { \"advertisement\": \"<YACHT_ID>\", \"date\": \"2026-12-11\", \"startTime\": \"17:00\", \"endTime\": \"19:00\" },\n    { \"advertisement\": \"<CAR_ID>\" }\n  ]\n}",
               "options": { "raw": { "language": "json" } }
             },
-            "description": "Public. Prices one trip that books several listings at once. At least 2 and at most 6 items. Each item must be a different type (unit type, or listing type when there is no unit type). The same listing cannot be repeated. Trip startDate and endDate are the journey. An item with no dates uses that whole window. An item may set its own dates, or date + startTime + endTime for an hourly rental, and those must fall inside the trip. available is false when any item is already booked or closed. totalPrice is the sum. Nothing is saved."
+            "description": "Public. Prices one trip. At least 2 and at most 6 items, and only one stay (the room or villa). Every yacht, golf car, or other suggestion must send its own day and time (date + startTime + endTime when hourly). That slot must sit inside the stay dates and be free. Two stays, or two of the same activity, are rejected. available is false when any slot is taken. totalPrice is the sum. Nothing is saved."
           }
         },
         {

@@ -23,7 +23,7 @@ const {
     resolveCalendarWindow,
     buildCalendar,
 } = require('../blockedPeriods');
-const { listingTypeKey, bookingTypeOf, isInsideWindow } = require('../listingType');
+const { listingTypeKey, bookingTypeOf, isAccommodation, isInsideWindow } = require('../listingType');
 
 const HOUR_MS = 60 * 60 * 1000;
 const DAY_MS = 24 * HOUR_MS;
@@ -260,6 +260,13 @@ const isBookableDuring = async (ad, start, end) => {
     return !(await isSlotTaken({ ad, room: null, start, end }));
 };
 
+const hasOwnSchedule = (item) => Boolean(
+    text(item?.date)
+    || text(item?.bookingDate)
+    || text(item?.startTime)
+    || (text(item?.startDate) && text(item?.endDate))
+);
+
 const planItemInput = (item, trip, guestDetails) => {
     const next = {
         ...item,
@@ -291,6 +298,7 @@ const preparePlan = async (input) => {
     const seenAds = new Set();
     const seenTypes = new Set();
     const prepared = [];
+    let accommodations = 0;
 
     for (let i = 0; i < itemsInput.length; i += 1) {
         const item = itemsInput[i];
@@ -298,7 +306,15 @@ const preparePlan = async (input) => {
             throw new APIError('validation.planItemsRequired', 400);
         }
 
+        const ownSchedule = hasOwnSchedule(item);
         const result = await prepareBooking(planItemInput(item, trip, guestDetails));
+        const stayItem = isAccommodation(result.ad);
+        if (stayItem) accommodations += 1;
+        if (accommodations > 1) throw new APIError('validation.planOneAccommodation', 400);
+        if (!stayItem && !ownSchedule) throw new APIError('validation.planItemScheduleRequired', 400);
+        if (!stayItem && result.price.pricingUnit === 'per_hour' && !text(item.startTime)) {
+            throw new APIError('validation.planItemScheduleRequired', 400);
+        }
         if (!isInsideWindow(result.start, result.end, trip.start, trip.end)) {
             throw new APIError('validation.planItemOutsideTrip', 400);
         }
@@ -309,7 +325,17 @@ const preparePlan = async (input) => {
         if (seenTypes.has(typeKey)) throw new APIError('validation.sameBookingType', 400);
         seenAds.add(adId);
         seenTypes.add(typeKey);
-        prepared.push({ ...result, typeKey });
+        prepared.push({ ...result, typeKey, stayItem });
+    }
+
+    const stay = prepared.find((item) => item.stayItem);
+    if (stay) {
+        prepared.forEach((item) => {
+            if (item.stayItem) return;
+            if (!isInsideWindow(item.start, item.end, stay.start, stay.end)) {
+                throw new APIError('validation.planItemOutsideTrip', 400);
+            }
+        });
     }
 
     const currency = prepared.find((item) => item.price.currency)?.price.currency || 'EGP';

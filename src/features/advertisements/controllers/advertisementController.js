@@ -245,6 +245,7 @@ exports.getSuggestions = async (req, res, next) => {
             ...ad,
             suggestionType: extra.bookingType || '',
             suggestionTypeKey: extra.typeKey || '',
+            bookingMode: extra.bookingMode || ad.booking?.mode || '',
         };
     });
 
@@ -254,6 +255,8 @@ exports.getSuggestions = async (req, res, next) => {
             advertisementId: result.advertisementId,
             typeKey: result.typeKey,
             bookingType: result.bookingType,
+            excludesAccommodation: Boolean(result.excludesAccommodation),
+            stay: result.stay,
             suggestions,
         },
     });
