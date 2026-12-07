@@ -8895,6 +8895,7 @@ document.addEventListener('DOMContentLoaded', () => {
     document.getElementById('onboarding-form')?.addEventListener('submit', handleOnboardingFormSubmit);
     document.getElementById('category-form')?.addEventListener('submit', handleCategoryFormSubmit);
     document.getElementById('banner-form')?.addEventListener('submit', handleBannerFormSubmit);
+    document.getElementById('city-form')?.addEventListener('submit', handleCityFormSubmit);
     document.getElementById('region-form')?.addEventListener('submit', handleRegionFormSubmit);
     document.getElementById('advertisement-form')?.addEventListener('submit', handleAdvertisementFormSubmit);
     document.getElementById('unit-type-form')?.addEventListener('submit', handleUnitTypeFormSubmit);
