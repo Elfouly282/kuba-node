@@ -137,8 +137,11 @@ exports.getFlashSale = async (req, res, next) => {
 
         const city = readOptionalId(req.query.city || req.query.cityId, 'errors.invalidCityId');
         const region = readOptionalId(req.query.region || req.query.regionId, 'errors.invalidRegionId');
-        const limit = readLimit(req.query.limit);
-        const publicOnly = !String(req.baseUrl || '').includes('/admin/');
+        const isAdminRoute = String(req.baseUrl || '').includes('/admin/');
+        const limit = isAdminRoute && (req.query.limit === '0' || req.query.limit === 'all')
+            ? null
+            : readLimit(req.query.limit);
+        const publicOnly = !isAdminRoute;
         const { total, items } = await collectFlashSales({ city, region, limit, publicOnly });
 
         return SuccessResponse.ok(res, {
@@ -153,9 +156,5 @@ exports.getFlashSale = async (req, res, next) => {
 
 exports.countFlashSales = async () => {
     if (mongoose.connection.readyState !== 1) return 0;
-    const { total } = await collectFlashSales({
-        publicOnly: true,
-        limit: null,
-    });
-    return total;
+    return Advertisement.countDocuments({ isFlashSale: true });
 };

@@ -5,9 +5,11 @@ const { pick } = require('lodash');
 const User = require('../models/userModel');
 const Advertisement = require('../../advertisements/models/advertisementModel');
 const Booking = require('../../bookings/models/bookingModel');
-const Banner = require('../../banners/models/bannerModel');
 const City = require('../../cities/models/cityModel');
 const Region = require('../../regions/models/regionModel');
+const OwnerRegistrationRequest = require('../../owner-requests/models/ownerRegistrationRequestModel');
+const Notification = require('../../notifications/models/notificationModel');
+const { purgeAdvertisements } = require('../../advertisements/purgeAdvertisement');
 const APIError = require('../../../utils/apiError');
 const { SuccessResponse } = require('../../../utils/apiResponse');
 const { generateToken } = require('../../../utils/generateToken');
@@ -41,36 +43,30 @@ const authToken = (user) => generateToken({
 const deleteUserData = async (userId) => {
     if (!userId) return;
 
-    const user = await User.findById(userId).setOptions({ includeInactive: true });
-    if (user && user.avatar) {
-        deleteImageFile(user.avatar);
-    }
+    const user = await User.findById(userId).setOptions({ includeInactive: true }).select('+active');
+    if (!user) return;
 
-    const ads = await Advertisement.find({ owner: userId });
-    const adIds = ads.map((ad) => ad._id);
+    if (user.avatar) deleteImageFile(user.avatar);
 
-    for (const ad of ads) {
-        if (ad.image) deleteImageFile(ad.image);
-        if (Array.isArray(ad.images)) {
-            ad.images.forEach((img) => deleteImageFile(img));
-        }
-    }
-
-    if (adIds.length > 0) {
-        const banners = await Banner.find({ advertisementId: { $in: adIds } });
-        for (const banner of banners) {
-            if (banner.image) deleteImageFile(banner.image);
-        }
-        await Banner.deleteMany({ advertisementId: { $in: adIds } });
-
-        await Booking.deleteMany({ advertisement: { $in: adIds } });
-
-        await Advertisement.deleteMany({ owner: userId });
-    }
+    const ads = await Advertisement.find({ owner: userId }).select('_id');
+    await purgeAdvertisements(ads.map((ad) => ad._id));
 
     await Booking.deleteMany({ user: userId });
+    await OwnerRegistrationRequest.deleteMany({
+        $or: [{ ownerUser: userId }, { ownerEmail: user.email }],
+    });
+    await Notification.updateMany({ userIds: userId }, { $pull: { userIds: userId } });
+    await Notification.updateMany({ sentBy: userId }, { $set: { sentBy: null } });
+    const orphaned = await Notification.find({
+        targetType: { $in: ['user', 'users'] },
+        userIds: { $size: 0 },
+    }).select('image');
+    orphaned.forEach((item) => deleteImageFile(item.image));
+    if (orphaned.length) {
+        await Notification.deleteMany({ _id: { $in: orphaned.map((item) => item._id) } });
+    }
 
-    await User.findByIdAndDelete(userId);
+    await User.deleteOne({ _id: userId });
 };
 
 exports.deleteUserData = deleteUserData;
@@ -83,7 +79,7 @@ exports.signUp = async (req, res, next) => {
 
     const normalizedEmail = email.toLowerCase().trim();
 
-    const existingUser = await User.findOne({ email: normalizedEmail }).setOptions({ includeInactive: true });
+    const existingUser = await User.findOne({ email: normalizedEmail }).select('+active');
     if (existingUser) {
         if (existingUser.active === false) {
             await deleteUserData(existingUser._id);
@@ -118,8 +114,9 @@ exports.login = async (req, res, next) => {
     if (!email || !password) return next(new APIError('errors.missingFields', 400));
 
     const normalizedEmail = email.toLowerCase().trim();
-    const user = await User.findOne({ email: normalizedEmail }).select('+password').populate('region', 'name nameAr');
+    const user = await User.findOne({ email: normalizedEmail }).select('+password +active').populate('region', 'name nameAr');
     if (!user) return next(new APIError('errors.invalidCredentials', 401));
+    if (user.active === false) return next(new APIError('errors.userDisabled', 403));
     if (user.provider === 'apple') return next(new APIError('errors.useAppleLogin', 400));
     if (user.provider !== 'local') return next(new APIError('errors.useGoogleLogin', 400));
     if (!(await user.comparePassword(password))) return next(new APIError('errors.invalidCredentials', 401));

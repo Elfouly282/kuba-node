@@ -99,10 +99,4 @@ userSchema.methods.comparePassword = function (candidate) {
     return bcrypt.compare(candidate, this.password);
 };
 
-userSchema.pre(/^find/, function () {
-    if (!this.getOptions().includeInactive) {
-        this.where({ active: { $ne: false } });
-    }
-});
-
 module.exports = mongoose.model('User', userSchema);

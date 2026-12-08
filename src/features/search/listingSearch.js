@@ -437,6 +437,10 @@ const populateListing = (query) => query
     .populate('owner', 'name email phone avatar');
 
 const readPaging = (query, options) => {
+    if (options.unbounded || query.limit === '0' || query.limit === 'all') {
+        return { page: 1, limit: 0, skip: 0, unbounded: true };
+    }
+
     const defaultLimit = options.defaultLimit || 100;
     let limit = parseInt(query.limit, 10);
     if (!Number.isFinite(limit) || limit < 1) limit = defaultLimit;
@@ -467,11 +471,11 @@ const searchAdvertisements = async (query, options = {}) => {
     const needsPost = params.guests != null || Boolean(params.startDate);
 
     if (!needsPost) {
+        const listQuery = populateListing(Advertisement.find(filter)).sort(sortSpec(sort));
+        if (!paging.unbounded) listQuery.skip(paging.skip).limit(paging.limit);
+
         const [advertisements, total] = await Promise.all([
-            populateListing(Advertisement.find(filter))
-                .sort(sortSpec(sort))
-                .skip(paging.skip)
-                .limit(paging.limit),
+            listQuery,
             Advertisement.countDocuments(filter),
         ]);
 
@@ -481,7 +485,7 @@ const searchAdvertisements = async (query, options = {}) => {
             total,
             page: paging.page,
             limit: paging.limit,
-            totalPages: Math.ceil(total / paging.limit) || 1,
+            totalPages: paging.unbounded ? 1 : (Math.ceil(total / paging.limit) || 1),
             applied: appliedFilters(params),
         };
     }
@@ -543,7 +547,9 @@ const searchAdvertisements = async (query, options = {}) => {
 
     matched.sort((a, b) => compareAds(a, b, sort));
     const total = matched.length;
-    const advertisements = matched.slice(paging.skip, paging.skip + paging.limit);
+    const advertisements = paging.unbounded
+        ? matched
+        : matched.slice(paging.skip, paging.skip + paging.limit);
 
     return {
         advertisements,
@@ -551,7 +557,7 @@ const searchAdvertisements = async (query, options = {}) => {
         total,
         page: paging.page,
         limit: paging.limit,
-        totalPages: Math.ceil(total / paging.limit) || 1,
+        totalPages: paging.unbounded ? 1 : (Math.ceil(total / paging.limit) || 1),
         applied: appliedFilters(params),
     };
 };

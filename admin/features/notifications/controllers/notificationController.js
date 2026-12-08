@@ -5,6 +5,7 @@ const {
     sendNotification,
     listNotifications,
     listRecipients,
+    deleteNotification,
 } = require('../../../../src/features/notifications/notificationService');
 
 const readImage = (req) => {
@@ -52,6 +53,18 @@ exports.list = async (req, res, next) => {
             page: page.page,
             totalPages: page.totalPages,
             data: { notifications: page.notifications },
+        });
+    } catch (err) {
+        next(err);
+    }
+};
+
+exports.remove = async (req, res, next) => {
+    try {
+        await deleteNotification(req.params.id);
+        SuccessResponse.ok(res, {
+            message: req.t('messages.notificationDeleted'),
+            data: null,
         });
     } catch (err) {
         next(err);

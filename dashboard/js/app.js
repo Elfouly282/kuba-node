@@ -44,7 +44,7 @@ const I18N = {
         notificationGroup: 'مجموعة',
         notificationCity: 'مدينة كاملة',
         notificationRegion: 'منطقة',
-        notificationRecipients: 'المستخدمون اللي عندهم إشعارات',
+        notificationRecipients: 'كل المستخدمين في قاعدة البيانات',
         notificationTitleLabel: 'عنوان الإشعار',
         notificationBodyLabel: 'نص الإشعار',
         notificationImageLabel: 'صورة (اختياري)',
@@ -228,7 +228,7 @@ const I18N = {
         notificationGroup: 'Group',
         notificationCity: 'Whole city',
         notificationRegion: 'Region',
-        notificationRecipients: 'People who can receive notifications',
+        notificationRecipients: 'Every user in the database',
         notificationTitleLabel: 'Notification title',
         notificationBodyLabel: 'Notification text',
         notificationImageLabel: 'Image (optional)',
@@ -1147,7 +1147,7 @@ async function loadUsers(page = 1) {
 
     const params = new URLSearchParams({
         page: state.usersPage,
-        limit: 10,
+        limit: 0,
         search,
         role,
         active,
@@ -1199,8 +1199,8 @@ function renderUsersTable() {
                 </span>
             </td>
             <td>
-                <span class="badge ${u.role === 'admin' ? 'badge-brand' : 'badge-info'}">
-                    ${u.role || 'user'}
+                <span class="badge ${u.role === 'admin' ? 'badge-brand' : u.role === 'owner' || u.role === 'advertiser' ? 'badge-warning' : 'badge-info'}">
+                    ${{ admin: 'مدير', owner: 'مالك', advertiser: 'معلن', user: 'مستخدم' }[u.role] || u.role || 'مستخدم'}
                 </span>
             </td>
             <td>
@@ -1264,7 +1264,7 @@ async function loadListingRequests(page = 1) {
 
     const params = new URLSearchParams({
         page: String(state.listingRequestsPage),
-        limit: '10',
+        limit: '0',
     });
     if (status) params.append('status', status);
     if (search) params.append('search', search);
@@ -1570,6 +1570,10 @@ async function deleteUser(userId) {
     try {
         await apiFetch(`/api/v1/admin/users/${userId}`, { method: 'DELETE' });
         showToast('تم حذف المستخدم بنجاح', 'success');
+        const removedId = String(userId);
+        notificationState.recipients = notificationState.recipients.filter((user) => user.id !== removedId);
+        notificationState.selected = notificationState.selected.filter((user) => user.id !== removedId);
+        renderNotificationRecipients();
         loadUsers(state.usersPage);
     } catch (err) {}
 }
@@ -2123,8 +2127,8 @@ async function handleBannerFormSubmit(e) {
 async function loadFlashSaleTab() {
     try {
         const [flashRes, adsRes] = await Promise.all([
-            apiFetch('/api/v1/admin/flashsale?limit=100'),
-            apiFetch('/api/v1/admin/advertisements?limit=100'),
+            apiFetch('/api/v1/admin/flashsale?limit=0'),
+            apiFetch('/api/v1/admin/advertisements?limit=0'),
         ]);
         state.flashsale = flashRes.data?.flashsale || [];
         state.advertisements = adsRes.data?.advertisements || state.advertisements;
@@ -6387,19 +6391,14 @@ async function populateAdOwnerSelect(selectedOwnerId = '') {
     if (!select) return;
 
     try {
-        let users = state.users;
-        if (!users || users.length === 0) {
-            const res = await apiFetch('/api/v1/admin/users?limit=200', { silent: true });
-            users = res.data?.users || res.data || [];
-        }
-
-        const ownerCandidates = users.filter(u => ['owner', 'advertiser', 'user', 'admin'].includes(u.role));
+        const res = await apiFetch('/api/v1/admin/users?limit=0', { silent: true });
+        const users = res.data?.users || [];
 
         let html = '<option value="">-- بدون مالك / تابع للإدارة مباشرة --</option>';
-        ownerCandidates.forEach(u => {
+        users.forEach(u => {
             const uId = u.id || u._id;
             const isSelected = String(uId) === String(selectedOwnerId);
-            const roleBadge = u.role === 'owner' ? '[صاحب إعلان]' : (u.role === 'admin' ? '[إدارة]' : '[مستخدم]');
+            const roleBadge = u.role === 'owner' ? '[صاحب إعلان]' : (u.role === 'admin' ? '[إدارة]' : (u.role === 'advertiser' ? '[معلن]' : '[مستخدم]'));
             html += `<option value="${uId}" ${isSelected ? 'selected' : ''}>${u.name || u.email} (${u.email}) ${roleBadge}</option>`;
         });
 
@@ -6452,7 +6451,7 @@ async function openAdOwnerModal(adId) {
     const selectEl = document.getElementById('owner-existing-user-select');
     if (selectEl) {
         try {
-            const res = await apiFetch('/api/v1/admin/users?limit=200', { silent: true });
+            const res = await apiFetch('/api/v1/admin/users?limit=0', { silent: true });
             const allUsers = res.data?.users || res.data || [];
             selectEl.innerHTML = '<option value="">-- اختر مستخدماً لتعيينه كصاحب إعلان --</option>' +
                 allUsers.map(u => {
@@ -7452,7 +7451,7 @@ async function initOwnerPortal() {
         if (!state.unitTypes || state.unitTypes.length === 0) promises.push(loadUnitTypes());
         if (promises.length > 0) await Promise.allSettled(promises);
 
-        const res = await apiFetch('/api/v1/admin/advertisements?limit=50');
+        const res = await apiFetch('/api/v1/admin/advertisements?limit=0');
         state.ownerAds = res.data?.advertisements || (Array.isArray(res.data) ? res.data : []);
 
         const adSelect = document.getElementById('header-owner-ad-select');
@@ -8679,18 +8678,25 @@ function renderNotificationRecipients() {
         return;
     }
     if (!notificationState.recipients.length) {
-        box.innerHTML = `<div class="text-center py-6 text-slate-400 text-xs">${state.lang === 'ar' ? 'مفيش مستخدمين سجلوا جهاز للإشعارات لسه.' : 'No one has registered a device for notifications yet.'}</div>`;
+        box.innerHTML = `<div class="text-center py-6 text-slate-400 text-xs">${state.lang === 'ar' ? 'لا يوجد مستخدمون في قاعدة البيانات.' : 'No users in the database.'}</div>`;
         return;
     }
     const multiple = notificationState.target === 'users';
-    box.innerHTML = notificationState.recipients.map((user) => {
+    const countLine = state.lang === 'ar'
+        ? `${notificationState.recipients.length} مستخدم من قاعدة البيانات`
+        : `${notificationState.recipients.length} users from the database`;
+    box.innerHTML = `<p class="px-1 pb-1 text-[11px] text-slate-400">${countLine}</p>` + notificationState.recipients.map((user) => {
         const selected = notificationState.selected.some((item) => item.id === user.id);
         const place = [placeName(user.city), placeName(user.region)].filter(Boolean).join(' · ');
+        const flags = [];
+        if (user.active === false) flags.push(state.lang === 'ar' ? 'غير نشط' : 'Inactive');
+        if (!user.hasDevice) flags.push(state.lang === 'ar' ? 'بدون جهاز' : 'No device');
         return `<button type="button" class="w-full text-start px-3 py-2 rounded-lg border text-xs flex items-center gap-2 ${selected ? 'border-[#2D4F2E] bg-[#eaf1ea]' : 'border-slate-200 hover:border-[#2D4F2E]'}" data-pick-user="${user.id}">
             <i class="${multiple ? (selected ? 'fas fa-square-check text-[#2D4F2E]' : 'far fa-square text-slate-300') : (selected ? 'fas fa-circle-dot text-[#2D4F2E]' : 'far fa-circle text-slate-300')}"></i>
             <span class="min-w-0">
                 <span class="font-semibold text-slate-800">${escapeHtmlText(user.name || user.email)}</span>
                 <span class="text-slate-400 ms-2">${escapeHtmlText(user.email || user.phone || '')}</span>
+                ${flags.map((flag) => `<span class="badge badge-warning text-[10px] ms-1">${escapeHtmlText(flag)}</span>`).join('')}
                 ${place ? `<span class="block text-[11px] text-slate-400">${escapeHtmlText(place)}</span>` : ''}
             </span>
         </button>`;
@@ -8783,7 +8789,7 @@ function renderNotificationHistory(items) {
         const stats = item.stats || {};
         return `<article class="border border-slate-200 rounded-xl p-3 flex gap-3">
             ${item.image ? `<img src="${escapeHtmlText(item.image)}" alt="" class="w-16 h-16 rounded-lg object-cover shrink-0">` : ''}
-            <div class="min-w-0">
+            <div class="min-w-0 flex-1">
                 <div class="flex flex-wrap items-center gap-2">
                     <h4 class="font-bold text-sm text-slate-900">${escapeHtmlText(item.title)}</h4>
                     <span class="badge badge-brand text-[10px]">${escapeHtmlText(targetLabel[item.targetType] || item.targetType)}${place ? ` · ${escapeHtmlText(place)}` : ''}</span>
@@ -8791,6 +8797,9 @@ function renderNotificationHistory(items) {
                 <p class="text-xs text-slate-600 mt-1">${escapeHtmlText(item.body)}</p>
                 <p class="text-[11px] text-slate-400 mt-1">${escapeHtmlText(when)} · ${stats.sent || 0}/${stats.devices || 0}</p>
             </div>
+            <button type="button" class="btn-danger text-xs p-1.5 shrink-0 self-start" onclick="deleteSentNotification('${item.id}')" title="${state.lang === 'ar' ? 'حذف' : 'Delete'}">
+                <i class="fas fa-trash-alt"></i>
+            </button>
         </article>`;
     }).join('');
 }
@@ -8801,7 +8810,7 @@ async function loadNotifications() {
         const [citiesRes, regionsRes, historyRes, recipientsRes] = await Promise.all([
             apiFetch('/api/v1/admin/cities', { silent: true }),
             apiFetch('/api/v1/admin/regions', { silent: true }),
-            apiFetch('/api/v1/admin/notifications', { silent: true }),
+            apiFetch('/api/v1/admin/notifications?limit=0', { silent: true }),
             apiFetch('/api/v1/admin/notifications/recipients', { silent: true }),
         ]);
         notificationState.cities = citiesRes.data?.cities || [];
@@ -8819,6 +8828,20 @@ async function loadNotifications() {
         previewNotificationAudience();
     } catch (err) {
         showToast(err.message, 'error');
+    }
+}
+
+async function deleteSentNotification(id) {
+    const confirmed = window.confirm(state.lang === 'ar'
+        ? 'حذف الإشعار ده من التطبيق ومن قاعدة البيانات؟'
+        : 'Delete this notification from the app and the database?');
+    if (!confirmed) return;
+    try {
+        await apiFetch(`/api/v1/admin/notifications/${id}`, { method: 'DELETE' });
+        showToast(state.lang === 'ar' ? 'تم حذف الإشعار من قاعدة البيانات' : 'Notification deleted from the database', 'success');
+        loadNotifications();
+    } catch (_) {
+        // apiFetch already shows the error
     }
 }
 

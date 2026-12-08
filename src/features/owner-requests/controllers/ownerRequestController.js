@@ -187,8 +187,9 @@ exports.submit = async (req, res, next) => {
 exports.getAll = async (req, res, next) => {
     try {
         const page = parseInt(req.query.page, 10) || 1;
-        const limit = Math.min(parseInt(req.query.limit, 10) || 10, 50);
-        const skip = (page - 1) * limit;
+        const unbounded = req.query.limit === '0' || req.query.limit === 'all';
+        const limit = unbounded ? 0 : Math.min(parseInt(req.query.limit, 10) || 50, 100);
+        const skip = unbounded ? 0 : (page - 1) * limit;
 
         const filter = {};
         if (req.query.status) {
@@ -208,13 +209,14 @@ exports.getAll = async (req, res, next) => {
         }
 
         const total = await OwnerRegistrationRequest.countDocuments(filter);
-        const requests = await OwnerRegistrationRequest.find(filter)
+        let requestsQuery = OwnerRegistrationRequest.find(filter)
             .populate({ path: 'ownerUser', select: 'name email phone role active' })
             .populate({ path: 'advertisement', populate: POPULATE_AD })
             .populate({ path: 'reviewedBy', select: 'name email' })
             .sort({ createdAt: -1 })
-            .skip(skip)
-            .limit(limit);
+            .skip(skip);
+        if (!unbounded) requestsQuery = requestsQuery.limit(limit);
+        const requests = await requestsQuery;
 
         const formatted = await Promise.all(requests.map((r) => formatRequest(r, req)));
 
@@ -222,7 +224,7 @@ exports.getAll = async (req, res, next) => {
             results: formatted.length,
             total,
             page,
-            totalPages: Math.ceil(total / limit) || 1,
+            totalPages: unbounded ? 1 : (Math.ceil(total / limit) || 1),
             data: { requests: formatted },
         });
     } catch (err) {

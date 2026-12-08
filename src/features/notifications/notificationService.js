@@ -3,7 +3,7 @@ const User = require('../auth/models/userModel');
 const City = require('../cities/models/cityModel');
 const Region = require('../regions/models/regionModel');
 const Notification = require('./models/notificationModel');
-const { getImageUrl } = require('../../utils/imageUrl');
+const { getImageUrl, deleteImageFile } = require('../../utils/imageUrl');
 
 const TARGETS = ['user', 'users', 'city', 'region'];
 const MAX_SELECTED_USERS = 300;
@@ -90,7 +90,7 @@ const audienceFilter = ({ target, userIds, cityId, regionId }) => {
 };
 
 const loadAudience = async (targetInfo) => {
-    const filter = audienceFilter(targetInfo);
+    const filter = { ...audienceFilter(targetInfo), active: { $ne: false } };
     const matchedUsers = await User.countDocuments(filter);
     const users = await User.find({ ...filter, 'fcmTokens.0': { $exists: true } })
         .select('+fcmTokens name email')
@@ -280,30 +280,34 @@ const sendNotification = async ({ input, image, sentBy, req }) => {
 
 const listNotifications = async (req) => {
     const page = Math.max(parseInt(req.query.page, 10) || 1, 1);
-    const limit = Math.min(Math.max(parseInt(req.query.limit, 10) || 20, 1), 50);
-    const skip = (page - 1) * limit;
+    const unbounded = req.query.limit === '0' || req.query.limit === 'all';
+    const parsedLimit = parseInt(req.query.limit, 10);
+    const limit = unbounded ? 0 : Math.min(Math.max(parsedLimit || 50, 1), 200);
+    const skip = unbounded ? 0 : (page - 1) * limit;
+    let rowsQuery = Notification.find()
+        .populate('city', 'name nameAr')
+        .populate('region', 'name nameAr')
+        .sort({ createdAt: -1 });
+    if (!unbounded) rowsQuery = rowsQuery.skip(skip).limit(limit);
+
     const [total, rows] = await Promise.all([
         Notification.countDocuments(),
-        Notification.find()
-            .populate('city', 'name nameAr')
-            .populate('region', 'name nameAr')
-            .sort({ createdAt: -1 })
-            .skip(skip)
-            .limit(limit),
+        rowsQuery,
     ]);
 
     return {
         results: rows.length,
         total,
-        page,
-        totalPages: Math.ceil(total / limit) || 1,
+        page: unbounded ? 1 : page,
+        totalPages: unbounded ? 1 : (Math.ceil(total / limit) || 1),
         notifications: rows.map((row) => presentNotification(row, req)),
     };
 };
 
 const listRecipients = async () => {
-    const users = await User.find({ 'fcmTokens.0': { $exists: true } })
-        .select('name email phone city region')
+    const users = await User.find()
+        .setOptions({ includeInactive: true })
+        .select('+active +fcmTokens name email phone city region role')
         .populate('city', 'name nameAr')
         .populate('region', 'name nameAr')
         .sort({ name: 1, email: 1 })
@@ -314,6 +318,9 @@ const listRecipients = async () => {
         name: user.name || '',
         email: user.email || '',
         phone: user.phone || '',
+        role: user.role || 'user',
+        active: user.active !== false,
+        hasDevice: Array.isArray(user.fcmTokens) && user.fcmTokens.some(Boolean),
         city: user.city && typeof user.city === 'object'
             ? { id: user.city._id, name: user.city.name || '', nameAr: user.city.nameAr || '' }
             : null,
@@ -323,10 +330,19 @@ const listRecipients = async () => {
     }));
 };
 
+const deleteNotification = async (id) => {
+    if (!mongoose.Types.ObjectId.isValid(String(id || ''))) throw fail('errors.notificationNotFound', 404);
+    const notification = await Notification.findById(id);
+    if (!notification) throw fail('errors.notificationNotFound', 404);
+    deleteImageFile(notification.image);
+    await notification.deleteOne();
+};
+
 module.exports = {
     previewAudience,
     sendNotification,
     listNotifications,
     listRecipients,
+    deleteNotification,
     publicImageUrl,
 };

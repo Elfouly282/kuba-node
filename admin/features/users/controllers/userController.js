@@ -28,8 +28,10 @@ exports.getAllUsers = async (req, res, next) => {
         }
 
         const page = parseInt(req.query.page, 10) || 1;
-        const limit = parseInt(req.query.limit, 10) || 10;
-        const skip = (page - 1) * limit;
+        const unbounded = req.query.limit === '0' || req.query.limit === 'all';
+        const parsedLimit = parseInt(req.query.limit, 10);
+        const limit = unbounded ? 0 : (Number.isFinite(parsedLimit) && parsedLimit > 0 ? parsedLimit : 50);
+        const skip = unbounded ? 0 : (page - 1) * limit;
 
         const queryObj = {};
 
@@ -54,20 +56,19 @@ exports.getAllUsers = async (req, res, next) => {
             queryObj.active = req.query.active === 'true';
         }
 
-        const total = await User.countDocuments(queryObj).setOptions({ includeInactive: true });
-        const users = await User.find(queryObj)
-            .setOptions({ includeInactive: true })
+        const total = await User.countDocuments(queryObj);
+        let usersQuery = User.find(queryObj)
             .populate('region', 'name nameAr')
             .select('+active')
-            .sort({ createdAt: -1 })
-            .skip(skip)
-            .limit(limit);
+            .sort({ createdAt: -1 });
+        if (!unbounded) usersQuery = usersQuery.skip(skip).limit(limit);
+        const users = await usersQuery;
 
         res.status(200).json({
             status: 'success',
             results: users.length,
             total,
-            totalPages: Math.ceil(total / limit) || 1,
+            totalPages: unbounded ? 1 : (Math.ceil(total / limit) || 1),
             currentPage: page,
             data: { users },
         });
@@ -413,7 +414,7 @@ exports.deleteUser = async (req, res, next) => {
 
         await deleteUserData(user._id);
 
-        res.status(204).json({
+        res.status(200).json({
             status: 'success',
             data: null,
         });

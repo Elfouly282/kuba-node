@@ -167,10 +167,14 @@ exports.getAll = async (req, res) => {
     }
 
     const isAdmin = req.user?.role === 'admin';
+    const limitParam = req.query.limit;
+    const unbounded = limitParam === '0' || limitParam === 'all'
+        || (isAdmin && (limitParam === undefined || limitParam === ''));
     const result = await searchAdvertisements(input, {
         strict: false,
         defaultPublic: !isAdmin,
-        defaultLimit: 100,
+        defaultLimit: isAdmin ? 500 : 100,
+        unbounded,
     });
 
     SuccessResponse.ok(res, {
@@ -732,14 +736,8 @@ exports.remove = async (req, res, next) => {
         }
     }
 
-    deleteImageFile(advertisement.image);
-    if (Array.isArray(advertisement.images)) {
-        advertisement.images.forEach((img) => deleteImageFile(img));
-    }
-
-    await User.updateMany({ wishlist: advertisement._id }, { $pull: { wishlist: advertisement._id } });
-
-    await advertisement.deleteOne();
+    const { purgeAdvertisements } = require('../purgeAdvertisement');
+    await purgeAdvertisements([advertisement._id]);
 
     SuccessResponse.ok(res, {
         message: req.t ? req.t('messages.advertisementDeleted') : 'Listing deleted successfully.',

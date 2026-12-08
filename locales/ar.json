@@ -53,6 +53,7 @@
         "fcmTokenSaved": "تم ربط جهازك بالإشعارات.",
         "fcmTokenRemoved": "تم إيقاف الإشعارات على هذا الجهاز.",
         "notificationSent": "تم إرسال الإشعار.",
+        "notificationDeleted": "تم حذف الإشعار من قاعدة البيانات.",
         "ownerRequestSubmitted": "تم تسجيل طلبك. بعد موافقة الإدارة ادخل لوحة المالك من /admin ببريد @kuba-app.com وكلمة المرور اللي أرسلتهم.",
         "ownerRequestApproved": "تم قبول طلب التسجيل كمقدّم خدمة.",
         "ownerRequestRejected": "تم رفض طلب التسجيل كمقدّم خدمة.",
@@ -148,7 +149,8 @@
         "noNotificationAudience": "لا يوجد مستخدمون يطابقون هذا الاختيار.",
         "noNotificationDevices": "في {{matched}} مستخدم، لكن ولا واحد سجّل جهاز لاستلام الإشعارات.",
         "notificationSendFailed": "تعذر إرسال الإشعار. تأكد من إعدادات Firebase.",
-        "invalidNotificationImage": "رابط الصورة لازم يبدأ بـ http أو https."
+        "invalidNotificationImage": "رابط الصورة لازم يبدأ بـ http أو https.",
+        "notificationNotFound": "الإشعار ده مش موجود."
     },
     "validation": {
         "nameRequired": "الاسم مطلوب.",

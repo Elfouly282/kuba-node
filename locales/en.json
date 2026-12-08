@@ -53,6 +53,7 @@
         "fcmTokenSaved": "This device is now linked for notifications.",
         "fcmTokenRemoved": "Notifications were turned off for this device.",
         "notificationSent": "Notification sent.",
+        "notificationDeleted": "The notification was deleted from the database.",
         "ownerRequestSubmitted": "Your request has been registered. After admin approval you can sign in to the owner dashboard with your @kuba-app.com email.",
         "ownerRequestApproved": "Owner registration request approved.",
         "ownerRequestRejected": "Owner registration request rejected.",
@@ -148,7 +149,8 @@
         "noNotificationAudience": "No users match this audience.",
         "noNotificationDevices": "{{matched}} users match, but none of them have a device registered for notifications.",
         "notificationSendFailed": "The notification could not be sent. Check the Firebase setup.",
-        "invalidNotificationImage": "The image URL must start with http or https."
+        "invalidNotificationImage": "The image URL must start with http or https.",
+        "notificationNotFound": "That notification was not found."
     },
     "validation": {
         "nameRequired": "Name is required.",
