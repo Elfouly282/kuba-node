@@ -5,6 +5,36 @@ const Category = require('../../categories/models/categoryModel');
 const APIError = require('../../../utils/apiError');
 const { FailResponse } = require('../../../utils/apiResponse');
 
+const optionPair = (def) => ({
+    english: Array.isArray(def?.options) ? def.options.map((item) => String(item).trim()) : [],
+    arabic: Array.isArray(def?.optionsAr) ? def.optionsAr.map((item) => String(item).trim()) : [],
+});
+
+const sameOption = (left, right) => left === right
+    || left.localeCompare(right, undefined, { sensitivity: 'accent' }) === 0;
+
+const canonicalOption = (def, value) => {
+    const text = String(value ?? '').trim();
+    if (!text) return '';
+    const { english, arabic } = optionPair(def);
+    if (!english.length && !arabic.length) return text;
+
+    const englishIndex = english.findIndex((item) => sameOption(item, text));
+    if (englishIndex >= 0) return english[englishIndex];
+
+    const arabicIndex = arabic.findIndex((item) => sameOption(item, text));
+    if (arabicIndex >= 0) return english[arabicIndex] || arabic[arabicIndex];
+    return null;
+};
+
+const allowedOptionsLabel = (def) => {
+    const { english, arabic } = optionPair(def);
+    const parts = [];
+    if (english.length) parts.push(english.join(', '));
+    if (arabic.length) parts.push(arabic.join(', '));
+    return parts.join(' | ');
+};
+
 const validateAttributes = async (unitTypeId, rawAttributes = {}) => {
     if (!unitTypeId || !mongoose.Types.ObjectId.isValid(unitTypeId)) {
         return { valid: true, sanitized: rawAttributes || {} };
@@ -57,11 +87,11 @@ const validateAttributes = async (unitTypeId, rawAttributes = {}) => {
             }
 
             case 'single_select': {
-                const strVal = String(value).trim();
-                if (def.options && def.options.length > 0 && !def.options.includes(strVal)) {
-                    errors.push(`Invalid option '${strVal}' for attribute '${def.name || key}'. Allowed: ${def.options.join(', ')}`);
+                const resolved = canonicalOption(def, value);
+                if (resolved === null) {
+                    errors.push(`Invalid option '${String(value).trim()}' for attribute '${def.name || key}'. Allowed: ${allowedOptionsLabel(def)}`);
                 } else {
-                    sanitized[key] = strVal;
+                    sanitized[key] = resolved;
                 }
                 break;
             }
@@ -73,13 +103,20 @@ const validateAttributes = async (unitTypeId, rawAttributes = {}) => {
                 } else if (typeof value === 'string') {
                     arrVal = value.split(',').map((v) => v.trim()).filter(Boolean);
                 }
-                if (def.options && def.options.length > 0) {
-                    const invalidOpts = arrVal.filter((opt) => !def.options.includes(opt));
-                    if (invalidOpts.length > 0) {
-                        errors.push(`Invalid options [${invalidOpts.join(', ')}] for '${def.name || key}'.`);
+                const resolved = [];
+                const invalidOpts = [];
+                arrVal.forEach((opt) => {
+                    const canonical = canonicalOption(def, opt);
+                    if (canonical === null) {
+                        invalidOpts.push(opt);
+                        return;
                     }
+                    if (canonical && !resolved.includes(canonical)) resolved.push(canonical);
+                });
+                if (invalidOpts.length > 0) {
+                    errors.push(`Invalid options [${invalidOpts.join(', ')}] for '${def.name || key}'. Allowed: ${allowedOptionsLabel(def)}`);
                 }
-                sanitized[key] = arrVal;
+                sanitized[key] = resolved;
                 break;
             }
 
