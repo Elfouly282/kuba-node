@@ -5,7 +5,7 @@ const fs = require('fs');
 const APIError = require('../utils/apiError');
 const { getUploadsSubdir } = require('../../src/config/uploadsPath');
 
-const MAX_FILE_SIZE = 5 * 1024 * 1024;
+const MAX_FILE_SIZE = 10 * 1024 * 1024;
 
 const createStorage = (subfolder = '') => {
     const uploadPath = getUploadsSubdir(subfolder);
