@@ -37,6 +37,19 @@ const cacheKey = (sourceLang, targetLang, source) => `${sourceLang}|${targetLang
 
 const hasArabic = (value) => /[\u0600-\u06FF]/.test(String(value || ''));
 
+const arabicCount = (value) => (String(value || '').match(/[\u0600-\u06FF]/g) || []).length;
+
+/** A failed machine translation must not be cached as if it succeeded. */
+const isUsableTranslation = (translated, source, targetLang) => {
+    const text = String(translated || '').trim();
+    const original = String(source || '').trim();
+    if (!text || text === original) return false;
+    if (targetLang === 'ar') return true;
+    const before = arabicCount(original);
+    if (!before) return true;
+    return arabicCount(text) < before * 0.6;
+};
+
 const shouldTranslate = (value) => {
     const text = String(value || '').trim();
     if (text.length < 2) return false;
@@ -165,7 +178,7 @@ const translateText = async (value, targetLang, sourceLang = 'ar') => {
         const translated = source.includes('<')
             ? await translateHtml(source, target, from)
             : await translatePlain(source, target, from);
-        if (!translated) return '';
+        if (!isUsableTranslation(translated, source, target)) return '';
         remember(from, target, source, translated);
         await persist(from, target, source, translated);
         return translated;
