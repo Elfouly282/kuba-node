@@ -584,7 +584,7 @@ const htmlContent = `<!DOCTYPE html>
       <div class="nav-card">
         <div class="nav-card-title"><span class="nav-card-num">5</span> الرئيسية (Home Screen)</div>
         <p>بانرات، تصنيفات، مناطق، وعقارات مقترحة.</p>
-        <div class="nav-card-next">➡️ السريعة: <code>GET /cities/:id/data?position=top</code></div>
+        <div class="nav-card-next">➡️ من غير فلتر: <code>GET /cities/data</code><br>➡️ بمدينة أو منطقة: <code>?city=</code> أو <code>?region=</code></div>
       </div>
 
       <div class="nav-card">
@@ -790,7 +790,9 @@ const htmlContent = `<!DOCTYPE html>
       <div class="callout callout-success">
         🚀 <strong>الـ Endpoint السحرية الشاملة لصفحة المدينة (All-in-One City Screen API):</strong><br>
         لتفادي إرسال 4 طلبات شبكة متتالية، وفر الباك إند مساراً مجمعاً يعيد كل ما تحتاجه الشاشة في استدعاء واحد:<br>
-        <span class="badge badge-get">GET</span> <code>/cities/:id/data?position=top</code>
+        <span class="badge badge-get">GET</span> <code>/cities/data</code><br>
+        المدينة والمنطقة اختياريين. من غيرهم السيرفر يرجع كل الداتا من غير فلتر مكان.<br>
+        <code>?city={cityId}</code> أو <code>?region={regionId}</code> أو <code>/cities/:id/data?position=top</code>
       </div>
 
       <p><strong>هيكل الرد الشامل لصفحة المدينة:</strong></p>
@@ -1205,7 +1207,7 @@ const htmlContent = `<!DOCTYPE html>
           <td><span class="badge badge-get">GET</span></td>
           <td><code>/cities/:id/data</code></td>
           <td><span class="badge badge-public">No</span></td>
-          <td><strong>شاشة المدينة الشاملة:</strong> تعيد المدينة + المناطق + البانرات + أبرز الإعلانات</td>
+          <td><strong>شاشة المدينة الشاملة:</strong> تعيد المدينة + المناطق + البانرات + الإعلانات. <code>GET /cities/data</code> من غير city أو region يرجع الكل</td>
         </tr>
         <tr>
           <td><span class="badge badge-get">GET</span></td>
@@ -1223,7 +1225,7 @@ const htmlContent = `<!DOCTYPE html>
           <td><span class="badge badge-get">GET</span></td>
           <td><code>/regions/:id/data</code></td>
           <td><span class="badge badge-public">No</span></td>
-          <td><strong>شاشة المنطقة الشاملة:</strong> بانرات المنطقة + الشاليهات + كل عقاراتها</td>
+          <td><strong>شاشة المنطقة الشاملة:</strong> بانرات المنطقة + الشاليهات + عقاراتها. <code>GET /regions/data</code> يقبل region أو city أو لا شيء</td>
         </tr>
       </tbody>
     </table>
@@ -1562,7 +1564,7 @@ class ApiClient {
       <div class="card-title" style="color: var(--emerald);">✨ ملخص تنفيذي لمطور فلاتر (Quick Cheat Sheet)</div>
       <ol style="margin-right: 20px; line-height: 2;">
         <li><strong>أول شاشة:</strong> نادِ <code>GET /cities</code> واحفظ الـ <code>cityId</code> في State إداري عام.</li>
-        <li><strong>الصفحة الرئيسية:</strong> استخدم دائماً <code>GET /cities/:id/data?position=top</code> لجلب كل محتويات الصفحة بطلب واحد.</li>
+        <li><strong>الصفحة الرئيسية:</strong> <code>GET /cities/data</code> من غير معاملات يجلب كل المحتويات. أضف <code>?city=</code> أو <code>?region=</code> للفلترة، أو <code>GET /cities/:id/data?position=top</code> لمدينة محددة.</li>
         <li><strong>البحث:</strong> استخدم <code>GET /search</code> مع تمرير <code>city</code> و <code>startDate</code> و <code>endDate</code> لاستبعاد الوحدات المحجوزة.</li>
         <li><strong>قبل الحجز:</strong> استدعِ دائماً <code>POST /bookings/calculate-price</code> للتأكد من التوفر وعرض السعر الإجمالي للمستخدم.</li>
         <li><strong>عند الحجز:</strong> أرسل <code>POST /bookings</code> مع הـ Bearer Token وتفاصيل الضيف.</li>

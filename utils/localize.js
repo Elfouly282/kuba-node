@@ -455,11 +455,14 @@ const localizeResponseMiddleware = (req, res, next) => {
 
 const readPair = (body, field) => {
     const source = body || {};
-    const englishRaw = source[field] !== undefined ? source[field] : source[`${field}En`];
+    const englishProvided = source[field] !== undefined || source[`${field}En`] !== undefined;
+    const englishRaw = englishProvided
+        ? (source[field] !== undefined ? source[field] : source[`${field}En`])
+        : undefined;
     let en = englishRaw == null ? '' : String(englishRaw).trim();
     let ar = source[`${field}Ar`] == null ? '' : String(source[`${field}Ar`]).trim();
     if (!ar && hasArabic(en)) ar = en;
-    if (!en && ar) en = ar;
+    if (!en && ar && !englishProvided) en = ar;
     return { en, ar };
 };
 

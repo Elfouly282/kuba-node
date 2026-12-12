@@ -957,7 +957,45 @@
                 }
               ]
             },
-            "description": "Returns aggregated data for the City screen: city details, list of sub-regions inside the city, city-specific banners, chalets, all advertisements, and categories."
+            "description": "City screen payload. Path id or query city/cityId filters by that city. Query region/regionId filters by that region when no city is sent. With no city and no region, use GET /cities/data to return every region, banner, chalet, advertisement, and category."
+          }
+        },
+        {
+          "name": "Get Screen Data (optional city or region)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/cities/data",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "cities",
+                "data"
+              ],
+              "query": [
+                {
+                  "key": "city",
+                  "value": "{{cityId}}",
+                  "description": "Optional. City ObjectId. Filters the screen to this city.",
+                  "disabled": true
+                },
+                {
+                  "key": "region",
+                  "value": "",
+                  "description": "Optional. Region ObjectId. Used when city is omitted.",
+                  "disabled": true
+                },
+                {
+                  "key": "position",
+                  "value": "top",
+                  "description": "Optional banner position: top, center, bottom",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "Home screen payload. Send city or cityId to filter by city, region or regionId to filter by region, or send neither to return all regions, banners, chalets, advertisements, and categories. city and region are null when unfiltered. If both city and region are sent, city wins on this path."
           }
         }
       ]
@@ -1017,7 +1055,25 @@
                 }
               ]
             },
-            "description": "Returns the region plus its banners, chalets, advertisements, and categories. Advertisements include listings assigned to this region and listings whose latitude/longitude fall inside the region zone (when the zone has at least 3 points). Pass regionId as a query param."
+            "description": "Region screen payload. region or regionId filters by region. city or cityId filters by city when no region is sent. Omit both to return all regions, banners, chalets, advertisements, and categories with city and region set to null. If both are sent on this path, region wins."
+          }
+        },
+        {
+          "name": "Get Screen Data (no location filter)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/regions/data",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "regions",
+                "data"
+              ]
+            },
+            "description": "Same home payload as GET /cities/data with no query. Returns every active region, banner, chalet, advertisement, and category. Add ?region= or ?city= to filter."
           }
         },
         {

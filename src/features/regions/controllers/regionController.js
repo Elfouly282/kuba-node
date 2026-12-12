@@ -10,6 +10,7 @@ const { getImageUrl, getRelativeImagePath, deleteImageFile } = require('../../..
 const { isPointInPolygon, getPolygonBoundingBox } = require('../../../utils/geospatial');
 const { attachDetailsHtml } = require('../../advertisements/presentDetails');
 const { attachHasRooms } = require('../../advertisements/hasRooms');
+const { firstQueryId } = require('../../../utils/queryId');
 
 const parsePoints = (raw) => {
     if (!raw) return [];
@@ -80,8 +81,79 @@ const formatBanner = (doc) => {
         image: getImageUrl(obj.image),
         position: obj.position || 'top',
         advertisementId: (obj.advertisementId?._id || obj.advertisementId || '').toString(),
+        city: obj.city ? (obj.city._id || obj.city).toString() : null,
         region: obj.region ? (obj.region._id || obj.region).toString() : null,
     };
+};
+
+const bannerPositionConditions = (req) => {
+    if (!req.query.position) return [];
+    const pos = req.query.position.toString().toLowerCase().trim();
+    if (!['top', 'center', 'bottom'].includes(pos)) return [];
+    if (pos === 'top') {
+        return [{
+            $or: [{ position: 'top' }, { position: null }, { position: { $exists: false } }],
+        }];
+    }
+    return [{ position: pos }];
+};
+
+const formatCategories = (docs) => docs.map((c) => {
+    const obj = c.toJSON();
+    obj.image = getImageUrl(obj.image);
+    return obj;
+});
+
+exports.getAllScreenData = async (req, res) => {
+    if (mongoose.connection.readyState !== 1) {
+        return SuccessResponse.ok(res, {
+            data: {
+                city: null,
+                region: null,
+                regions: [],
+                banners: [],
+                chalets: [],
+                advertisements: [],
+                categories: [],
+            },
+            dbConnected: false,
+        });
+    }
+
+    const bannerConditions = bannerPositionConditions(req);
+    const rawBanners = await Banner.find(bannerConditions.length ? { $and: bannerConditions } : {})
+        .sort({ createdAt: -1 });
+
+    const regions = await Region.find({ active: true })
+        .populate('city', 'name nameAr image color')
+        .sort({ order: 1, createdAt: -1 });
+
+    const adPopulate = (query) => query
+        .populate('category', 'name nameAr image')
+        .populate('city', 'name nameAr image')
+        .populate('region', 'name nameAr')
+        .sort({ createdAt: -1 });
+
+    const rawChalets = await adPopulate(Advertisement.find({ active: true, type: 'chalet' }));
+    const rawAdvertisements = await adPopulate(Advertisement.find({ active: true }));
+    const rawCategories = await Category.find().sort({ createdAt: -1 });
+
+    const chalets = rawChalets.map(formatAdvertisement);
+    const advertisements = rawAdvertisements.map(formatAdvertisement);
+    await attachHasRooms(chalets.concat(advertisements));
+    await attachDetailsHtml(chalets.concat(advertisements), req);
+
+    SuccessResponse.ok(res, {
+        data: {
+            city: null,
+            region: null,
+            regions: regions.map(formatRegion),
+            banners: rawBanners.map(formatBanner),
+            chalets,
+            advertisements,
+            categories: formatCategories(rawCategories),
+        },
+    });
 };
 
 const formatAdvertisement = (doc) => {
@@ -90,6 +162,9 @@ const formatAdvertisement = (doc) => {
     if (obj.image) obj.image = getImageUrl(obj.image);
     if (obj.category && obj.category.image) {
         obj.category.image = getImageUrl(obj.category.image);
+    }
+    if (obj.city && obj.city.image) {
+        obj.city.image = getImageUrl(obj.city.image);
     }
     if (obj.region && typeof obj.region === 'object') {
         delete obj.region.image;
@@ -142,8 +217,19 @@ exports.getOne = async (req, res, next) => {
 };
 
 exports.getRegionData = async (req, res, next) => {
-    const regionId = req.params.id || req.query.regionId;
-    if (!regionId || !mongoose.Types.ObjectId.isValid(regionId)) {
+    const regionId = req.params.id || firstQueryId(req.query.regionId, req.query.region);
+    const cityId = req.params.id ? '' : firstQueryId(req.query.cityId, req.query.city);
+
+    if (!regionId) {
+        if (cityId) {
+            if (!req.query.cityId) req.query.cityId = cityId;
+            const cityController = require('../../cities/controllers/cityController');
+            return cityController.getCityData(req, res, next);
+        }
+        return exports.getAllScreenData(req, res);
+    }
+
+    if (!mongoose.Types.ObjectId.isValid(regionId)) {
         return next(new APIError('errors.invalidRegionId', 400));
     }
 
@@ -151,6 +237,7 @@ exports.getRegionData = async (req, res, next) => {
     if (!region) {
         const cityDoc = await City.findById(regionId);
         if (cityDoc) {
+            if (!req.params.id && !req.query.cityId) req.query.cityId = regionId;
             const cityController = require('../../cities/controllers/cityController');
             return cityController.getCityData(req, res, next);
         }
@@ -159,20 +246,8 @@ exports.getRegionData = async (req, res, next) => {
 
     const bannerConditions = [
         { $or: [{ region: regionId }, { region: null }, { region: { $exists: false } }] },
+        ...bannerPositionConditions(req),
     ];
-
-    if (req.query.position) {
-        const pos = req.query.position.toString().toLowerCase().trim();
-        if (['top', 'center', 'bottom'].includes(pos)) {
-            if (pos === 'top') {
-                bannerConditions.push({
-                    $or: [{ position: 'top' }, { position: null }, { position: { $exists: false } }],
-                });
-            } else {
-                bannerConditions.push({ position: pos });
-            }
-        }
-    }
 
     const rawBanners = await Banner.find({ $and: bannerConditions }).sort({ createdAt: -1 });
 

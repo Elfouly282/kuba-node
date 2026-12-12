@@ -429,6 +429,39 @@ function t(key) {
     return I18N[state.lang]?.[key] || I18N.en[key] || key;
 }
 
+function fieldText(item, field = 'name') {
+    if (!item || typeof item === 'string') return item || '';
+    const en = item[field] || item[`${field}En`] || '';
+    const ar = item[`${field}Ar`] || '';
+    return state.lang === 'ar' ? (ar || en) : (en || ar);
+}
+
+function englishContent(value, { required = false } = {}) {
+    const raw = String(value || '').trim();
+    const plain = raw.replace(/<[^>]*>/g, ' ').replace(/&nbsp;/g, ' ').trim();
+    if (!plain) {
+        if (!required) return '';
+        showToast(state.lang === 'ar' ? 'اكتب النص بالإنجليزي' : 'Enter the text in English', 'error');
+        return null;
+    }
+    if (/[\u0600-\u06FF]/.test(plain)) {
+        showToast(state.lang === 'ar'
+            ? 'بيانات الحقل الإنجليزي لازم تتكتب بالإنجليزي'
+            : 'The English field must be written in English', 'error');
+        return null;
+    }
+    return raw;
+}
+
+function englishList(value) {
+    const items = String(value || '').split(',').map((item) => item.trim()).filter(Boolean);
+    if (items.some((item) => /[\u0600-\u06FF]/.test(item))) {
+        showToast(state.lang === 'ar' ? 'اكتب القيم الإنجليزية بالإنجليزي' : 'Write the English values in English', 'error');
+        return null;
+    }
+    return items;
+}
+
 function showToast(message, type = 'info') {
     const container = document.getElementById('toast-container');
     if (!container) return;
@@ -1316,10 +1349,10 @@ function renderListingRequestsTable() {
         const ad = item.advertisement || {};
         const userName = account.name || '—';
         const userEmail = account.email || '—';
-        const adTitle = ad.title || ad.titleAr || '—';
+        const adTitle = fieldText(ad, 'title') || '—';
         const adId = ad.id || ad._id;
-        const cityName = ad.city?.nameAr || ad.city?.name || '';
-        const categoryName = ad.category?.nameAr || ad.category?.name || '';
+        const cityName = fieldText(ad.city) || '';
+        const categoryName = fieldText(ad.category) || '';
         const meta = [categoryName, cityName].filter(Boolean).join(' · ');
         const img = ad.image || '';
         const imgSrc = img ? (String(img).startsWith('http') || String(img).startsWith('/uploads/') ? img : `/uploads/${img}`) : '';
@@ -1442,7 +1475,7 @@ async function viewListingRequest(requestId) {
 
         const acc = item.dashboardAccount || {};
         const ad = item.advertisement || {};
-        const adTitle = ad.title || ad.titleAr || '—';
+        const adTitle = fieldText(ad, 'title') || '—';
         const adId = ad.id || ad._id;
         const pricing = ad.pricing || {};
         const price = pricing.finalPrice ?? ad.price ?? '—';
@@ -1670,9 +1703,11 @@ async function openEditOnboardingModal(screenId) {
 async function handleOnboardingFormSubmit(e) {
     e.preventDefault();
     const titleAr = document.getElementById('onboarding-title-ar').value.trim();
-    const titleEn = document.getElementById('onboarding-title-en').value.trim() || titleAr;
+    const titleEn = englishContent(document.getElementById('onboarding-title-en').value, { required: true });
+    if (titleEn == null) return;
     const descriptionAr = document.getElementById('onboarding-desc-ar').value.trim();
-    const descriptionEn = document.getElementById('onboarding-desc-en').value.trim() || descriptionAr;
+    const descriptionEn = englishContent(document.getElementById('onboarding-desc-en').value);
+    if (descriptionEn == null) return;
     const order = document.getElementById('onboarding-order').value;
     const active = document.getElementById('onboarding-active').checked;
     const imageFile = document.getElementById('onboarding-image').files[0];
@@ -1811,16 +1846,11 @@ async function openEditCategoryModal(categoryId) {
 
 async function handleCategoryFormSubmit(e) {
     e.preventDefault();
-    const nameEn = document.getElementById('category-modal-name').value.trim();
     const nameAr = document.getElementById('category-modal-name-ar').value.trim();
-    const name = nameEn || nameAr;
+    const name = englishContent(document.getElementById('category-modal-name').value, { required: true });
+    if (name == null) return;
     const imageFile = document.getElementById('category-modal-image-file').files[0];
     const imageUrl = document.getElementById('category-modal-image-url').value.trim();
-
-    if (!name) {
-        showToast('يرجى كتابة اسم التصنيف', 'error');
-        return;
-    }
 
     let payload;
     let isFormData = false;
@@ -3219,20 +3249,15 @@ async function openEditCityModal(cityId) {
 
 async function handleCityFormSubmit(e) {
     e.preventDefault();
-    const nameEn = document.getElementById('city-modal-name').value.trim();
     const nameAr = document.getElementById('city-modal-name-ar').value.trim();
-    const name = nameEn || nameAr;
+    const name = englishContent(document.getElementById('city-modal-name').value, { required: true });
+    if (name == null) return;
     const order = document.getElementById('city-modal-order').value || 0;
     const active = document.getElementById('city-modal-active').checked;
     const pointsStr = document.getElementById('city-modal-points').value || '[]';
     const color = document.getElementById('city-modal-color').value || '#2D4F2E';
     const imageFile = document.getElementById('city-modal-image-file').files[0];
     const imageUrl = document.getElementById('city-modal-image-url').value.trim();
-
-    if (!name) {
-        showToast('يرجى إدخال اسم المدينة', 'error');
-        return;
-    }
 
     let payload;
 
@@ -3393,9 +3418,9 @@ async function openEditRegionModal(regionId) {
 async function handleRegionFormSubmit(e) {
     e.preventDefault();
     const city = document.getElementById('region-modal-city').value || null;
-    const nameEn = document.getElementById('region-modal-name').value.trim();
     const nameAr = document.getElementById('region-modal-name-ar').value.trim();
-    const name = nameEn || nameAr;
+    const name = englishContent(document.getElementById('region-modal-name').value, { required: true });
+    if (name == null) return;
     const order = document.getElementById('region-modal-order').value || 0;
     const active = document.getElementById('region-modal-active').checked;
     const pointsStr = document.getElementById('region-modal-points').value || '[]';
@@ -3406,11 +3431,6 @@ async function handleRegionFormSubmit(e) {
 
     if (!city) {
         showToast('يرجى اختيار المدينة التابعة لها هذه المنطقة', 'error');
-        return;
-    }
-
-    if (!name) {
-        showToast('يرجى إدخال اسم المنطقة', 'error');
         return;
     }
 
@@ -3753,7 +3773,7 @@ function renderUnitTypes() {
 
                     <div class="space-y-1.5 text-xs mb-3">
                         <div class="font-bold text-slate-900 text-base">
-                            ${ut.nameAr || ut.name}
+                            ${fieldText(ut)}
                         </div>
                         ${ut.description ? `<p class="text-slate-500 line-clamp-2 text-[11px]">${ut.description}</p>` : ''}
                         
@@ -3845,12 +3865,12 @@ async function openEditUnitTypeModal(utId) {
 
 async function handleUnitTypeFormSubmit(e) {
     e.preventDefault();
-    const nameEn = document.getElementById('unit-type-modal-name').value.trim();
     const nameAr = document.getElementById('unit-type-modal-name-ar').value.trim();
-    const name = nameEn || nameAr;
-    const descriptionEn = document.getElementById('unit-type-modal-description').value.trim();
+    const name = englishContent(document.getElementById('unit-type-modal-name').value, { required: true });
+    if (name == null) return;
     const descriptionAr = document.getElementById('unit-type-modal-description-ar').value.trim();
-    const description = descriptionEn || descriptionAr;
+    const description = englishContent(document.getElementById('unit-type-modal-description').value);
+    if (description == null) return;
     const order = document.getElementById('unit-type-modal-order').value || 0;
     const defaultPricingUnit = document.getElementById('unit-type-modal-default-unit').value;
     const active = document.getElementById('unit-type-modal-active').checked;
@@ -3956,7 +3976,7 @@ function updateAttributesModalHeader(ut) {
     const statusBadge = document.getElementById('attrs-modal-status-badge');
     const metaEl = document.getElementById('attrs-modal-unit-meta');
 
-    if (nameEl) nameEl.textContent = `إدارة خصائص: ${ut.nameAr || ut.name}`;
+    if (nameEl) nameEl.textContent = state.lang === 'ar' ? `إدارة خصائص: ${fieldText(ut)}` : `Fields: ${fieldText(ut)}`;
     if (enNameEl) {
         enNameEl.textContent = ut.name || '';
         enNameEl.style.display = ut.name ? 'inline-block' : 'none';
@@ -4176,7 +4196,7 @@ function renderAttributesList() {
                                             #${attr.order || 0}
                                         </span>
                                         <div>
-                                            <h4 class="font-extrabold text-slate-900 text-sm">${attr.nameAr || attr.name}</h4>
+                                            <h4 class="font-extrabold text-slate-900 text-sm">${fieldText(attr)}</h4>
                                             ${attr.nameAr && attr.name ? `<p class="text-[11px] text-slate-400 font-medium">${attr.name}</p>` : ''}
                                         </div>
                                     </div>
@@ -4284,7 +4304,7 @@ function renderAttributesList() {
                                     <td class="py-3.5 px-4">
                                         <div class="space-y-1">
                                             <div class="font-extrabold text-slate-900 text-sm flex items-center gap-1.5">
-                                                <span>${attr.nameAr || attr.name}</span>
+                                                <span>${fieldText(attr)}</span>
                                                 ${attr.nameAr && attr.name ? `<span class="text-xs text-slate-400 font-medium">(${attr.name})</span>` : ''}
                                             </div>
                                             <div class="flex items-center gap-1.5">
@@ -4419,16 +4439,17 @@ async function handleAttributeFormSubmit(e) {
     const unitTypeId = state.selectedUnitTypeId;
     if (!unitTypeId) return;
 
-    const nameEn = document.getElementById('attr-modal-name').value.trim();
     const nameAr = document.getElementById('attr-modal-name-ar').value.trim();
-    const name = nameEn || nameAr;
-    const key = document.getElementById('attr-modal-key').value.trim();
+    const name = englishContent(document.getElementById('attr-modal-name').value, { required: true });
+    if (name == null) return;
+    const key = englishContent(document.getElementById('attr-modal-key').value, { required: true });
+    if (key == null) return;
     const dataType = document.getElementById('attr-modal-datatype').value;
     const optionsStr = document.getElementById('attr-modal-options').value.trim();
     const optionsArStr = document.getElementById('attr-modal-options-ar').value.trim();
-    const unitEn = document.getElementById('attr-modal-unit').value.trim();
     const unitAr = document.getElementById('attr-modal-unit-ar').value.trim();
-    const unit = unitEn || unitAr;
+    const unit = englishContent(document.getElementById('attr-modal-unit').value);
+    if (unit == null) return;
     const order = document.getElementById('attr-modal-order').value || 0;
     const defaultValue = document.getElementById('attr-modal-default').value.trim();
     const required = document.getElementById('attr-modal-required').checked;
@@ -4436,7 +4457,8 @@ async function handleAttributeFormSubmit(e) {
     const showInDetails = document.getElementById('attr-modal-show-details').checked;
 
     const optionsAr = optionsArStr ? optionsArStr.split(',').map(s => s.trim()).filter(Boolean) : [];
-    const options = optionsStr ? optionsStr.split(',').map(s => s.trim()).filter(Boolean) : optionsAr;
+    const options = englishList(optionsStr);
+    if (options == null) return;
 
     const payload = {
         name,
@@ -4564,7 +4586,7 @@ function renderAdvertisementsGrid() {
 
         // Unit Type info
         const ut = ad.unitType;
-        const typeName = ut ? (ut.nameAr || ut.name) : (ad.type || 'وحدة');
+        const typeName = ut ? (fieldText(ut)) : (ad.type || 'وحدة');
 
         // Attributes summary
         const attrs = ad.attributes || {};
@@ -4723,7 +4745,7 @@ function populateAdUnitTypeSelect() {
 
     const optionsHtml = state.unitTypes.map(ut => {
         const id = ut.id || ut._id;
-        return `<option value="${id}">${ut.nameAr || ut.name} (${ut.slug})</option>`;
+        return `<option value="${id}">${fieldText(ut)} (${ut.slug})</option>`;
     }).join('');
 
     if (select) {
@@ -4790,7 +4812,7 @@ async function onAdUnitTypeChanged(existingAttributes = {}) {
             const key = attr.key;
             const currentVal = existingAttributes[key] !== undefined ? existingAttributes[key] : (attr.defaultValue || '');
             const isReq = attr.required;
-            const label = `${attr.nameAr || attr.name} ${isReq ? '*' : ''} ${attr.unit ? `(${attr.unit})` : ''}`;
+            const label = `${fieldText(attr)} ${isReq ? '*' : ''} ${attr.unit ? `(${attr.unit})` : ''}`;
 
             let inputHtml = '';
 
@@ -4867,7 +4889,7 @@ async function onAdUnitTypeChanged(existingAttributes = {}) {
                     inputHtml = `
                         <div>
                             <label class="block text-xs font-semibold text-slate-700 mb-1">${label}</label>
-                            <input type="text" name="attr_${key}" ${specFieldAttrs(attr)} value="${currentVal}" ${isReq ? 'required' : ''} class="form-input text-xs" placeholder="${attr.nameAr || attr.name}">
+                            <input type="text" name="attr_${key}" ${specFieldAttrs(attr)} value="${currentVal}" ${isReq ? 'required' : ''} class="form-input text-xs" placeholder="${fieldText(attr)}">
                         </div>
                     `;
                     break;
@@ -5496,17 +5518,17 @@ async function editPaymentMethod(id) {
 async function savePaymentMethod(event) {
     event.preventDefault();
     const id = document.getElementById('payment-method-id').value;
+    const name = englishContent(document.getElementById('payment-method-name').value, { required: true });
+    if (name == null) return;
+    const subtitle = englishContent(document.getElementById('payment-method-subtitle').value);
+    if (subtitle == null) return;
     const body = {
-        name: document.getElementById('payment-method-name').value.trim() || document.getElementById('payment-method-name-ar').value.trim(),
+        name,
         nameAr: document.getElementById('payment-method-name-ar').value.trim(),
-        subtitle: document.getElementById('payment-method-subtitle').value.trim() || document.getElementById('payment-method-subtitle-ar').value.trim(),
+        subtitle,
         subtitleAr: document.getElementById('payment-method-subtitle-ar').value.trim(),
         requiresTerms: document.getElementById('payment-method-terms').checked,
     };
-    if (!body.name && !body.nameAr) {
-        showToast('اكتب اسم طريقة الدفع', 'warning');
-        return;
-    }
     if (id) {
         await apiFetch(`/api/v1/admin/payment-methods/${id}`, { method: 'PATCH', body: JSON.stringify(body) });
     } else {
@@ -5580,7 +5602,7 @@ function planItemTitle(item) {
     const ad = item?.advertisement && typeof item.advertisement === 'object' ? item.advertisement : {};
     const room = item?.room && typeof item.room === 'object' ? item.room : null;
     const snap = item?.staySnapshot || {};
-    return snap.titleAr || room?.titleAr || ad.titleAr || snap.title || room?.title || ad.title || 'عنصر';
+    return fieldText(snap, 'title') || fieldText(room, 'title') || fieldText(ad, 'title') || (state.lang === 'ar' ? 'عنصر' : 'Item');
 }
 
 function planItemWhen(item) {
@@ -5604,7 +5626,17 @@ function bookingPlanItemsHtml(booking) {
     const items = bookingPlanItems(booking);
     if (!isPlanBooking(booking) || !items.length) return '';
     const rows = items.map((item) => {
-        const type = PLAN_TYPE_LABELS[item.bookingType] || item.bookingType || '';
+        const typeAr = PLAN_TYPE_LABELS[item.bookingType] || item.bookingType || '';
+        const type = state.lang === 'ar' ? typeAr : ({
+            hotel: 'Hotel',
+            chalet: 'Chalet',
+            yacht: 'Yacht',
+            golf_car: 'Golf cart',
+            villa: 'Villa',
+            apartment: 'Apartment',
+            plan: 'Trip plan',
+            general: 'Activity',
+        }[item.bookingType] || item.bookingType || '');
         return `
             <div class="flex items-start justify-between gap-3 p-2.5 rounded-lg bg-slate-50 border border-slate-100">
                 <div class="min-w-0">
@@ -5692,28 +5724,41 @@ function readStayFields(prefix) {
         cleaningFee: numberValue('cleaning-fee') ?? 0,
         serviceFeePercent: numberValue('service-percent') ?? 0,
         taxPercent: numberValue('tax-percent') ?? 0,
-        taxLabel: textValue('tax-label') || 'VAT',
+        taxLabel: '',
         taxLabelAr: textValue('tax-label-ar'),
         breakfastIncluded: document.getElementById(`${prefix}-breakfast`)?.checked === true,
         addOns: [],
     };
+    const taxLabel = englishContent(textValue('tax-label') || 'VAT');
+    if (taxLabel == null) return null;
+    stay.taxLabel = taxLabel;
     const cancelDays = numberValue('cancel-days');
     if (cancelDays !== undefined) stay.freeCancellationDays = cancelDays;
     if (textValue('checkin')) stay.checkInTime = textValue('checkin');
     if (textValue('checkout')) stay.checkOutTime = textValue('checkout');
 
+    let invalid = false;
     document.querySelectorAll(`#${prefix}-stay-addons .stay-addon-row`).forEach((row) => {
-        const titleEn = row.querySelector('[data-addon="title"]')?.value.trim() || '';
+        if (invalid) return;
         const titleAr = row.querySelector('[data-addon="titleAr"]')?.value.trim() || '';
-        const title = titleEn || titleAr;
-        const descriptionEn = row.querySelector('[data-addon="description"]')?.value.trim() || '';
         const descriptionAr = row.querySelector('[data-addon="descriptionAr"]')?.value.trim() || '';
+        const title = englishContent(row.querySelector('[data-addon="title"]')?.value || '');
+        const description = englishContent(row.querySelector('[data-addon="description"]')?.value || '');
         const price = Number(row.querySelector('[data-addon="price"]')?.value);
-        if ((!title && !titleAr) || !Number.isFinite(price) || price < 0) return;
+        if (title == null || description == null) {
+            invalid = true;
+            return;
+        }
+        if (!title && !titleAr && !description && !descriptionAr) return;
+        if (!title || !Number.isFinite(price) || price < 0) {
+            showToast(state.lang === 'ar' ? 'اكتب اسم الإضافة بالإنجليزي' : 'Enter the add-on name in English', 'error');
+            invalid = true;
+            return;
+        }
         const addon = {
             title,
             titleAr,
-            description: descriptionEn || descriptionAr,
+            description,
             descriptionAr,
             price,
             category: row.querySelector('[data-addon="category"]')?.value === 'meal' ? 'meal' : 'extra',
@@ -5724,6 +5769,7 @@ function readStayFields(prefix) {
         stay.addOns.push(addon);
     });
 
+    if (invalid) return null;
     return stay;
 }
 
@@ -5737,12 +5783,14 @@ function fillPolicyFields(prefix, policies = {}) {
 
 function readPolicyFields(prefix) {
     const policies = {};
-    POLICY_FIELDS.forEach((field) => {
+    for (const field of POLICY_FIELDS) {
+        const content = englishContent(readHtmlEditor(`${prefix}-policy-${field.id}`));
+        if (content == null) return null;
         policies[field.key] = {
-            content: readHtmlEditor(`${prefix}-policy-${field.id}`),
+            content,
             contentAr: readHtmlEditor(`${prefix}-policy-${field.id}-ar`),
         };
-    });
+    }
     return policies;
 }
 
@@ -5771,7 +5819,7 @@ const DESCRIPTION_SPEC_SOURCES = {
 
 function specFieldAttrs(attr) {
     const key = attr.key || attr.name || '';
-    const label = attr.nameAr || attr.labelAr || attr.label || attr.name || key;
+    const label = attr.name || attr.label || attr.nameAr || key;
     const unit = attr.unit || '';
     const type = attr.dataType || attr.type || 'string';
     const show = attr.showInDetails === false ? '0' : '1';
@@ -5805,9 +5853,9 @@ function buildLiveSpecsHtml(container) {
     groups.forEach((group) => {
         let value = '';
         if (group.type === 'boolean') {
-            value = group.els.some((el) => el.checked) ? 'نعم' : '';
+            value = group.els.some((el) => el.checked) ? 'Yes' : '';
         } else if (group.type === 'multi_select') {
-            value = group.els.filter((el) => el.checked).map((el) => el.value).filter(Boolean).join('، ');
+            value = group.els.filter((el) => el.checked).map((el) => el.value).filter(Boolean).join(', ');
         } else {
             const raw = String(group.els[0]?.value || '').trim();
             if (raw) value = group.unit ? `${raw} ${group.unit}` : raw;
@@ -5817,7 +5865,7 @@ function buildLiveSpecsHtml(container) {
     });
 
     if (!items.length) return '';
-    return `<h3>المواصفات</h3>${items.join('')}`;
+    return `<h3>Specifications</h3>${items.join('')}`;
 }
 
 function paintHtmlPreview(id, html) {
@@ -6143,9 +6191,9 @@ function previewAdGalleryFiles(input) {
 
 async function handleAdvertisementFormSubmit(e) {
     e.preventDefault();
-    const titleEn = document.getElementById('ad-modal-title').value.trim();
     const titleAr = document.getElementById('ad-modal-title-ar').value.trim();
-    const title = titleEn || titleAr;
+    const title = englishContent(document.getElementById('ad-modal-title').value, { required: true });
+    if (title == null) return;
     const category = document.getElementById('ad-modal-category').value || null;
     const unitType = document.getElementById('ad-modal-unit-type').value || null;
     const city = document.getElementById('ad-modal-city')?.value || null;
@@ -6157,20 +6205,20 @@ async function handleAdvertisementFormSubmit(e) {
     const pricingUnit = document.getElementById('ad-modal-pricing-unit').value || 'per_night';
     const minDuration = document.getElementById('ad-modal-min-duration').value || 1;
 
-    const locationEn = document.getElementById('ad-modal-location').value.trim();
     const locationAr = document.getElementById('ad-modal-location-ar').value.trim();
-    const location = locationEn || locationAr;
-    const addressEn = document.getElementById('ad-modal-address').value.trim();
+    const location = englishContent(document.getElementById('ad-modal-location').value);
+    if (location == null) return;
     const addressAr = document.getElementById('ad-modal-address-ar').value.trim();
-    const address = addressEn || addressAr;
+    const address = englishContent(document.getElementById('ad-modal-address').value);
+    if (address == null) return;
     const latVal = document.getElementById('ad-modal-latitude')?.value?.trim();
     const lngVal = document.getElementById('ad-modal-longitude')?.value?.trim();
     const latitude = (latVal !== '' && latVal !== undefined && !isNaN(Number(latVal))) ? Number(latVal) : null;
     const longitude = (lngVal !== '' && lngVal !== undefined && !isNaN(Number(lngVal))) ? Number(lngVal) : null;
 
-    const descriptionEn = readHtmlEditor('ad-modal-description');
     const descriptionAr = readHtmlEditor('ad-modal-description-ar');
-    const description = descriptionEn || descriptionAr;
+    const description = englishContent(readHtmlEditor('ad-modal-description'));
+    if (description == null) return;
     const active = document.getElementById('ad-modal-active').checked;
     const isFlashSale = document.getElementById('ad-modal-flashsale')?.checked === true;
     const owner = document.getElementById('ad-modal-owner')?.value || null;
@@ -6178,11 +6226,6 @@ async function handleAdvertisementFormSubmit(e) {
     const imageUrl = document.getElementById('ad-modal-image-url').value.trim();
     const galleryFiles = Array.from(document.getElementById('ad-modal-gallery-files')?.files || []);
     const galleryKeep = Array.isArray(state.adGalleryKeep) ? state.adGalleryKeep : [];
-
-    if (!title) {
-        showToast('يرجى إدخال عنوان الإعلان', 'error');
-        return;
-    }
 
     if (!category) {
         showToast('يرجى اختيار القسم (Category)', 'error');
@@ -6224,7 +6267,9 @@ async function handleAdvertisementFormSubmit(e) {
         minDuration: Number(minDuration),
     };
     const stay = readStayFields('ad-modal');
+    if (!stay) return;
     const policies = readPolicyFields('ad-modal');
+    if (!policies) return;
 
     let payload;
     const galleryPayload = JSON.stringify(galleryKeep);
@@ -6351,9 +6396,116 @@ function toggleLanguage() {
     applyLanguage();
 }
 
+const uiOriginalText = new WeakMap();
+const uiOriginalAttrs = new WeakMap();
+let uiPhraseCache = null;
+let uiLocalizeQueued = false;
+let uiObserverStarted = false;
+
+function uiPhrases() {
+    if (uiPhraseCache) return uiPhraseCache;
+    const map = Object.assign({}, window.KUBA_UI_PHRASES || {});
+    Object.keys(I18N.ar).forEach((key) => {
+        const ar = String(I18N.ar[key] || '').trim();
+        const en = String(I18N.en[key] || '').trim();
+        if (ar && en) map[ar] = en;
+    });
+    uiPhraseCache = map;
+    return map;
+}
+
+function translateUiText(source) {
+    const map = uiPhrases();
+    const lead = (source.match(/^\s*/) || [''])[0];
+    const tail = (source.match(/\s*$/) || [''])[0];
+    const core = source.trim();
+    if (!core || !/[\u0600-\u06FF]/.test(core)) return source;
+    if (map[core]) return lead + map[core] + tail;
+    const starred = /\s*\*$/.test(core);
+    const base = core.replace(/\s*\*$/, '').trim();
+    if (map[base]) return lead + map[base] + (starred ? ' *' : '') + tail;
+    const pair = base.match(/^(.*?)\s*\((English|عربي)\)\s*(.*)$/i);
+    if (pair && map[pair[1].trim()]) {
+        const side = /عربي/i.test(pair[2]) ? 'Arabic' : 'English';
+        const extra = pair[3] ? ` ${pair[3].trim()}` : '';
+        return lead + `${map[pair[1].trim()]} (${side})${extra}${starred ? ' *' : ''}` + tail;
+    }
+    const count = core.match(/^(\d+)\s+(.+)$/);
+    if (count && map[count[2]]) return lead + `${count[1]} ${map[count[2]]}` + tail;
+    return source;
+}
+
+function isArabicDataField(el) {
+    if (!el || el.nodeType !== 1) return false;
+    const id = el.id || el.getAttribute('data-addon') || el.getAttribute('data-html-editor') || '';
+    return /(?:-ar|Ar)$/.test(id) || el.closest('.html-editor-area') != null && el.getAttribute('dir') === 'rtl';
+}
+
+function localizeTextNode(node) {
+    const parent = node.parentElement;
+    if (!parent || parent.closest('script, style, [data-i18n], .html-editor-area')) return;
+    const raw = node.nodeValue;
+    if (!raw || !raw.trim()) return;
+    if (!uiOriginalText.has(node)) uiOriginalText.set(node, raw);
+    const source = uiOriginalText.get(node);
+    const next = state.lang === 'en' ? translateUiText(source) : source;
+    if (node.nodeValue !== next) node.nodeValue = next;
+}
+
+function localizeElementAttrs(el) {
+    if (!el || el.nodeType !== 1 || el.closest('script, style, [data-i18n]')) return;
+    if (el.hasAttribute('data-i18n-placeholder')) return;
+    ['placeholder', 'title', 'data-placeholder'].forEach((attr) => {
+        if (!el.hasAttribute(attr)) return;
+        let store = uiOriginalAttrs.get(el);
+        if (!store) {
+            store = {};
+            uiOriginalAttrs.set(el, store);
+        }
+        if (store[attr] == null) store[attr] = el.getAttribute(attr);
+        const source = store[attr];
+        const next = state.lang === 'en' && !isArabicDataField(el) ? translateUiText(source) : source;
+        if (el.getAttribute(attr) !== next) el.setAttribute(attr, next);
+    });
+}
+
+function localizeDashboardUi(root) {
+    if (!root) return;
+    if (!uiOriginalText.has(document) && document.title) uiOriginalText.set(document, document.title);
+    const titleSource = uiOriginalText.get(document) || document.title;
+    const nextTitle = state.lang === 'en' ? translateUiText(titleSource) : titleSource;
+    if (document.title !== nextTitle) document.title = nextTitle;
+
+    const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+    const texts = [];
+    while (walker.nextNode()) texts.push(walker.currentNode);
+    texts.forEach(localizeTextNode);
+    root.querySelectorAll('[placeholder], [title], [data-placeholder]').forEach(localizeElementAttrs);
+}
+
+function queueDashboardUi() {
+    if (uiLocalizeQueued) return;
+    uiLocalizeQueued = true;
+    requestAnimationFrame(() => {
+        uiLocalizeQueued = false;
+        localizeDashboardUi(document.body);
+    });
+}
+
+function watchDashboardLanguage() {
+    if (uiObserverStarted || !document.body) return;
+    uiObserverStarted = true;
+    const observer = new MutationObserver(() => {
+        if (state.lang === 'en') queueDashboardUi();
+    });
+    observer.observe(document.body, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['placeholder', 'title'] });
+}
+
 function applyLanguage() {
     document.documentElement.lang = state.lang;
     document.documentElement.dir = state.lang === 'ar' ? 'rtl' : 'ltr';
+    document.body?.classList.toggle('lang-en', state.lang === 'en');
+    document.body?.classList.toggle('lang-ar', state.lang === 'ar');
 
     document.querySelectorAll('[data-i18n]').forEach(el => {
         const key = el.getAttribute('data-i18n');
@@ -6365,6 +6517,8 @@ function applyLanguage() {
     document.querySelectorAll('[data-i18n-placeholder]').forEach(el => {
         const key = el.getAttribute('data-i18n-placeholder');
         if (key && I18N[state.lang]?.[key]) {
+            const source = el.getAttribute('data-i18n-placeholder-source') || el.placeholder;
+            if (!el.getAttribute('data-i18n-placeholder-source')) el.setAttribute('data-i18n-placeholder-source', source);
             el.placeholder = I18N[state.lang][key];
         }
     });
@@ -6373,6 +6527,9 @@ function applyLanguage() {
     if (langBtnText) {
         langBtnText.textContent = state.lang === 'ar' ? 'English' : 'العربية';
     }
+
+    localizeDashboardUi(document.body);
+    watchDashboardLanguage();
 
     if (state.token) {
         loadCurrentTab();
@@ -7248,32 +7405,34 @@ async function handleCreateHotelRoomSubmit(e) {
         return;
     }
 
-    const titleEn = document.getElementById('hroom-title')?.value.trim() || '';
     const titleAr = document.getElementById('hroom-title-ar')?.value.trim() || '';
-    const title = titleEn || titleAr;
+    const title = englishContent(document.getElementById('hroom-title')?.value, { required: true });
+    if (title == null) return;
     const roomNumber = document.getElementById('hroom-number')?.value.trim();
     const roomType = document.getElementById('hroom-type')?.value || 'standard';
     const price = Number(document.getElementById('hroom-price')?.value || 0);
     const adults = Number(document.getElementById('hroom-adults')?.value || 2);
     const children = Number(document.getElementById('hroom-children')?.value || 0);
     const bedsCount = Number(document.getElementById('hroom-beds-count')?.value || 1);
-    const bedTypeEn = document.getElementById('hroom-bed-type')?.value.trim() || '';
     const bedTypeAr = document.getElementById('hroom-bed-type-ar')?.value.trim() || '';
-    const bedType = bedTypeEn || bedTypeAr || 'King Bed';
-    const descriptionEn = document.getElementById('hroom-description')?.value.trim() || '';
+    const bedTypeRaw = englishContent(document.getElementById('hroom-bed-type')?.value);
+    if (bedTypeRaw == null) return;
+    const bedType = bedTypeRaw || 'King Bed';
     const descriptionAr = document.getElementById('hroom-description-ar')?.value.trim() || '';
-    const description = descriptionEn || descriptionAr;
+    const description = englishContent(document.getElementById('hroom-description')?.value);
+    if (description == null) return;
     const amenitiesStr = document.getElementById('hroom-amenities')?.value.trim() || '';
     const amenitiesArStr = document.getElementById('hroom-amenities-ar')?.value.trim() || '';
     const areaRaw = document.getElementById('hroom-area')?.value;
 
-    if (!title || price <= 0) {
-        showToast('يرجى كتابة اسم الغرفة وسعر الليلة بشكل صحيح', 'error');
+    if (price <= 0) {
+        showToast(state.lang === 'ar' ? 'اكتب سعر الليلة' : 'Enter the nightly price', 'error');
         return;
     }
 
     const amenitiesAr = amenitiesArStr ? amenitiesArStr.split(',').map(s => s.trim()).filter(Boolean) : [];
-    const amenities = amenitiesStr ? amenitiesStr.split(',').map(s => s.trim()).filter(Boolean) : amenitiesAr;
+    const amenities = englishList(amenitiesStr);
+    if (amenities == null) return;
     const imageInput = document.getElementById('hroom-images');
     const imageFiles = Array.from(imageInput?.files || []);
 
@@ -7541,7 +7700,7 @@ async function loadOwnerOverviewTab() {
     if (previewLoc) previewLoc.innerHTML = `<i class="fas fa-location-dot text-[#2D4F2E] me-1"></i>${ad.location || ad.city?.name || 'غير محدد'}`;
     const photosCount = (ad.image ? 1 : 0) + listingGalleryImages(ad).length;
     if (previewCount) previewCount.textContent = photosCount;
-    if (previewType) previewType.textContent = ad.unitType?.nameAr || ad.unitType?.name || 'وحدة سكنية';
+    if (previewType) previewType.textContent = fieldText(ad.unitType) || 'وحدة سكنية';
 
     try {
         const adId = ad.id || ad._id;
@@ -7768,7 +7927,7 @@ function populateOwnerUnitTypes(selectedId) {
     select.innerHTML = '<option value="">-- اختر نوع الوحدة --</option>' +
         state.unitTypes.map(ut => {
             const id = ut.id || ut._id;
-            return `<option value="${id}" ${String(id) === String(selectedId) ? 'selected' : ''}>${ut.nameAr || ut.name} (${ut.slug})</option>`;
+            return `<option value="${id}" ${String(id) === String(selectedId) ? 'selected' : ''}>${fieldText(ut)} (${ut.slug})</option>`;
         }).join('');
 }
 
@@ -7851,7 +8010,7 @@ async function onOwnerUnitTypeChanged(existingAttributes = null) {
 
         container.innerHTML = attributes.map(attr => {
             const key = attr.key || attr.name;
-            const label = attr.nameAr || attr.labelAr || attr.label || attr.name || key;
+            const label = fieldText(attr) || attr.label || key;
             const dataType = attr.dataType || attr.type || 'string';
             const val = currentVals[key] !== undefined ? currentVals[key] : (attr.defaultValue ?? '');
             const spec = specFieldAttrs(attr);
@@ -8028,21 +8187,17 @@ async function handleOwnerListingSubmit(e) {
     }
     const adId = ad.id || ad._id;
 
-    const titleEn = document.getElementById('owner-form-title')?.value.trim() || '';
     const titleAr = document.getElementById('owner-form-title-ar')?.value.trim() || '';
-    const title = titleEn || titleAr;
-    if (!title) {
-        showToast('عنوان الإعلان مطلوب', 'error');
-        return;
-    }
+    const title = englishContent(document.getElementById('owner-form-title')?.value, { required: true });
+    if (title == null) return;
 
     const category = document.getElementById('owner-form-category')?.value || null;
     const unitType = document.getElementById('owner-form-unit-type')?.value || null;
     const city = document.getElementById('owner-form-city')?.value || null;
     const region = document.getElementById('owner-form-region')?.value || null;
-    const descriptionEn = readHtmlEditor('owner-form-description');
     const descriptionAr = readHtmlEditor('owner-form-description-ar');
-    const description = descriptionEn || descriptionAr;
+    const description = englishContent(readHtmlEditor('owner-form-description'));
+    if (description == null) return;
 
     const basePrice = parseFloat(document.getElementById('owner-form-base-price')?.value) || 0;
     const pricingUnit = document.getElementById('owner-form-pricing-unit')?.value || 'per_night';
@@ -8050,12 +8205,12 @@ async function handleOwnerListingSubmit(e) {
     const discountType = document.getElementById('owner-form-discount-type')?.value || 'none';
     const discountValue = parseFloat(document.getElementById('owner-form-discount-value')?.value) || 0;
 
-    const locationEn = document.getElementById('owner-form-location')?.value.trim() || '';
     const locationAr = document.getElementById('owner-form-location-ar')?.value.trim() || '';
-    const location = locationEn || locationAr;
-    const addressEn = document.getElementById('owner-form-address')?.value.trim() || '';
+    const location = englishContent(document.getElementById('owner-form-location')?.value);
+    if (location == null) return;
     const addressAr = document.getElementById('owner-form-address-ar')?.value.trim() || '';
-    const address = addressEn || addressAr;
+    const address = englishContent(document.getElementById('owner-form-address')?.value);
+    if (address == null) return;
     const lat = document.getElementById('owner-form-latitude')?.value;
     const lng = document.getElementById('owner-form-longitude')?.value;
 
@@ -8076,6 +8231,11 @@ async function handleOwnerListingSubmit(e) {
             attributes[key] = el.value;
         }
     });
+
+    const stay = readStayFields('owner-form');
+    if (!stay) return;
+    const policies = readPolicyFields('owner-form');
+    if (!policies) return;
 
     const payload = {
         title,
@@ -8098,8 +8258,8 @@ async function handleOwnerListingSubmit(e) {
         discountType,
         discountValue,
         attributes,
-        stay: readStayFields('owner-form'),
-        policies: readPolicyFields('owner-form'),
+        stay,
+        policies,
     };
 
     if (lat !== '' && lng !== '' && !isNaN(Number(lat)) && !isNaN(Number(lng))) {
@@ -8650,8 +8810,7 @@ const notificationState = {
 };
 
 function placeName(item) {
-    if (!item) return '';
-    return state.lang === 'ar' ? (item.nameAr || item.name || '') : (item.name || item.nameAr || '');
+    return fieldText(item);
 }
 
 function setNotificationTarget(target, preview = true) {
@@ -8894,20 +9053,7 @@ async function sendNotification(event) {
 
 // ─── INITIALIZATION ───────────────────────────────────────────────────────────
 
-function useArabicOnlyInputs() {
-    document.querySelectorAll('label').forEach((label) => {
-        if (!/\(English\)/i.test(label.textContent || '')) return;
-        const wrap = label.parentElement;
-        if (!wrap) return;
-        wrap.querySelectorAll('input, textarea').forEach((el) => {
-            el.required = false;
-        });
-        wrap.classList.add('hidden');
-    });
-}
-
 document.addEventListener('DOMContentLoaded', () => {
-    useArabicOnlyInputs();
     initHtmlEditors();
     applyLanguage();
     checkAuth();

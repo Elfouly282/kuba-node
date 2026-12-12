@@ -1,5 +1,6 @@
 const mongoose = require('mongoose');
 const APIError = require('../../../utils/apiError');
+const { firstQueryId } = require('../../../utils/queryId');
 
 const validateRegionId = (req, _res, next) => {
     if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
@@ -9,11 +10,20 @@ const validateRegionId = (req, _res, next) => {
 };
 
 const validateRegionDataRequest = (req, _res, next) => {
-    const regionId = req.params.id || req.query.regionId;
-    if (!regionId || !mongoose.Types.ObjectId.isValid(regionId)) {
+    const regionId = req.params.id || firstQueryId(req.query.regionId, req.query.region);
+    if (req.params.id && !mongoose.Types.ObjectId.isValid(req.params.id)) {
         return next(new APIError('errors.invalidRegionId', 400));
     }
-    req.regionId = regionId;
+    if (regionId && !mongoose.Types.ObjectId.isValid(regionId)) {
+        return next(new APIError('errors.invalidRegionId', 400));
+    }
+
+    const cityId = req.params.id ? '' : firstQueryId(req.query.cityId, req.query.city);
+    if (cityId && !mongoose.Types.ObjectId.isValid(cityId)) {
+        return next(new APIError('errors.invalidCityId', 400));
+    }
+
+    if (regionId) req.regionId = regionId;
     next();
 };
 

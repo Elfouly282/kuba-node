@@ -10,6 +10,7 @@ const { getImageUrl, getRelativeImagePath, deleteImageFile } = require('../../..
 const { isPointInPolygon, getPolygonBoundingBox } = require('../../../utils/geospatial');
 const { attachDetailsHtml } = require('../../advertisements/presentDetails');
 const { attachHasRooms } = require('../../advertisements/hasRooms');
+const { firstQueryId } = require('../../../utils/queryId');
 
 const parsePoints = (raw) => {
     if (!raw) return [];
@@ -187,8 +188,18 @@ exports.getCityRegions = async (req, res, next) => {
 };
 
 exports.getCityData = async (req, res, next) => {
-    const cityId = req.params.id || req.query.cityId || req.query.id;
-    if (!cityId || !mongoose.Types.ObjectId.isValid(cityId)) {
+    const cityId = req.params.id || firstQueryId(req.query.cityId, req.query.city, req.query.id);
+    const regionId = req.params.id ? '' : firstQueryId(req.query.regionId, req.query.region);
+
+    if (!cityId) {
+        const regionController = require('../../regions/controllers/regionController');
+        if (regionId) {
+            return regionController.getRegionData(req, res, next);
+        }
+        return regionController.getAllScreenData(req, res);
+    }
+
+    if (!mongoose.Types.ObjectId.isValid(cityId)) {
         return next(new APIError('errors.invalidCityId', 400));
     }
 
