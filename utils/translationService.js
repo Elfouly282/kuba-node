@@ -43,7 +43,11 @@ const arabicCount = (value) => (String(value || '').match(/[\u0600-\u06FF]/g) ||
 const isUsableTranslation = (translated, source, targetLang) => {
     const text = String(translated || '').trim();
     const original = String(source || '').trim();
-    if (!text || text === original) return false;
+    if (!text || /ترجمة المصطلح|MYMEMORY WARNING|QUERY LENGTH LIMIT/i.test(text)) return false;
+    if (text === original) {
+        if (hasArabic(original) || targetLang === 'ar') return false;
+        return original.split(/\s+/).filter(Boolean).length === 1 && original.length <= 40;
+    }
     if (targetLang === 'ar') return true;
     const before = arabicCount(original);
     if (!before) return true;
@@ -229,9 +233,10 @@ const pump = () => {
 const queueTranslations = (texts) => {
     const unique = [...new Set((texts || []).map((item) => String(item || '').trim()).filter(shouldTranslate))];
     unique.forEach((text) => {
-        if (!hasArabic(text)) return;
-        WORLD_LANGS.forEach((lang) => {
-            jobs.push(() => translateText(text, lang, 'ar'));
+        const from = hasArabic(text) ? 'ar' : 'en';
+        const targets = from === 'ar' ? WORLD_LANGS : ['ar', 'fr', 'de', 'ru'];
+        targets.forEach((lang) => {
+            jobs.push(() => translateText(text, lang, from));
         });
     });
     pump();
@@ -354,4 +359,5 @@ module.exports = {
     fillPairs,
     bindArabicSource,
     isQuotaBlocked,
+    ensureCacheLoaded,
 };

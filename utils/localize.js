@@ -1,5 +1,5 @@
 const { DEFAULT_LOCALE } = require('./i18n');
-const { lookupSync, hasArabic, registerUiPhrases, warmLocale } = require('./translationService');
+const { lookupSync, hasArabic, registerUiPhrases, warmLocale, ensureCacheLoaded } = require('./translationService');
 const { applyDisplayCurrency } = require('./exchangeRate');
 
 /**
@@ -117,14 +117,68 @@ const isTextValue = (value) => {
     return Array.isArray(value) && value.every((item) => item == null || typeof item === 'string');
 };
 
+const SKIP_LOOSE_KEYS = new Set([
+    'id', '_id', 'email', 'phone', 'password', 'token', 'slug', 'key', 'code', 'status',
+    'role', 'method', 'type', 'provider', 'pricingUnit', 'discountType', 'targetType',
+    'dataType', 'currency', 'image', 'images', 'url', 'mapUrl', 'icon', 'paymentStatus',
+    'bookingType', 'rentalType', 'pricingUnits', 'defaultPricingUnit', 'paymentMethod',
+    'typeKey', 'kind', 'position', 'language', 'reference', 'active', 'hash',
+    'firebaseUid', 'ownerEmail', 'contactEmail',
+]);
+
+const isStoredCode = (text) => (
+    /^[a-z0-9_+-]+$/.test(text)
+    || /^#?[0-9a-f]{3,8}$/i.test(text)
+    || /^[a-f0-9]{24,}$/i.test(text)
+    || /^https?:\/\//i.test(text)
+    || /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(text)
+    || /^\d{4}-\d{2}-\d{2}/.test(text)
+);
+
+const translateStoredString = (arabic, english, locale, exact = false) => {
+    const arText = arabic == null ? '' : String(arabic);
+    const enText = english == null ? '' : String(english);
+    if (locale === 'ar') {
+        if (arText) return arText;
+        if (!enText || hasArabic(enText)) return exact ? '' : enText;
+        const stored = lookupSync(enText, 'en', 'ar');
+        return stored || (exact ? '' : enText);
+    }
+    if (locale === 'en') {
+        if (enText && !hasArabic(enText)) return enText;
+        const source = arText || enText;
+        if (!source) return '';
+        const stored = lookupSync(source, 'ar', 'en');
+        return stored || (exact ? '' : (enText || arText));
+    }
+    const source = arText || enText;
+    if (!source) return '';
+    const from = hasArabic(source) ? 'ar' : 'en';
+    if (from === locale) return source;
+    const stored = lookupSync(source, from, locale);
+    return stored || (exact ? '' : source);
+};
+
+const translateLooseValue = (value, locale) => {
+    if (typeof value !== 'string') return value;
+    const text = value.trim();
+    if (text.length < 2 || isStoredCode(text) || !/\p{L}/u.test(text)) return value;
+    if (hasArabic(text)) return translateStoredString(text, '', locale, false);
+    return translateStoredString('', text, locale, false);
+};
+
 const pickText = (en, ar, locale = DEFAULT_LOCALE, exact = false) => {
     const englishList = Array.isArray(en) ? en.map((item) => String(item)) : null;
     const arabicList = Array.isArray(ar) ? ar.map((item) => String(item)) : null;
     if (englishList || arabicList) {
         const english = englishList || [];
         const arabic = arabicList || [];
-        if (locale === 'ar') return exact ? arabic : (arabic.length ? arabic : english);
-        if (locale === 'en') return exact ? english : (english.length ? english : arabic);
+        if (locale === 'ar' || locale === 'en') {
+            const count = Math.max(english.length, arabic.length);
+            return Array.from({ length: count }, (_, index) => (
+                translateStoredString(arabic[index] || '', english[index] || '', locale, exact)
+            )).filter((item) => item !== '');
+        }
         const count = Math.max(english.length, arabic.length);
         const translated = [];
         for (let index = 0; index < count; index += 1) {
@@ -139,8 +193,7 @@ const pickText = (en, ar, locale = DEFAULT_LOCALE, exact = false) => {
 
     const english = en == null ? '' : String(en);
     const arabic = ar == null ? '' : String(ar);
-    if (locale === 'ar') return exact ? arabic : (arabic || english);
-    if (locale === 'en') return exact ? english : (english || arabic);
+    if (locale === 'ar' || locale === 'en') return translateStoredString(arabic, english, locale, exact);
 
     const source = arabic || english;
     const sourceLang = hasArabic(source) ? 'ar' : 'en';
@@ -394,7 +447,10 @@ const localizePayload = (value, locale = DEFAULT_LOCALE, options = {}, seen = ne
 
     if (Array.isArray(value)) {
         seen.add(value);
-        return value.map((item) => localizePayload(item, lang, options, seen));
+        return value.map((item) => {
+            const next = localizePayload(item, lang, options, seen);
+            return options.loose ? translateLooseValue(next, lang) : next;
+        });
     }
 
     seen.add(value);
@@ -404,6 +460,15 @@ const localizePayload = (value, locale = DEFAULT_LOCALE, options = {}, seen = ne
     });
     collapseBilingual(obj, lang, exact);
     relabelKnownCopy(obj, lang);
+    if (options.loose) {
+        Object.entries(obj).forEach(([key, item]) => {
+            if (SKIP_LOOSE_KEYS.has(key)) return;
+            if (typeof item === 'string') obj[key] = translateLooseValue(item, lang);
+            else if (Array.isArray(item)) {
+                obj[key] = item.map((entry) => (typeof entry === 'string' ? translateLooseValue(entry, lang) : entry));
+            }
+        });
+    }
     return obj;
 };
 
@@ -418,9 +483,7 @@ const presentReceiptLine = (line, locale = DEFAULT_LOCALE) => {
         copy.label = pickText(copy.label, copy.labelAr, lang, false);
     }
     relabelKnownCopy(copy, lang);
-    const itemTitle = lang === 'ar'
-        ? (copy.itemTitleAr || copy.itemTitle || '')
-        : (copy.itemTitle || copy.itemTitleAr || '');
+    const itemTitle = pickText(copy.itemTitle, copy.itemTitleAr, lang, false);
     if (itemTitle && copy.label) copy.label = `${itemTitle} — ${copy.label}`;
     const row = {
         label: copy.label || '',
@@ -438,10 +501,14 @@ const localizeResponseMiddleware = (req, res, next) => {
         const admin = isAdminRequest(req);
         Promise.resolve()
             .then(async () => {
+                await ensureCacheLoaded();
                 if (!admin && locale !== 'ar' && locale !== 'en') {
                     await warmLocale(body, locale);
                 }
-                let payload = localizePayload(body, locale, { exact: Boolean(req.localeExact) });
+                let payload = localizePayload(body, locale, {
+                    exact: Boolean(req.localeExact),
+                    loose: !admin,
+                });
                 if (!admin) payload = await applyDisplayCurrency(payload, locale);
                 return original(payload);
             })
