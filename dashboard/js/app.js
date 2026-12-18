@@ -8170,11 +8170,10 @@ function getOwnerCurrentLocation() {
 
 function saveOwnerListingForm() {
     const form = document.getElementById('owner-listing-form');
-    if (form) {
-        if (form.reportValidity()) {
-            handleOwnerListingSubmit(new Event('submit'));
-        }
-    }
+    if (!form || form.dataset.submitting === '1') return;
+    if (typeof form.reportValidity === 'function' && !form.reportValidity()) return;
+    if (typeof form.requestSubmit === 'function') form.requestSubmit();
+    else form.dispatchEvent(new Event('submit', { cancelable: true, bubbles: true }));
 }
 
 async function handleOwnerListingSubmit(e) {
@@ -9051,9 +9050,142 @@ async function sendNotification(event) {
     }
 }
 
+// ─── SUBMIT LOCK ──────────────────────────────────────────────────────────────
+// One in-flight save per form. The button shows a spinner and ignores extra clicks
+// so a double-click cannot create the same record twice.
+
+function submitLoadingLabel() {
+    return state.lang === 'en' ? 'Loading...' : 'جاري التحميل...';
+}
+
+function submitActionButtons(form) {
+    const list = [];
+    const seen = new Set();
+    const add = (btn) => {
+        if (!btn || seen.has(btn)) return;
+        if (btn.tagName !== 'BUTTON' && btn.tagName !== 'INPUT') return;
+        seen.add(btn);
+        list.push(btn);
+    };
+    form.querySelectorAll('button[type="submit"], input[type="submit"]').forEach(add);
+    if (form.id) {
+        const escapeId = window.CSS && CSS.escape ? CSS.escape(form.id) : form.id;
+        document.querySelectorAll(`[data-submits="${escapeId}"]`).forEach(add);
+    }
+    return list;
+}
+
+function lockSubmitButtons(form) {
+    const buttons = submitActionButtons(form);
+    const snapshots = buttons.map((btn) => ({
+        btn,
+        html: btn.tagName === 'BUTTON' ? btn.innerHTML : null,
+        value: btn.tagName === 'INPUT' ? btn.value : null,
+        disabled: btn.disabled,
+    }));
+    const label = submitLoadingLabel();
+    form.classList.add('is-submitting');
+    form.setAttribute('aria-busy', 'true');
+    buttons.forEach((btn) => {
+        btn.disabled = true;
+        btn.classList.add('is-submitting');
+        btn.setAttribute('aria-busy', 'true');
+        if (btn.tagName === 'BUTTON') {
+            btn.innerHTML = `<i class="fas fa-spinner fa-spin" aria-hidden="true"></i><span>${label}</span>`;
+        } else {
+            btn.value = label;
+        }
+    });
+    return () => {
+        form.classList.remove('is-submitting');
+        form.removeAttribute('aria-busy');
+        snapshots.forEach(({ btn, html, value, disabled }) => {
+            if (!btn.isConnected) return;
+            btn.classList.remove('is-submitting');
+            btn.removeAttribute('aria-busy');
+            btn.disabled = disabled;
+            if (html != null) btn.innerHTML = html;
+            if (value != null) btn.value = value;
+        });
+    };
+}
+
+function guardSubmitListener(listener) {
+    if (!listener || listener.__submitGuarded) return listener;
+    const wrapped = function (event) {
+        const form = event.target instanceof HTMLFormElement ? event.target : event.currentTarget;
+        if (!(form instanceof HTMLFormElement)) return listener.call(this, event);
+        if (form.dataset.submitting === '1') {
+            event.preventDefault();
+            event.stopImmediatePropagation();
+            return false;
+        }
+        form.dataset.submitting = '1';
+        const release = lockSubmitButtons(form);
+        let settled = false;
+        const finish = () => {
+            if (settled) return;
+            settled = true;
+            delete form.dataset.submitting;
+            release();
+        };
+        try {
+            const result = listener.call(this, event);
+            if (result && typeof result.then === 'function') {
+                return result.then(
+                    (value) => {
+                        finish();
+                        return value;
+                    },
+                    (err) => {
+                        finish();
+                        throw err;
+                    }
+                );
+            }
+            finish();
+            return result;
+        } catch (err) {
+            finish();
+            throw err;
+        }
+    };
+    wrapped.__submitGuarded = true;
+    return wrapped;
+}
+
+function installFormSubmitGuard() {
+    if (installFormSubmitGuard.installed) return;
+    installFormSubmitGuard.installed = true;
+
+    document.addEventListener('submit', (event) => {
+        const form = event.target;
+        if (!(form instanceof HTMLFormElement)) return;
+        if (form.dataset.submitting === '1') {
+            event.preventDefault();
+            event.stopImmediatePropagation();
+        }
+    }, true);
+
+    const originalAddEventListener = EventTarget.prototype.addEventListener;
+    EventTarget.prototype.addEventListener = function (type, listener, options) {
+        if (type === 'submit' && this instanceof HTMLFormElement && typeof listener === 'function' && !listener.__submitGuarded) {
+            listener = guardSubmitListener(listener);
+        }
+        return originalAddEventListener.call(this, type, listener, options);
+    };
+
+    document.querySelectorAll('form').forEach((form) => {
+        if (typeof form.onsubmit === 'function') {
+            form.onsubmit = guardSubmitListener(form.onsubmit);
+        }
+    });
+}
+
 // ─── INITIALIZATION ───────────────────────────────────────────────────────────
 
 document.addEventListener('DOMContentLoaded', () => {
+    installFormSubmitGuard();
     initHtmlEditors();
     applyLanguage();
     checkAuth();

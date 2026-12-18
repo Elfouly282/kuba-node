@@ -112,6 +112,14 @@ body {
     transform: translateY(0);
 }
 
+button.is-submitting,
+input.is-submitting {
+    opacity: 0.75;
+    cursor: wait !important;
+    pointer-events: none;
+    transform: none !important;
+}
+
 .btn-secondary {
     background-color: #ffffff;
     color: var(--text-primary);
