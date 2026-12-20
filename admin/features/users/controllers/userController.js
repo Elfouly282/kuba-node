@@ -361,7 +361,10 @@ exports.updateUser = async (req, res, next) => {
         if (active !== undefined) user.active = active === true || active === 'true';
         if (isEmailVerified !== undefined) user.isEmailVerified = isEmailVerified === true || isEmailVerified === 'true';
 
-        if (password && password.length >= 8) {
+        if (password !== undefined && password !== null && String(password).trim() !== '') {
+            if (String(password).length < 8) {
+                return next(new APIError('errors.passwordTooShort', 400));
+            }
             user.password = password;
         }
 

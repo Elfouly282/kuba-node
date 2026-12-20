@@ -96,6 +96,10 @@
                                 <i class="fas fa-chart-pie w-5 text-center"></i>
                                 <span data-i18n="overview">نظرة عامة</span>
                             </a>
+                            <a href="#" class="nav-link" data-tab="owner-profile">
+                                <i class="fas fa-user-gear w-5 text-center"></i>
+                                <span>حسابي والأمان</span>
+                            </a>
                         </div>
 
                         <div class="nav-group">
@@ -226,7 +230,7 @@
                         </button>
 
                         <!-- User Profile Pill -->
-                        <div class="header-user-pill flex items-center gap-2 bg-slate-50 border border-slate-200 rounded-full px-3 py-1">
+                        <div class="header-user-pill flex items-center gap-2 bg-slate-50 border border-slate-200 rounded-full px-3 py-1 cursor-pointer" onclick="switchTab('owner-profile')" title="حسابي والأمان">
                             <div id="header-user-avatar-icon" class="w-6 h-6 rounded-full bg-[#2D4F2E] text-white flex items-center justify-center font-bold text-xs">
                                 <i class="fas fa-user-shield text-[10px]"></i>
                             </div>
@@ -2197,6 +2201,7 @@
                     <label id="user-modal-password-container" class="user-modal-field user-modal-span">
                         <span data-i18n="password">كلمة المرور</span>
                         <input type="password" id="user-modal-password" class="form-input text-xs" placeholder="8 أحرف على الأقل">
+                        <small id="user-modal-password-hint" class="text-[11px] text-slate-400 hidden">اتركها فارغة للإبقاء على كلمة المرور الحالية</small>
                     </label>
                     <label class="user-modal-field user-modal-span">
                         <span data-i18n="role">الصلاحية</span>

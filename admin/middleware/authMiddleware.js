@@ -4,6 +4,54 @@ const User = require('../../src/features/auth/models/userModel');
 const APIError = require('../utils/apiError');
 const { decompressId } = require('../utils/generateToken');
 
+const LOCAL_ADMIN_ID = '660000000000000000000001';
+const dashboardRoles = new Set(['admin', 'owner', 'advertiser']);
+
+const fakeLocalAdmin = (decoded) => ({
+    _id: LOCAL_ADMIN_ID,
+    name: 'Super Admin (Local)',
+    email: decoded.email || 'admin@kuba-app.com',
+    role: 'admin',
+    provider: 'local',
+});
+
+const loadDashboardUser = async (decoded) => {
+    if (mongoose.connection.readyState !== 1) return null;
+
+    if (decoded.id) {
+        const userId = decompressId(decoded.id);
+        if (mongoose.Types.ObjectId.isValid(userId) && String(userId) !== LOCAL_ADMIN_ID) {
+            const user = await User.findById(userId).select('+active');
+            if (user) return user;
+        }
+    }
+
+    if (decoded.email) {
+        return User.findOne({ email: String(decoded.email).toLowerCase().trim() }).select('+active');
+    }
+
+    return null;
+};
+
+const attachDashboardUser = async (decoded) => {
+    const user = await loadDashboardUser(decoded);
+    if (user) {
+        if (user.active === false) {
+            return { error: new APIError('errors.userDisabled', 403) };
+        }
+        if (!dashboardRoles.has(user.role)) {
+            return { error: new APIError('errors.forbidden', 403) };
+        }
+        return { user };
+    }
+
+    if (decoded.role === 'admin' && mongoose.connection.readyState !== 1) {
+        return { user: fakeLocalAdmin(decoded) };
+    }
+
+    return { error: new APIError('errors.userNotFound', 401) };
+};
+
 const protectAdmin = async (req, _res, next) => {
     let token = null;
 
@@ -25,41 +73,13 @@ const protectAdmin = async (req, _res, next) => {
         return next(new APIError(key, 401));
     }
 
-    // Local Super Admin bypass
-    if (decoded.role === 'admin' && (decoded.id === '660000000000000000000001' || decoded.email === 'admin@kuba-app.com')) {
-        req.user = {
-            _id: '660000000000000000000001',
-            name: 'Super Admin (Local)',
-            email: decoded.email || 'admin@kuba-app.com',
-            role: 'admin',
-            provider: 'local',
-        };
-        return next();
-    }
-
     if (decoded.id) {
-        // If DB is offline, but token is valid admin token:
-        if (mongoose.connection.readyState !== 1 && decoded.role === 'admin') {
-            req.user = {
-                _id: decoded.id,
-                name: 'Admin',
-                email: decoded.email || 'admin@kuba-app.com',
-                role: 'admin',
-                provider: 'local',
-            };
+        const result = await attachDashboardUser(decoded);
+        if (result.user) {
+            req.user = result.user;
             return next();
         }
-
-        const userId = decompressId(decoded.id);
-        const user = await User.findById(userId).select('+active');
-        if (!user) return next(new APIError('errors.userNotFound', 401));
-        if (user.active === false) return next(new APIError('errors.userDisabled', 403));
-        if (user.role !== 'admin' && user.role !== 'owner' && user.role !== 'advertiser') {
-            return next(new APIError('errors.forbidden', 403));
-        }
-
-        req.user = user;
-        return next();
+        return next(result.error);
     }
 
     if (decoded.uid) {
@@ -108,25 +128,12 @@ const maybeAuth = async (req, _res, next) => {
         return next();
     }
 
-    if (decoded.role === 'admin' && (decoded.id === '660000000000000000000001' || decoded.email === 'admin@kuba-app.com')) {
-        req.user = {
-            _id: '660000000000000000000001',
-            name: 'Super Admin (Local)',
-            email: decoded.email || 'admin@kuba-app.com',
-            role: 'admin',
-            provider: 'local',
-        };
-        return next();
-    }
-
     if (decoded.id) {
         try {
-            const userId = decompressId(decoded.id);
-            const user = await User.findById(userId).select('+active');
-            if (user && user.active !== false) {
-                req.user = user;
-            }
+            const result = await attachDashboardUser(decoded);
+            if (result.user) req.user = result.user;
         } catch (_) {}
+        return next();
     }
 
     next();

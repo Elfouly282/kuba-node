@@ -2,7 +2,7 @@
   "info": {
     "name": "Kuba — Ad Owner",
     "_postman_id": "kuba-ad-owner",
-    "description": "مجموعة طلبات بوابة صاحب الإعلان (role: owner أو advertiser).\nنفس تسجيل دخول الداشبورد: POST /admin/auth/login.\nقائمة الإعلانات والحجوزات بتترشح تلقائي على إعلاناته فقط.\nتعديل إعلان أو صوره أو غرفه مسموح لإعلاناته فقط.\nتعيين المالك وإدارة المستخدمين والمدن والأقسام للأدمن فقط وغير موجودة هنا.\nتحديث البروفايل وتغيير الباسورد في البوابة بينادوا PATCH /admin/users/:id وهذا المسار حالياً requireAdmin، فهيرجع 403 لصاحب الإعلان.",
+    "description": "مجموعة طلبات بوابة صاحب الإعلان (role: owner أو advertiser).\nنفس تسجيل دخول الداشبورد: POST /admin/auth/login.\nقائمة الإعلانات والحجوزات بتترشح تلقائي على إعلاناته فقط.\nتعديل إعلان أو صوره أو غرفه مسموح لإعلاناته فقط.\nتعيين المالك وإدارة المستخدمين والمدن والأقسام للأدمن فقط وغير موجودة هنا.\nتحديث البروفايل: PATCH /admin/auth/me.\nتغيير الباسورد: PATCH /admin/auth/change-password.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "auth": {
@@ -1115,7 +1115,7 @@
     },
     {
       "name": "Profile",
-      "description": "الطلبات اللي بوابة صاحب الإعلان بتبعتها. المسار حالياً مقفول على الأدمن.",
+      "description": "تحديث بيانات الحساب وتغيير كلمة المرور لصاحب الإعلان من مسارات الحساب الشخصي.",
       "item": [
         {
           "name": "Update Profile",
@@ -1128,23 +1128,17 @@
               }
             ],
             "url": {
-              "raw": "{{baseUrl}}/admin/users/:id",
+              "raw": "{{baseUrl}}/admin/auth/me",
               "host": [
                 "{{baseUrl}}"
               ],
               "path": [
                 "admin",
-                "users",
-                ":id"
-              ],
-              "variable": [
-                {
-                  "key": "id",
-                  "value": "{{userId}}"
-                }
+                "auth",
+                "me"
               ]
             },
-            "description": "البوابة تبعت الاسم والموبايل هنا. الراوت عليه requireAdmin، فصاحب الإعلان هياخد 403.",
+            "description": "صاحب الإعلان يحدّث الاسم والموبايل من حسابه.",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"name\": \"صاحب الإعلان\",\n  \"phone\": \"01000000000\"\n}",
@@ -1167,26 +1161,20 @@
               }
             ],
             "url": {
-              "raw": "{{baseUrl}}/admin/users/:id",
+              "raw": "{{baseUrl}}/admin/auth/change-password",
               "host": [
                 "{{baseUrl}}"
               ],
               "path": [
                 "admin",
-                "users",
-                ":id"
-              ],
-              "variable": [
-                {
-                  "key": "id",
-                  "value": "{{userId}}"
-                }
+                "auth",
+                "change-password"
               ]
             },
-            "description": "الباسورد 8 أحرف على الأقل. الراوت عليه requireAdmin، فصاحب الإعلان هياخد 403.",
+            "description": "الباسورد 8 أحرف على الأقل. ابعت newPassword و confirmPassword.",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"password\": \"NewPassword123\"\n}",
+              "raw": "{\n  \"newPassword\": \"NewPassword123\",\n  \"confirmPassword\": \"NewPassword123\"\n}",
               "options": {
                 "raw": {
                   "language": "json"

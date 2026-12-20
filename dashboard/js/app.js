@@ -780,7 +780,7 @@ function setupRoleUI() {
         if (portalLabel) portalLabel.textContent = 'لوحة تحكم كوبا الإدارية';
         if (avatarIcon) avatarIcon.innerHTML = '<i class="fas fa-user-shield text-[10px]"></i>';
 
-        if (state.currentTab && state.currentTab.startsWith('owner-')) {
+        if (state.currentTab && state.currentTab.startsWith('owner-') && state.currentTab !== 'owner-profile') {
             state.currentTab = 'overview';
         }
     }
@@ -1774,6 +1774,9 @@ function openAddUserModal() {
     document.getElementById('user-modal-title').textContent = t('addUser');
     document.getElementById('user-form').reset();
     document.getElementById('user-modal-password-container').classList.remove('hidden');
+    document.getElementById('user-modal-password-hint')?.classList.add('hidden');
+    const passwordInput = document.getElementById('user-modal-password');
+    if (passwordInput) passwordInput.placeholder = state.lang === 'ar' ? '8 أحرف على الأقل' : 'At least 8 characters';
     setUserModalPreview(null);
     document.getElementById('user-modal').classList.add('active');
 }
@@ -1790,7 +1793,13 @@ function openEditUserModal(userId) {
     document.getElementById('user-modal-role').value = user.role || 'user';
     document.getElementById('user-modal-active').checked = user.active !== false;
     document.getElementById('user-modal-verified').checked = !!user.isEmailVerified;
-    document.getElementById('user-modal-password-container').classList.add('hidden');
+    document.getElementById('user-modal-password-container').classList.remove('hidden');
+    document.getElementById('user-modal-password-hint')?.classList.remove('hidden');
+    const passwordInput = document.getElementById('user-modal-password');
+    if (passwordInput) {
+        passwordInput.value = '';
+        passwordInput.placeholder = state.lang === 'ar' ? 'كلمة مرور جديدة (اختياري)' : 'New password (optional)';
+    }
     setUserModalPreview(user);
 
     document.getElementById('user-modal').classList.add('active');
@@ -1807,8 +1816,15 @@ async function handleUserFormSubmit(e) {
     const password = document.getElementById('user-modal-password')?.value;
 
     const payload = { name, email, phone, role, active, isEmailVerified };
-    if (!state.editingUserId && password) {
+    if (password) {
+        if (password.length < 8) {
+            showToast(state.lang === 'ar' ? 'كلمة المرور يجب أن تكون 8 أحرف على الأقل' : 'Password must be at least 8 characters', 'error');
+            return;
+        }
         payload.password = password;
+    } else if (!state.editingUserId) {
+        showToast(state.lang === 'ar' ? 'كلمة المرور مطلوبة' : 'Password is required', 'error');
+        return;
     }
 
     try {
@@ -9081,7 +9097,16 @@ async function updateOwnerBookingStatus(bookingId, newStatus) {
 
 // ── OWNER TAB 5: PROFILE & SECURITY ──
 
-function loadOwnerProfileTab() {
+async function loadOwnerProfileTab() {
+    try {
+        const res = await apiFetch('/api/v1/admin/auth/me', { silent: true });
+        if (res?.data?.user) {
+            state.user = { ...state.user, ...res.data.user };
+            localStorage.setItem('kuba_admin_user', JSON.stringify(state.user));
+            updateAdminProfileUI();
+        }
+    } catch (_) {}
+
     const user = state.user || {};
     const nameInput = document.getElementById('owner-profile-name');
     const emailInput = document.getElementById('owner-profile-email');
@@ -9094,9 +9119,7 @@ function loadOwnerProfileTab() {
 
 async function handleOwnerProfileUpdate(e) {
     if (e) e.preventDefault();
-    const user = state.user;
-    if (!user) return;
-    const userId = user.id || user._id;
+    if (!state.user) return;
 
     const name = document.getElementById('owner-profile-name')?.value.trim();
     const phone = document.getElementById('owner-profile-phone')?.value.trim();
@@ -9107,14 +9130,14 @@ async function handleOwnerProfileUpdate(e) {
     }
 
     try {
-        await apiFetch(`/api/v1/admin/users/${userId}`, {
+        const res = await apiFetch('/api/v1/admin/auth/me', {
             method: 'PATCH',
             body: JSON.stringify({ name, phone }),
         });
 
         showToast('تم تحديث البيانات الشخصية بنجاح', 'success');
 
-        state.user = { ...state.user, name, phone };
+        state.user = { ...state.user, ...(res.data?.user || {}), name, phone };
         localStorage.setItem('kuba_admin_user', JSON.stringify(state.user));
         updateAdminProfileUI();
     } catch (err) {
@@ -9124,9 +9147,7 @@ async function handleOwnerProfileUpdate(e) {
 
 async function handleOwnerPasswordUpdate(e) {
     if (e) e.preventDefault();
-    const user = state.user;
-    if (!user) return;
-    const userId = user.id || user._id;
+    if (!state.user) return;
 
     const newPassword = document.getElementById('owner-new-password')?.value;
     const confirmPassword = document.getElementById('owner-confirm-password')?.value;
@@ -9142,9 +9163,9 @@ async function handleOwnerPasswordUpdate(e) {
     }
 
     try {
-        await apiFetch(`/api/v1/admin/users/${userId}`, {
+        await apiFetch('/api/v1/admin/auth/change-password', {
             method: 'PATCH',
-            body: JSON.stringify({ password: newPassword }),
+            body: JSON.stringify({ newPassword, confirmPassword }),
         });
 
         showToast('تم تغيير كلمة المرور بنجاح!', 'success');

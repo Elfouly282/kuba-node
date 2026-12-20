@@ -33,21 +33,28 @@ const protect = async (req, _res, next) => {
         return next(new APIError(key, 401));
     }
 
-    // Local Super Admin bypass
-    if (decoded.role === 'admin' && (decoded.id === '660000000000000000000001' || decoded.email === 'admin@kuba-app.com')) {
-        req.user = {
-            _id: '660000000000000000000001',
-            name: 'Super Admin (Local)',
-            email: decoded.email || 'admin@kuba-app.com',
-            role: 'admin',
-            provider: 'local',
-        };
-        return next();
-    }
-
     if (decoded.id) {
         const userId = decompressId(decoded.id);
-        const user = await User.findById(userId).select('+active').populate('city', 'name nameAr image').populate('region', 'name nameAr');
+        let user = null;
+        if (mongoose.Types.ObjectId.isValid(userId) && String(userId) !== '660000000000000000000001') {
+            user = await User.findById(userId).select('+active').populate('city', 'name nameAr image').populate('region', 'name nameAr');
+        }
+        if (!user && decoded.role === 'admin' && decoded.email) {
+            user = await User.findOne({ email: String(decoded.email).toLowerCase().trim() })
+                .select('+active')
+                .populate('city', 'name nameAr image')
+                .populate('region', 'name nameAr');
+        }
+        if (!user && decoded.role === 'admin' && mongoose.connection.readyState !== 1) {
+            req.user = {
+                _id: '660000000000000000000001',
+                name: 'Super Admin (Local)',
+                email: decoded.email || 'admin@kuba-app.com',
+                role: 'admin',
+                provider: 'local',
+            };
+            return next();
+        }
         if (!user) return next(new APIError('errors.userNotFound', 401));
         if (user.active === false) return next(new APIError('errors.userDisabled', 403));
         if (user.provider === 'local' && !user.isEmailVerified) {
