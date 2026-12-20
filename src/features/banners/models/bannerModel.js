@@ -35,6 +35,11 @@ const bannerSchema = new mongoose.Schema(
             default: null,
             index: true,
         },
+        active: {
+            type: Boolean,
+            default: true,
+            index: true,
+        },
     },
     {
         timestamps: true,

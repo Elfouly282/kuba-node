@@ -253,15 +253,15 @@ const placeMatchClause = async (doc, field) => {
     return { [field]: doc._id };
 };
 
-const resolveCities = async (ids, { strict }) => {
+const resolveCities = async (ids, { strict, defaultPublic }) => {
     const validIds = assertIds(ids, 'errors.invalidCityId', strict);
     const clauses = [];
 
     for (const id of validIds) {
         const city = await City.findById(id);
-        if (!city) {
+        if (!city || (defaultPublic && city.active === false)) {
             if (strict) throw new APIError('errors.cityNotFound', 400);
-            clauses.push({ city: id });
+            clauses.push(defaultPublic ? { _id: { $in: [] } } : { city: id });
             continue;
         }
         clauses.push(await placeMatchClause(city, 'city'));
@@ -270,24 +270,24 @@ const resolveCities = async (ids, { strict }) => {
     return combineOr(clauses);
 };
 
-const resolveRegions = async (ids, { strict }) => {
+const resolveRegions = async (ids, { strict, defaultPublic }) => {
     const validIds = assertIds(ids, 'errors.invalidRegionId', strict);
     const clauses = [];
 
     for (const id of validIds) {
         const region = await Region.findById(id);
-        if (region) {
+        if (region && !(defaultPublic && region.active === false)) {
             clauses.push(await placeMatchClause(region, 'region'));
             continue;
         }
 
         if (!strict) {
             const city = await City.findById(id);
-            if (city) {
+            if (city && !(defaultPublic && city.active === false)) {
                 clauses.push(await placeMatchClause(city, 'city'));
                 continue;
             }
-            clauses.push({ region: id });
+            clauses.push(defaultPublic ? { _id: { $in: [] } } : { region: id });
             continue;
         }
 
@@ -297,15 +297,25 @@ const resolveRegions = async (ids, { strict }) => {
     return combineOr(clauses);
 };
 
-const resolveCategories = async (ids, { strict }) => {
+const resolveCategories = async (ids, { strict, defaultPublic }) => {
     const validIds = assertIds(ids, 'errors.invalidCategoryId', strict);
     if (!validIds.length) return null;
 
+    const categoryQuery = { _id: { $in: validIds } };
+    if (defaultPublic) categoryQuery.active = { $ne: false };
+
     if (strict) {
-        const found = await Category.countDocuments({ _id: { $in: validIds } });
+        const found = await Category.countDocuments(categoryQuery);
         if (found !== validIds.length) {
             throw new APIError('errors.categoryNotFound', 400);
         }
+    }
+
+    if (defaultPublic) {
+        const activeIds = (await Category.find(categoryQuery).select('_id')).map((doc) => doc._id);
+        if (!activeIds.length) return { _id: { $in: [] } };
+        if (activeIds.length === 1) return { category: activeIds[0] };
+        return { category: { $in: activeIds } };
     }
 
     if (validIds.length === 1) return { category: validIds[0] };
@@ -319,7 +329,10 @@ const buildMongoFilter = async (query, params, options) => {
     if (query.unitType && mongoose.Types.ObjectId.isValid(query.unitType)) {
         filter.unitType = query.unitType;
     } else if (query.type) {
-        const matchedUnitType = await UnitType.findOne({ slug: query.type });
+        const matchedUnitType = await UnitType.findOne({
+            slug: query.type,
+            ...(options.defaultPublic ? { active: { $ne: false } } : {}),
+        });
         if (matchedUnitType) {
             andClauses.push({ $or: [{ unitType: matchedUnitType._id }, { type: query.type }] });
         } else {
@@ -336,10 +349,10 @@ const buildMongoFilter = async (query, params, options) => {
     const regionClause = await resolveRegions(params.regions, options);
     if (regionClause) andClauses.push(regionClause);
 
-    if (query.active !== undefined && query.active !== '') {
-        filter.active = query.active === true || query.active === 'true';
-    } else if (options.defaultPublic) {
+    if (options.defaultPublic) {
         filter.active = { $ne: false };
+    } else if (query.active !== undefined && query.active !== '') {
+        filter.active = query.active === true || query.active === 'true';
     }
 
     if (query.status) {

@@ -25,6 +25,13 @@ exports.getWishlist = async (req, res, next) => {
         });
     }
 
+    const existingAds = await Advertisement.find({ _id: { $in: wishlistIds } }).select('_id');
+    const existingAdIds = new Set(existingAds.map((ad) => ad._id.toString()));
+    const staleIds = wishlistIds.filter((id) => !existingAdIds.has(id.toString()));
+    if (staleIds.length > 0) {
+        User.findByIdAndUpdate(req.user._id, { $pull: { wishlist: { $in: staleIds } } }).exec();
+    }
+
     const advertisements = await Advertisement.find({
         _id: { $in: wishlistIds },
         active: { $ne: false },
@@ -35,12 +42,6 @@ exports.getWishlist = async (req, res, next) => {
         .populate('region', 'name nameAr')
         .populate('unitType', 'name nameAr description descriptionAr slug icon pricingUnits defaultPricingUnit')
         .populate('owner', 'name email phone avatar');
-
-    const foundAdIds = new Set(advertisements.map((ad) => ad._id.toString()));
-    const staleIds = wishlistIds.filter((id) => !foundAdIds.has(id.toString()));
-    if (staleIds.length > 0) {
-        User.findByIdAndUpdate(req.user._id, { $pull: { wishlist: { $in: staleIds } } }).exec();
-    }
 
     const idIndexMap = new Map(wishlistIds.map((id, index) => [id.toString(), index]));
     advertisements.sort((a, b) => {

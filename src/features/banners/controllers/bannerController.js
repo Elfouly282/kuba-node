@@ -6,6 +6,13 @@ const City = require('../../cities/models/cityModel');
 const APIError = require('../../../utils/apiError');
 const { SuccessResponse } = require('../../../utils/apiResponse');
 const { getImageUrl, getRelativeImagePath, deleteImageFile } = require('../../../utils/imageUrl');
+const { isPublicListing } = require('../../search/listingSearch');
+const {
+    applyActiveListFilter,
+    shouldHideInactive,
+    isInactiveDoc,
+    parseActiveBody,
+} = require('../../../utils/activeFilter');
 
 const formatBanner = (doc) => {
     if (!doc) return null;
@@ -14,6 +21,7 @@ const formatBanner = (doc) => {
         id: (obj._id || obj.id).toString(),
         image: getImageUrl(obj.image),
         position: obj.position || 'top',
+        active: obj.active !== false,
         advertisementId: (obj.advertisementId?._id || obj.advertisementId || '').toString(),
         city: obj.city
             ? (typeof obj.city === 'object' && obj.city._id
@@ -35,6 +43,27 @@ const formatBanner = (doc) => {
                 : obj.region.toString())
             : null,
     };
+};
+
+const queryBanners = async (req, filter = {}, options = {}) => {
+    const queryFilter = filter.$and ? { $and: [...filter.$and] } : { ...filter };
+    applyActiveListFilter(queryFilter, req);
+
+    let query = Banner.find(queryFilter).sort({ createdAt: -1 });
+    if (options.populatePlaces) {
+        query = query
+            .populate('city', 'name nameAr image')
+            .populate('region', 'name nameAr');
+    }
+    if (shouldHideInactive(req)) {
+        query = query.populate('advertisementId', 'active status');
+    }
+
+    let banners = await query;
+    if (shouldHideInactive(req)) {
+        banners = banners.filter((banner) => !isInactiveDoc(banner) && isPublicListing(banner.advertisementId));
+    }
+    return banners;
 };
 
 exports.getAll = async (req, res, next) => {
@@ -97,12 +126,7 @@ exports.getAll = async (req, res, next) => {
     }
 
     const filter = andConditions.length > 0 ? { $and: andConditions } : {};
-
-    const rawBanners = await Banner.find(filter)
-        .populate('city', 'name nameAr image')
-        .populate('region', 'name nameAr')
-        .sort({ createdAt: -1 });
-
+    const rawBanners = await queryBanners(req, filter, { populatePlaces: true });
     const banners = rawBanners.map(formatBanner);
 
     SuccessResponse.ok(res, {
@@ -118,8 +142,12 @@ exports.getOne = async (req, res, next) => {
 
     const banner = await Banner.findById(req.params.id)
         .populate('city', 'name nameAr image')
-        .populate('region', 'name nameAr');
+        .populate('region', 'name nameAr')
+        .populate('advertisementId', 'active status');
     if (!banner) {
+        return next(new APIError('errors.bannerNotFound', 404));
+    }
+    if (shouldHideInactive(req) && (isInactiveDoc(banner) || !isPublicListing(banner.advertisementId))) {
         return next(new APIError('errors.bannerNotFound', 404));
     }
 
@@ -200,6 +228,7 @@ exports.create = async (req, res, next) => {
         position,
         city,
         region,
+        active: parseActiveBody(req.body.active, true),
     });
 
     const populated = await Banner.findById(banner._id)
@@ -283,6 +312,10 @@ exports.update = async (req, res, next) => {
         banner.position = pos;
     }
 
+    if (req.body.active !== undefined) {
+        banner.active = parseActiveBody(req.body.active, banner.active !== false);
+    }
+
     if (req.file) {
         deleteImageFile(banner.image);
         banner.image = `banners/${req.file.filename}`;
@@ -326,3 +359,4 @@ exports.remove = async (req, res, next) => {
 
 exports.deleteImageFile = deleteImageFile;
 exports.formatBanner = formatBanner;
+exports.queryBanners = queryBanners;

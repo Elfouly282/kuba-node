@@ -21,6 +21,11 @@ const categorySchema = new mongoose.Schema(
             required: [true, 'validation.imageRequired'],
             trim: true,
         },
+        active: {
+            type: Boolean,
+            default: true,
+            index: true,
+        },
     },
     {
         timestamps: true,

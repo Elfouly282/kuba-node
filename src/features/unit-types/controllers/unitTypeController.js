@@ -6,6 +6,7 @@ const Category = require('../../categories/models/categoryModel');
 const APIError = require('../../../utils/apiError');
 const { SuccessResponse } = require('../../../utils/apiResponse');
 const toKey = require('../../../utils/toKey');
+const { applyActiveListFilter, shouldHideInactive, isInactiveDoc } = require('../../../utils/activeFilter');
 
 const formatUnitType = (doc) => {
     if (!doc) return null;
@@ -27,9 +28,7 @@ exports.getAll = async (req, res) => {
     }
 
     const filter = {};
-    if (req.query.active !== undefined) {
-        filter.active = req.query.active === 'true';
-    }
+    applyActiveListFilter(filter, req);
 
     if (req.query.category && mongoose.Types.ObjectId.isValid(req.query.category)) {
         filter.categories = req.query.category;
@@ -74,11 +73,11 @@ exports.getOne = async (req, res, next) => {
         unitType = await UnitType.findOne({ slug: req.params.id }).populate('categories', 'name nameAr image');
     }
 
-    if (!unitType) {
+    if (!unitType || (shouldHideInactive(req) && isInactiveDoc(unitType))) {
         return next(new APIError('errors.unitTypeNotFound', 404));
     }
 
-    const attributes = await UnitTypeAttribute.find({ unitType: unitType._id, active: true }).sort({ order: 1 });
+    const attributes = await UnitTypeAttribute.find({ unitType: unitType._id, active: { $ne: false } }).sort({ order: 1 });
 
     const result = formatUnitType(unitType);
     result.attributes = attributes.map(formatAttribute);
@@ -192,7 +191,9 @@ exports.getAttributes = async (req, res, next) => {
         return next(new APIError('errors.invalidUnitTypeId', 400));
     }
 
-    const attributes = await UnitTypeAttribute.find({ unitType: req.params.id }).sort({ order: 1, createdAt: 1 });
+    const attributeFilter = { unitType: req.params.id };
+    applyActiveListFilter(attributeFilter, req);
+    const attributes = await UnitTypeAttribute.find(attributeFilter).sort({ order: 1, createdAt: 1 });
 
     SuccessResponse.ok(res, {
         results: attributes.length,

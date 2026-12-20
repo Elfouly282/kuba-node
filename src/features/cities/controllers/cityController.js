@@ -11,6 +11,8 @@ const { isPointInPolygon, getPolygonBoundingBox } = require('../../../utils/geos
 const { attachDetailsHtml } = require('../../advertisements/presentDetails');
 const { attachHasRooms } = require('../../advertisements/hasRooms');
 const { firstQueryId } = require('../../../utils/queryId');
+const { applyActiveListFilter, shouldHideInactive, isInactiveDoc } = require('../../../utils/activeFilter');
+const { queryBanners } = require('../../banners/controllers/bannerController');
 
 const parsePoints = (raw) => {
     if (!raw) return [];
@@ -119,9 +121,7 @@ exports.getAll = async (req, res) => {
     }
 
     const filter = {};
-    if (req.query.active !== undefined) {
-        filter.active = req.query.active === 'true';
-    }
+    applyActiveListFilter(filter, req);
 
     const rawCities = await City.find(filter).sort({ order: 1, createdAt: -1 });
 
@@ -147,11 +147,13 @@ exports.getOne = async (req, res, next) => {
     }
 
     const city = await City.findById(req.params.id);
-    if (!city) {
+    if (!city || (shouldHideInactive(req) && isInactiveDoc(city))) {
         return next(new APIError('errors.cityNotFound', 404));
     }
 
-    const regions = await Region.find({ city: city._id }).sort({ order: 1, createdAt: -1 });
+    const regionFilter = { city: city._id };
+    applyActiveListFilter(regionFilter, req);
+    const regions = await Region.find(regionFilter).sort({ order: 1, createdAt: -1 });
 
     SuccessResponse.ok(res, {
         data: {
@@ -167,14 +169,12 @@ exports.getCityRegions = async (req, res, next) => {
     }
 
     const city = await City.findById(req.params.id);
-    if (!city) {
+    if (!city || (shouldHideInactive(req) && isInactiveDoc(city))) {
         return next(new APIError('errors.cityNotFound', 404));
     }
 
     const filter = { city: city._id };
-    if (req.query.active !== undefined) {
-        filter.active = req.query.active === 'true';
-    }
+    applyActiveListFilter(filter, req);
 
     const regions = await Region.find(filter).sort({ order: 1, createdAt: -1 });
 
@@ -204,7 +204,7 @@ exports.getCityData = async (req, res, next) => {
     }
 
     const city = await City.findById(cityId);
-    if (!city) {
+    if (!city || (shouldHideInactive(req) && isInactiveDoc(city))) {
         return next(new APIError('errors.cityNotFound', 404));
     }
 
@@ -227,7 +227,7 @@ exports.getCityData = async (req, res, next) => {
         }
     }
 
-    const rawBanners = await Banner.find({ $and: bannerConditions }).sort({ createdAt: -1 });
+    const rawBanners = await queryBanners(req, { $and: bannerConditions });
 
     let adFilter = {
         active: true,
@@ -273,7 +273,9 @@ exports.getCityData = async (req, res, next) => {
         .populate('region', 'name nameAr')
         .sort({ createdAt: -1 });
 
-    const rawCategories = await Category.find().sort({ createdAt: -1 });
+    const categoryFilter = {};
+    applyActiveListFilter(categoryFilter, req);
+    const rawCategories = await Category.find(categoryFilter).sort({ createdAt: -1 });
     const chalets = rawChalets.map(formatAdvertisement);
     const advertisements = rawAdvertisements.map(formatAdvertisement);
     const listed = chalets.concat(advertisements);

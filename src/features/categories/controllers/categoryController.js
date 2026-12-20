@@ -4,6 +4,7 @@ const APIError = require('../../../utils/apiError');
 const { SuccessResponse } = require('../../../utils/apiResponse');
 const { getImageUrl, getRelativeImagePath, deleteImageFile } = require('../../../utils/imageUrl');
 const { presentTexts, readPair } = require('../../../../utils/localize');
+const { applyActiveListFilter, parseActiveBody } = require('../../../utils/activeFilter');
 
 const formatCategory = (doc, req) => {
     if (!doc) return null;
@@ -22,7 +23,9 @@ exports.getAll = async (req, res) => {
         });
     }
 
-    const rawCategories = await Category.find().sort({ createdAt: -1 });
+    const filter = {};
+    applyActiveListFilter(filter, req);
+    const rawCategories = await Category.find(filter).sort({ createdAt: -1 });
     const categories = rawCategories.map((category) => formatCategory(category, req));
 
     SuccessResponse.ok(res, {
@@ -49,7 +52,12 @@ exports.create = async (req, res, next) => {
         return next(new APIError('errors.imageRequired', 400));
     }
 
-    const category = await Category.create({ name, nameAr, image });
+    const category = await Category.create({
+        name,
+        nameAr,
+        image,
+        active: parseActiveBody(req.body.active, true),
+    });
 
     SuccessResponse.created(res, {
         message: req.t ? req.t('messages.categoryCreated') : 'Category created successfully.',
@@ -87,6 +95,10 @@ exports.update = async (req, res, next) => {
             deleteImageFile(category.image);
             category.image = newRelative;
         }
+    }
+
+    if (req.body.active !== undefined) {
+        category.active = parseActiveBody(req.body.active, category.active !== false);
     }
 
     await category.save();

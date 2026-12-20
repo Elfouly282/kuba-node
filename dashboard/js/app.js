@@ -1995,8 +1995,19 @@ async function loadCategoriesAndBanners() {
 // 1. Categories
 async function loadCategories() {
     try {
-        const res = await apiFetch('/api/v1/admin/categories');
-        state.categories = res.data?.categories || [];
+        const pair = await fetchLangPair('/api/v1/admin/categories', (res) => res.data?.categories || []);
+        const currentList = state.lang === 'ar' ? pair.ar : pair.en;
+        const otherList = state.lang === 'ar' ? pair.en : pair.ar;
+        const otherById = new Map((otherList || []).map((cat) => [String(cat.id || cat._id), cat]));
+        state.categories = (currentList || []).map((cat) => {
+            const other = otherById.get(String(cat.id || cat._id)) || {};
+            return {
+                ...cat,
+                name: cat.name || '',
+                nameAr: state.lang === 'ar' ? (cat.name || '') : (other.name || ''),
+                nameEn: state.lang === 'en' ? (cat.name || '') : (other.name || ''),
+            };
+        });
         renderCategories();
     } catch (err) {
         console.error('Error loading categories:', err);
@@ -2006,38 +2017,76 @@ async function loadCategories() {
 function renderCategories() {
     const grid = document.getElementById('categories-grid');
     const badge = document.getElementById('badge-categories-count');
-    if (badge) badge.textContent = `${state.categories.length} ${t('categoriesTitle')}`;
+    if (badge) badge.textContent = `${state.categories.length} تصنيف`;
 
     if (!grid) return;
 
     if (state.categories.length === 0) {
-        grid.innerHTML = `<div class="col-span-full text-center py-8 text-slate-400 text-xs">لا توجد تصنيفات حالياً. يمكنك إضافة أول تصنيف بالضغط على زر "إضافة تصنيف".</div>`;
+        grid.innerHTML = `<div class="categories-grid-empty">لا توجد تصنيفات حالياً. اضغط "إضافة تصنيف" لإضافة أول تصنيف.</div>`;
         return;
     }
 
     grid.innerHTML = state.categories.map(cat => {
-        const imgSrc = cat.image?.startsWith('http') ? cat.image : `/uploads/${cat.image}`;
         const catId = cat.id || cat._id;
+        const imgSrc = cat.image ? adImageSrc(cat.image) : 'https://placehold.co/400x300?text=No+Image';
+        const title = fieldText(cat) || cat.name || 'تصنيف';
+        const secondary = state.lang === 'ar' ? (cat.nameEn || '') : (cat.nameAr || '');
+        const showSecondary = secondary && secondary !== title;
+        const isActive = cat.active !== false;
         return `
-            <div class="card p-3 bg-white border border-slate-200 hover:border-[#2D4F2E] transition group relative flex flex-col justify-between">
-                <div>
-                    <div class="h-28 w-full rounded-lg overflow-hidden bg-slate-100 mb-2 relative">
-                        <img src="${imgSrc}" alt="${cat.name}" class="w-full h-full object-cover group-hover:scale-105 transition duration-300" onerror="this.src='https://placehold.co/400x300?text=No+Image'">
+            <article class="category-card${isActive ? '' : ' is-inactive'}" data-category-id="${escapeHtmlText(String(catId))}">
+                <div class="category-card-media">
+                    <img src="${imgSrc}" alt="${escapeHtmlText(title)}" loading="lazy" onerror="this.src='https://placehold.co/400x300?text=No+Image'">
+                </div>
+                <div class="category-card-body">
+                    <div class="category-card-title">${escapeHtmlText(title)}</div>
+                    ${showSecondary ? `<div class="category-card-meta">${escapeHtmlText(secondary)}</div>` : ''}
+                    <label class="ad-card-status-row" title="تفعيل أو إيقاف التصنيف">
+                        <span class="ad-card-status-label">${isActive ? 'نشط' : 'معطل'}</span>
+                        <span class="switch">
+                            <input type="checkbox" ${isActive ? 'checked' : ''} onchange="toggleCategoryActive('${catId}', this)">
+                            <span class="slider"></span>
+                        </span>
+                    </label>
+                    <div class="category-card-actions">
+                        <button type="button" onclick="openEditCategoryModal('${catId}')" class="btn-secondary">${t('edit')}</button>
+                        <button type="button" onclick="deleteCategory('${catId}')" class="btn-danger">${t('delete')}</button>
                     </div>
-                    <div class="font-bold text-slate-900 text-sm mb-1">${cat.name}</div>
-                    <div class="text-[10px] text-slate-400 font-mono truncate" title="ID: ${catId}">ID: ${catId}</div>
                 </div>
-                <div class="flex items-center justify-end gap-1.5 pt-3 mt-2 border-t border-slate-100">
-                    <button onclick="openEditCategoryModal('${catId}')" class="icon-btn" title="${t('edit')}">
-                        <i class="fas fa-edit"></i>
-                    </button>
-                    <button onclick="deleteCategory('${catId}')" class="icon-btn danger" title="${t('delete')}">
-                        <i class="fas fa-trash-alt"></i>
-                    </button>
-                </div>
-            </div>
+            </article>
         `;
     }).join('');
+}
+
+async function toggleCategoryActive(categoryId, input) {
+    const cat = state.categories.find((item) => String(item.id || item._id) === String(categoryId));
+    if (!cat || !input) return;
+
+    const newActive = Boolean(input.checked);
+    const previous = cat.active !== false;
+    if (newActive === previous) return;
+
+    input.disabled = true;
+    cat.active = newActive;
+    const card = input.closest('.category-card');
+    const label = card?.querySelector('.ad-card-status-label');
+    if (card) card.classList.toggle('is-inactive', !newActive);
+    if (label) label.textContent = newActive ? 'نشط' : 'معطل';
+
+    try {
+        await apiFetch(`/api/v1/admin/categories/${categoryId}`, {
+            method: 'PATCH',
+            body: JSON.stringify({ active: newActive }),
+        });
+        showToast(newActive ? 'تم تفعيل التصنيف، أصبح معروضاً للعملاء' : 'تم إيقاف التصنيف، لن يظهر في قوائم التطبيق', 'success');
+    } catch (err) {
+        cat.active = previous;
+        input.checked = previous;
+        if (card) card.classList.toggle('is-inactive', !previous);
+        if (label) label.textContent = previous ? 'نشط' : 'معطل';
+    } finally {
+        input.disabled = false;
+    }
 }
 
 function openAddCategoryModal() {
@@ -2045,6 +2094,8 @@ function openAddCategoryModal() {
     document.getElementById('category-modal-title').textContent = t('addCategory');
     document.getElementById('category-form').reset();
     document.getElementById('category-modal-preview').innerHTML = '';
+    const activeInput = document.getElementById('category-modal-active');
+    if (activeInput) activeInput.checked = true;
     document.getElementById('category-modal').classList.add('active');
 }
 
@@ -2069,6 +2120,9 @@ async function openEditCategoryModal(categoryId) {
     const imgSrc = cat.image?.startsWith('http') ? cat.image : `/uploads/${cat.image}`;
     preview.innerHTML = cat.image ? `<img src="${imgSrc}" class="h-20 w-auto rounded border border-slate-300 object-cover mt-2">` : '';
 
+    const activeInput = document.getElementById('category-modal-active');
+    if (activeInput) activeInput.checked = cat.active !== false;
+
     document.getElementById('category-modal').classList.add('active');
 }
 
@@ -2079,6 +2133,7 @@ async function handleCategoryFormSubmit(e) {
     if (name == null) return;
     const imageFile = document.getElementById('category-modal-image-file').files[0];
     const imageUrl = document.getElementById('category-modal-image-url').value.trim();
+    const active = document.getElementById('category-modal-active')?.checked !== false;
 
     let payload;
     let isFormData = false;
@@ -2088,11 +2143,12 @@ async function handleCategoryFormSubmit(e) {
         payload.append('name', name);
         payload.append('nameAr', nameAr);
         payload.append('image', imageFile);
+        payload.append('active', active);
         isFormData = true;
     } else if (imageUrl) {
-        payload = JSON.stringify({ name, nameAr, image: imageUrl });
+        payload = JSON.stringify({ name, nameAr, image: imageUrl, active });
     } else if (state.editingCategoryId) {
-        payload = JSON.stringify({ name, nameAr });
+        payload = JSON.stringify({ name, nameAr, active });
     } else {
         showToast('يرجى اختيار ملف صورة أو إدخال رابط الصورة للتصنيف', 'error');
         return;
@@ -2203,6 +2259,8 @@ function renderBanners() {
         // Find linked advertisement details if loaded
         const linkedAd = state.advertisements.find(a => (a.id || a._id) === adId);
         const adTitle = linkedAd ? linkedAd.title : 'إعلان مرتبط في التطبيق';
+        const isActive = banner.active !== false;
+        const adInactive = linkedAd ? linkedAd.active === false : false;
 
         const regionName = typeof banner.region === 'object' && banner.region ? banner.region.name : null;
 
@@ -2229,10 +2287,10 @@ function renderBanners() {
         const posInfo = positionBadges[position] || positionBadges.top;
 
         return `
-            <div class="card p-3 bg-white border border-slate-200 hover:border-[#2D4F2E] transition flex flex-col justify-between">
+            <div class="card p-3 bg-white border border-slate-200 hover:border-[#2D4F2E] transition flex flex-col justify-between${isActive && !adInactive ? '' : ' opacity-80'}">
                 <div>
                     <div class="h-40 w-full rounded-lg overflow-hidden bg-slate-100 mb-3 relative">
-                        <img src="${imgSrc}" alt="Banner" class="w-full h-full object-cover" onerror="this.src='https://placehold.co/600x300?text=Banner+Image'">
+                        <img src="${imgSrc}" alt="Banner" class="w-full h-full object-cover${isActive && !adInactive ? '' : ' grayscale'}" onerror="this.src='https://placehold.co/600x300?text=Banner+Image'">
                         <span class="absolute top-2 start-2 badge ${posInfo.badgeClass} text-[10px] shadow">
                             <i class="fas ${posInfo.icon} me-1"></i> ${posInfo.label}
                         </span>
@@ -2257,6 +2315,13 @@ function renderBanners() {
                             </div>
                             <span class="font-mono text-[10px] text-slate-500 bg-white px-1.5 py-0.5 rounded border border-slate-200 truncate max-w-[110px]">${adId}</span>
                         </div>
+                        <label class="ad-card-status-row" title="تفعيل أو إيقاف البانر">
+                            <span class="ad-card-status-label">${isActive ? 'نشط' : 'معطل'}${adInactive ? ' · الإعلان معطل' : ''}</span>
+                            <span class="switch">
+                                <input type="checkbox" ${isActive ? 'checked' : ''} onchange="toggleBannerActive('${bannerId}', this)">
+                                <span class="slider"></span>
+                            </span>
+                        </label>
                     </div>
                 </div>
 
@@ -2273,11 +2338,39 @@ function renderBanners() {
     }).join('');
 }
 
+async function toggleBannerActive(bannerId, input) {
+    const banner = state.banners.find((item) => String(item.id || item._id) === String(bannerId));
+    if (!banner || !input) return;
+
+    const newActive = Boolean(input.checked);
+    const previous = banner.active !== false;
+    if (newActive === previous) return;
+
+    input.disabled = true;
+    banner.active = newActive;
+
+    try {
+        await apiFetch(`/api/v1/admin/banners/${bannerId}`, {
+            method: 'PATCH',
+            body: JSON.stringify({ active: newActive }),
+        });
+        showToast(newActive ? 'تم تفعيل البانر، أصبح معروضاً للعملاء' : 'تم إيقاف البانر، لن يظهر في قوائم التطبيق', 'success');
+        renderBanners();
+    } catch (err) {
+        banner.active = previous;
+        input.checked = previous;
+    } finally {
+        input.disabled = false;
+    }
+}
+
 function openAddBannerModal() {
     state.editingBannerId = null;
     document.getElementById('banner-modal-title').textContent = t('addBanner');
     document.getElementById('banner-form').reset();
     document.getElementById('banner-modal-preview').innerHTML = '';
+    const bannerActiveInput = document.getElementById('banner-modal-active');
+    if (bannerActiveInput) bannerActiveInput.checked = true;
     const posSelect = document.getElementById('banner-modal-position');
     if (posSelect) posSelect.value = 'top';
     populateBannerAdSelect();
@@ -2327,6 +2420,9 @@ function openEditBannerModal(bannerId) {
     const imgSrc = banner.image?.startsWith('http') ? banner.image : `/uploads/${banner.image}`;
     preview.innerHTML = banner.image ? `<img src="${imgSrc}" class="h-24 w-auto rounded border border-slate-300 object-cover mt-2">` : '';
 
+    const bannerActiveInput = document.getElementById('banner-modal-active');
+    if (bannerActiveInput) bannerActiveInput.checked = banner.active !== false;
+
     document.getElementById('banner-modal').classList.add('active');
 }
 
@@ -2338,6 +2434,7 @@ async function handleBannerFormSubmit(e) {
     const position = document.getElementById('banner-modal-position')?.value || 'top';
     const imageFile = document.getElementById('banner-modal-image-file').files[0];
     const imageUrl = document.getElementById('banner-modal-image-url').value.trim();
+    const active = document.getElementById('banner-modal-active')?.checked !== false;
 
     if (!advertisementId) {
         showToast('يرجى تحديد أو إدخال معرّف الإعلان المرتبط بالبانر (advertisementId)', 'error');
@@ -2350,13 +2447,14 @@ async function handleBannerFormSubmit(e) {
         payload = new FormData();
         payload.append('advertisementId', advertisementId);
         payload.append('position', position);
+        payload.append('active', active);
         if (city) payload.append('city', city);
         if (region) payload.append('region', region);
         payload.append('image', imageFile);
     } else if (imageUrl) {
-        payload = JSON.stringify({ advertisementId, position, image: imageUrl, city: city || null, region: region || null });
+        payload = JSON.stringify({ advertisementId, position, image: imageUrl, city: city || null, region: region || null, active });
     } else if (state.editingBannerId) {
-        payload = JSON.stringify({ advertisementId, position, city: city || null, region: region || null });
+        payload = JSON.stringify({ advertisementId, position, city: city || null, region: region || null, active });
     } else {
         showToast('يرجى اختيار ملف صورة للبانر أو إدخال رابط الصورة المباشر', 'error');
         return;
@@ -9701,6 +9799,8 @@ function shiftOwnerClosureMonth(delta) {
 
 window.selectAdTypeTab = selectAdTypeTab;
 window.toggleAdvertisementActive = toggleAdvertisementActive;
+window.toggleCategoryActive = toggleCategoryActive;
+window.toggleBannerActive = toggleBannerActive;
 window.setOwnerAdActive = setOwnerAdActive;
 window.toggleOwnerAdStatus = toggleOwnerAdStatus;
 window.setOwnerClosureKind = setOwnerClosureKind;

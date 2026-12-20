@@ -11,6 +11,8 @@ const { isPointInPolygon, getPolygonBoundingBox } = require('../../../utils/geos
 const { attachDetailsHtml } = require('../../advertisements/presentDetails');
 const { attachHasRooms } = require('../../advertisements/hasRooms');
 const { firstQueryId } = require('../../../utils/queryId');
+const { applyActiveListFilter, shouldHideInactive, isInactiveDoc } = require('../../../utils/activeFilter');
+const { queryBanners } = require('../../banners/controllers/bannerController');
 
 const parsePoints = (raw) => {
     if (!raw) return [];
@@ -121,10 +123,18 @@ exports.getAllScreenData = async (req, res) => {
     }
 
     const bannerConditions = bannerPositionConditions(req);
-    const rawBanners = await Banner.find(bannerConditions.length ? { $and: bannerConditions } : {})
-        .sort({ createdAt: -1 });
+    const rawBanners = await queryBanners(req, bannerConditions.length ? { $and: bannerConditions } : {});
 
-    const regions = await Region.find({ active: true })
+    const inactiveCityIds = await City.find({ active: false }).distinct('_id');
+    const regionFilter = { active: true };
+    if (inactiveCityIds.length) {
+        regionFilter.$or = [
+            { city: { $nin: inactiveCityIds } },
+            { city: null },
+            { city: { $exists: false } },
+        ];
+    }
+    const regions = await Region.find(regionFilter)
         .populate('city', 'name nameAr image color')
         .sort({ order: 1, createdAt: -1 });
 
@@ -136,7 +146,9 @@ exports.getAllScreenData = async (req, res) => {
 
     const rawChalets = await adPopulate(Advertisement.find({ active: true, type: 'chalet' }));
     const rawAdvertisements = await adPopulate(Advertisement.find({ active: true }));
-    const rawCategories = await Category.find().sort({ createdAt: -1 });
+    const categoryFilter = {};
+    applyActiveListFilter(categoryFilter, req);
+    const rawCategories = await Category.find(categoryFilter).sort({ createdAt: -1 });
 
     const chalets = rawChalets.map(formatAdvertisement);
     const advertisements = rawAdvertisements.map(formatAdvertisement);
@@ -182,12 +194,28 @@ exports.getAll = async (req, res) => {
     }
 
     const filter = {};
-    if (req.query.active !== undefined) {
-        filter.active = req.query.active === 'true';
-    }
+    applyActiveListFilter(filter, req);
     const cityParam = req.query.city || req.query.cityId;
     if (cityParam && mongoose.Types.ObjectId.isValid(cityParam)) {
         filter.city = cityParam;
+        if (shouldHideInactive(req)) {
+            const city = await City.findById(cityParam).select('active');
+            if (!city || isInactiveDoc(city)) {
+                return SuccessResponse.ok(res, {
+                    results: 0,
+                    data: { regions: [] },
+                });
+            }
+        }
+    } else if (shouldHideInactive(req)) {
+        const inactiveCityIds = await City.find({ active: false }).distinct('_id');
+        if (inactiveCityIds.length) {
+            filter.$or = [
+                { city: { $nin: inactiveCityIds } },
+                { city: null },
+                { city: { $exists: false } },
+            ];
+        }
     }
 
     const rawRegions = await Region.find(filter)
@@ -206,8 +234,8 @@ exports.getOne = async (req, res, next) => {
         return next(new APIError('errors.invalidRegionId', 400));
     }
 
-    const region = await Region.findById(req.params.id).populate('city', 'name nameAr image color');
-    if (!region) {
+    const region = await Region.findById(req.params.id).populate('city', 'name nameAr image color active');
+    if (!region || (shouldHideInactive(req) && (isInactiveDoc(region) || isInactiveDoc(region.city)))) {
         return next(new APIError('errors.regionNotFound', 404));
     }
 
@@ -234,6 +262,9 @@ exports.getRegionData = async (req, res, next) => {
     }
 
     let region = await Region.findById(regionId);
+    if (region && shouldHideInactive(req) && isInactiveDoc(region)) {
+        return next(new APIError('errors.regionNotFound', 404));
+    }
     if (!region) {
         const cityDoc = await City.findById(regionId);
         if (cityDoc) {
@@ -249,7 +280,7 @@ exports.getRegionData = async (req, res, next) => {
         ...bannerPositionConditions(req),
     ];
 
-    const rawBanners = await Banner.find({ $and: bannerConditions }).sort({ createdAt: -1 });
+    const rawBanners = await queryBanners(req, { $and: bannerConditions });
 
     let adFilter = { region: regionId, active: true };
     if (region.points && region.points.length >= 3) {
@@ -282,7 +313,9 @@ exports.getRegionData = async (req, res, next) => {
         .populate('region', 'name nameAr')
         .sort({ createdAt: -1 });
 
-    const rawCategories = await Category.find().sort({ createdAt: -1 });
+    const categoryFilter = {};
+    applyActiveListFilter(categoryFilter, req);
+    const rawCategories = await Category.find(categoryFilter).sort({ createdAt: -1 });
     const chalets = rawChalets.map(formatAdvertisement);
     const advertisements = rawAdvertisements.map(formatAdvertisement);
     const listed = chalets.concat(advertisements);

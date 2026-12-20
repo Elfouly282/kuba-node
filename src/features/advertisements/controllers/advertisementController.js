@@ -16,6 +16,7 @@ const { normalizeDescriptionHtml } = require('../../../utils/descriptionHtml');
 const { resolveBooking } = require('../../bookings/bookingMode');
 const { attachHasRooms } = require('../hasRooms');
 const { findSuggestions } = require('../suggestions');
+const { isAdminApiRequest } = require('../../../utils/activeFilter');
 
 const GALLERY_MAX = 4;
 
@@ -167,13 +168,17 @@ exports.getAll = async (req, res) => {
     }
 
     const isAdmin = req.user?.role === 'admin';
+    const canSeeInactive = isAdmin
+        || isAdminApiRequest(req)
+        || req.user?.role === 'owner'
+        || req.user?.role === 'advertiser';
     const limitParam = req.query.limit;
     const unbounded = limitParam === '0' || limitParam === 'all'
-        || (isAdmin && (limitParam === undefined || limitParam === ''));
+        || (canSeeInactive && (limitParam === undefined || limitParam === ''));
     const result = await searchAdvertisements(input, {
         strict: false,
-        defaultPublic: !isAdmin,
-        defaultLimit: isAdmin ? 500 : 100,
+        defaultPublic: !canSeeInactive,
+        defaultLimit: canSeeInactive ? 500 : 100,
         unbounded,
     });
 
@@ -283,7 +288,11 @@ exports.getOne = async (req, res, next) => {
     }
 
     const isAdmin = req.user?.role === 'admin';
-    if (!isPublicListing(advertisement) && !isAdmin) {
+    const canSeeInactive = isAdmin
+        || isAdminApiRequest(req)
+        || req.user?.role === 'owner'
+        || req.user?.role === 'advertiser';
+    if (!isPublicListing(advertisement) && !canSeeInactive) {
         return next(new APIError('errors.advertisementNotFound', 404));
     }
 

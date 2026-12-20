@@ -211,11 +211,24 @@ exports.getRoomsByHotel = async (req, res, next) => {
             return next(new APIError('errors.invalidAdvertisementId', 400));
         }
 
+        const hotel = await Advertisement.findById(hotelId).select('active status');
+        if (!hotel) {
+            return next(new APIError('errors.advertisementNotFound', 404));
+        }
+
+        const isPrivileged = req.user && ['admin', 'owner', 'advertiser'].includes(req.user.role);
+        if (!isPrivileged && hotel.active === false) {
+            return SuccessResponse.ok(res, {
+                results: 0,
+                data: { rooms: [] },
+            });
+        }
+
         const filter = { hotel: hotelId };
-        if (req.query.active !== undefined) {
+        if (req.query.active !== undefined && isPrivileged) {
             filter.active = req.query.active === 'true';
-        } else if (!req.user || req.user.role === 'user') {
-            filter.active = true;
+        } else if (!isPrivileged) {
+            filter.active = { $ne: false };
         }
 
         const rooms = await Room.find(filter).sort({ 'pricing.finalPrice': 1 });
@@ -242,6 +255,12 @@ exports.getAvailableRoomsForHotel = async (req, res, next) => {
         const hotel = await Advertisement.findById(hotelId);
         if (!hotel) {
             return next(new APIError('errors.advertisementNotFound', 404));
+        }
+        if (hotel.active === false) {
+            return SuccessResponse.ok(res, {
+                results: 0,
+                data: { rooms: [] },
+            });
         }
 
         const startRaw = req.query.startDate || req.query.from || req.query.checkIn;
@@ -345,8 +364,12 @@ exports.getRoomById = async (req, res, next) => {
             return next(new APIError('errors.invalidRoomId', 400));
         }
 
-        const room = await Room.findById(req.params.id).populate('hotel', 'title titleAr image location locationAr address addressAr city region');
+        const room = await Room.findById(req.params.id).populate('hotel', 'title titleAr image location locationAr address addressAr city region active status');
         if (!room) {
+            return next(new APIError('errors.roomNotFound', 404));
+        }
+        const isPrivileged = req.user && ['admin', 'owner', 'advertiser'].includes(req.user.role);
+        if (!isPrivileged && (room.active === false || room.hotel?.active === false)) {
             return next(new APIError('errors.roomNotFound', 404));
         }
 
