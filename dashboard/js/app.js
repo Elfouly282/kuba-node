@@ -932,10 +932,18 @@ function syncListingWorkspace() {
 
     if (titleEl) titleEl.textContent = ad?.title || (state.lang === 'ar' ? 'إدارة الإعلان' : 'Manage listing');
     if (metaEl) {
+        const typeName = ad?.unitType ? fieldText(ad.unitType) : (ad?.type || '');
         const location = ad?.location || ad?.city?.name || '';
-        const status = ad ? (ad.active !== false ? (state.lang === 'ar' ? 'نشط' : 'Active') : (state.lang === 'ar' ? 'معطل' : 'Inactive')) : '';
-        metaEl.textContent = [location, status].filter(Boolean).join(' · ');
+        const price = ad?.pricing?.finalPrice || ad?.price;
+        const priceText = price ? `${Number(price).toLocaleString()} ج.م` : '';
+        metaEl.textContent = [typeName, location, priceText].filter(Boolean).join(' · ');
     }
+    const cover = document.getElementById('listing-workspace-image');
+    if (cover) {
+        const img = ad?.image;
+        cover.src = img?.startsWith('http') ? img : (img ? `/uploads/${img}` : 'images/kuba-logo.jpeg');
+    }
+    updateOwnerAdStatusUI(ad ? ad.active !== false : true);
     if (backBtn) backBtn.classList.toggle('hidden', isOwnerUser());
     if (roomsTab) roomsTab.classList.toggle('hidden', !ownerAdIsHotelSafe(ad));
     if (ownerTab) ownerTab.classList.toggle('hidden', isOwnerUser());
@@ -7879,8 +7887,8 @@ async function loadOwnerOverviewTab() {
 
     const welcomeTitle = document.getElementById('owner-welcome-title');
     const welcomeSub = document.getElementById('owner-welcome-subtitle');
-    if (welcomeTitle) welcomeTitle.textContent = `مرحباً بك: ${ad.title}`;
-    if (welcomeSub) welcomeSub.textContent = `متابعة أداء وحجوزات إعلانك في ${ad.location || ad.city?.name || 'كوبا'}`;
+    if (welcomeTitle) welcomeTitle.textContent = ad.title || 'إدارة الإعلان';
+    if (welcomeSub) welcomeSub.textContent = `ملخص الحجوزات والصور والمواعيد في ${ad.location || ad.city?.name || 'كوبا'}`;
 
     updateOwnerAdStatusUI(ad.active !== false);
 
@@ -7918,43 +7926,63 @@ function updateOwnerAdStatusUI(isActive) {
     const badge = document.getElementById('owner-ad-status-badge');
     const btn = document.getElementById('owner-toggle-status-btn');
     const btnText = document.getElementById('owner-toggle-status-text');
+    const headerSwitch = document.getElementById('listing-workspace-active');
+    const headerLabel = document.getElementById('listing-workspace-status-label');
+    const formSwitch = document.getElementById('owner-form-active');
 
     if (isActive) {
         if (badge) {
             badge.textContent = 'نشط ومعروض للعملاء';
             badge.className = 'badge badge-success';
         }
-        if (btn) btn.className = 'btn-secondary text-xs';
+        if (btn) btn.className = 'btn-secondary text-xs hidden';
         if (btnText) btnText.textContent = 'إيقاف الإعلان مؤقتاً';
     } else {
         if (badge) {
             badge.textContent = 'متوقف ومخفي عن البحث';
             badge.className = 'badge badge-danger';
         }
-        if (btn) btn.className = 'gold-btn text-xs';
+        if (btn) btn.className = 'gold-btn text-xs hidden';
         if (btnText) btnText.textContent = 'تفعيل الإعلان الآن';
+    }
+
+    if (headerSwitch) headerSwitch.checked = Boolean(isActive);
+    if (headerLabel) headerLabel.textContent = isActive ? 'نشط' : 'معطل';
+    if (formSwitch) formSwitch.checked = Boolean(isActive);
+}
+
+async function setOwnerAdActive(nextActive, input) {
+    const ad = getActiveOwnerAd();
+    if (!ad) return;
+
+    const newActive = Boolean(nextActive);
+    const previous = ad.active !== false;
+    if (newActive === previous) {
+        updateOwnerAdStatusUI(previous);
+        return;
+    }
+
+    if (input) input.disabled = true;
+    try {
+        await apiFetch(`/api/v1/admin/advertisements/${ad.id || ad._id}`, {
+            method: 'PATCH',
+            body: JSON.stringify({ active: newActive }),
+        });
+        ad.active = newActive;
+        updateOwnerAdStatusUI(newActive);
+        showToast(newActive ? 'تم تفعيل الإعلان بنجاح، أصبح معروضاً للعملاء' : 'تم إيقاف الإعلان مؤقتاً، لن يظهر في نتائج البحث', 'success');
+    } catch (err) {
+        ad.active = previous;
+        updateOwnerAdStatusUI(previous);
+    } finally {
+        if (input) input.disabled = false;
     }
 }
 
 async function toggleOwnerAdStatus() {
     const ad = getActiveOwnerAd();
     if (!ad) return;
-
-    const newActive = !(ad.active !== false);
-    const adId = ad.id || ad._id;
-
-    try {
-        await apiFetch(`/api/v1/admin/advertisements/${adId}`, {
-            method: 'PATCH',
-            body: JSON.stringify({ active: newActive }),
-        });
-
-        ad.active = newActive;
-        updateOwnerAdStatusUI(newActive);
-        showToast(newActive ? 'تم تفعيل الإعلان بنجاح، أصبح معروضاً للعملاء' : 'تم إيقاف الإعلان مؤقتاً، لن يظهر في نتائج البحث', 'success');
-    } catch (err) {
-        // apiFetch shows error
-    }
+    await setOwnerAdActive(!(ad.active !== false));
 }
 
 function renderOwnerOverviewKPIs() {
@@ -7983,7 +8011,7 @@ function renderOwnerOverviewKPIs() {
     const pendingList = list.filter(b => b.status === 'pending').slice(0, 4);
 
     if (pendingList.length === 0) {
-        recentContainer.innerHTML = '<div class="text-center py-6 text-xs text-slate-400">لا توجد طلبات حجز بانتظار التأكيد حالياً 👍</div>';
+        recentContainer.innerHTML = '<div class="listing-empty">لا توجد طلبات حجز بانتظار التأكيد حالياً</div>';
         return;
     }
 
@@ -7995,23 +8023,14 @@ function renderOwnerOverviewKPIs() {
         const endStr = b.endDate ? new Date(b.endDate).toLocaleDateString('ar-EG', { month: 'short', day: 'numeric' }) : '';
 
         return `
-            <div class="flex items-center justify-between p-3 bg-amber-50/60 border border-amber-200/70 rounded-xl text-xs gap-3">
-                <div class="flex items-center gap-3">
-                    <div class="w-9 h-9 rounded-lg bg-amber-100 text-amber-700 flex items-center justify-center font-bold text-sm">
-                        <i class="fas fa-calendar-day"></i>
-                    </div>
-                    <div>
-                        <div class="font-bold text-slate-900">${escapeHtmlText(guestName)}</div>
-                        <div class="text-[11px] text-slate-500">الفترة: ${startStr} إلى ${endStr} • <span class="font-bold text-[#2D4F2E]">${Number(b.totalPrice || 0).toLocaleString()} ج.م</span></div>
-                    </div>
+            <div class="listing-pending-item">
+                <div>
+                    <div class="font-bold text-slate-900 text-xs">${escapeHtmlText(guestName)}</div>
+                    <div class="text-[11px] text-slate-500">${startStr} إلى ${endStr} · <span class="font-bold text-[#2D4F2E]">${Number(b.totalPrice || 0).toLocaleString()} ج.م</span></div>
                 </div>
                 <div class="flex items-center gap-1.5">
-                    <button type="button" onclick="updateOwnerBookingStatus('${bId}', 'confirmed')" class="gold-btn text-[11px] py-1 px-3 shadow-none cursor-pointer">
-                        <i class="fas fa-check me-1"></i>تأكيد
-                    </button>
-                    <button type="button" onclick="updateOwnerBookingStatus('${bId}', 'cancelled')" class="btn-secondary text-[11px] py-1 px-2.5 text-red-600 hover:bg-red-50 cursor-pointer">
-                        <i class="fas fa-times"></i>
-                    </button>
+                    <button type="button" onclick="updateOwnerBookingStatus('${bId}', 'confirmed')" class="gold-btn text-[11px]">تأكيد</button>
+                    <button type="button" onclick="updateOwnerBookingStatus('${bId}', 'cancelled')" class="btn-danger text-[11px]">رفض</button>
                 </div>
             </div>
         `;
@@ -8506,15 +8525,13 @@ async function loadOwnerGalleryTab() {
 function ownerPhotoCard(img, label, actions) {
     const fullSrc = adImageSrc(img);
     return `
-        <div class="card overflow-hidden p-0 bg-white border ${label === 'الأساسية' ? 'border-amber-400 ring-2 ring-amber-400/30' : 'border-slate-200'} rounded-xl group relative shadow-sm transition hover:shadow-md">
-            <div class="relative h-36 bg-slate-100 overflow-hidden">
-                <img src="${fullSrc}" alt="Listing Photo" class="w-full h-full object-cover group-hover:scale-105 transition duration-300" onerror="this.src='images/kuba-logo.jpeg'">
-                <div class="absolute top-2 start-2 bg-black/70 text-white font-bold text-[10px] px-2 py-0.5 rounded-full shadow">${label}</div>
-                <div class="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition flex items-center justify-center gap-2 p-2">
-                    ${actions}
-                </div>
+        <article class="listing-photo${label === 'الأساسية' ? ' is-main' : ''}">
+            <div class="listing-photo-media">
+                <img src="${fullSrc}" alt="Listing Photo" onerror="this.src='images/kuba-logo.jpeg'">
+                <span class="listing-photo-label">${label}</span>
             </div>
-        </div>
+            <div class="listing-photo-actions">${actions}</div>
+        </article>
     `;
 }
 
@@ -8531,7 +8548,7 @@ function renderOwnerGalleryImages(ad) {
         cards.push(ownerPhotoCard(
             ad.image,
             'الأساسية',
-            `<button type="button" onclick="deleteOwnerImage('${ad.image}')" class="bg-red-600/90 hover:bg-red-600 text-white text-[11px] font-bold px-2.5 py-1.5 rounded-lg shadow transition cursor-pointer flex items-center gap-1" title="حذف الصورة"><i class="fas fa-trash-alt"></i></button>`
+            `<button type="button" onclick="deleteOwnerImage('${ad.image}')" class="btn-danger" title="حذف الصورة"><i class="fas fa-trash-alt"></i> حذف</button>`
         ));
     }
 
@@ -8539,19 +8556,13 @@ function renderOwnerGalleryImages(ad) {
         cards.push(ownerPhotoCard(
             img,
             `جاليري ${idx + 1}`,
-            `<button type="button" onclick="setOwnerMainImage('${img}')" class="bg-white/95 text-slate-900 hover:bg-white text-[11px] font-bold px-2.5 py-1.5 rounded-lg shadow transition cursor-pointer flex items-center gap-1"><i class="fas fa-star text-amber-500"></i><span>تعيين كأساسية</span></button>
-             <button type="button" onclick="deleteOwnerImage('${img}')" class="bg-red-600/90 hover:bg-red-600 text-white text-[11px] font-bold px-2.5 py-1.5 rounded-lg shadow transition cursor-pointer flex items-center gap-1" title="حذف الصورة"><i class="fas fa-trash-alt"></i></button>`
+            `<button type="button" onclick="setOwnerMainImage('${img}')" class="btn-secondary"><i class="fas fa-star"></i><span>غلاف</span></button>
+             <button type="button" onclick="deleteOwnerImage('${img}')" class="btn-danger" title="حذف الصورة"><i class="fas fa-trash-alt"></i></button>`
         ));
     });
 
     if (!cards.length) {
-        container.innerHTML = `
-            <div class="col-span-full text-center py-12 text-slate-400">
-                <i class="fas fa-images text-4xl mb-3 text-slate-300"></i>
-                <div class="text-xs font-semibold">لم تقم بإضافة صور لهذا الإعلان بعد</div>
-                <div class="text-[11px] text-slate-400 mt-1">ارفع الصورة الأساسية وصور الجاليري، بحد أقصى 4 صور جاليري</div>
-            </div>
-        `;
+        container.innerHTML = `<div class="listing-empty">لا توجد صور لهذا الإعلان بعد. ارفع صور الجاليري من الأعلى.</div>`;
         return;
     }
 
@@ -9690,6 +9701,8 @@ function shiftOwnerClosureMonth(delta) {
 
 window.selectAdTypeTab = selectAdTypeTab;
 window.toggleAdvertisementActive = toggleAdvertisementActive;
+window.setOwnerAdActive = setOwnerAdActive;
+window.toggleOwnerAdStatus = toggleOwnerAdStatus;
 window.setOwnerClosureKind = setOwnerClosureKind;
 window.pickOwnerClosureDay = pickOwnerClosureDay;
 window.submitOwnerClosure = submitOwnerClosure;

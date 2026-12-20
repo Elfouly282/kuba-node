@@ -17,7 +17,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="css/style.css?v=20261220f">
+    <link rel="stylesheet" href="css/style.css?v=20261220h">
     <link rel="icon" type="image/jpeg" href="images/kuba-logo.jpeg">
 </head>
 <body class="bg-[#f8faf9] text-slate-900">
@@ -247,11 +247,21 @@
                                 <i class="fas fa-arrow-right"></i>
                                 <span>كل الإعلانات</span>
                             </button>
-                            <div class="min-w-0">
+                            <div class="listing-workspace-cover">
+                                <img id="listing-workspace-image" src="images/kuba-logo.jpeg" alt="">
+                            </div>
+                            <div class="listing-workspace-copy min-w-0">
                                 <div class="listing-workspace-kicker">إدارة الإعلان</div>
                                 <h2 id="listing-workspace-title" class="listing-workspace-title">—</h2>
                                 <p id="listing-workspace-meta" class="listing-workspace-meta"></p>
                             </div>
+                            <label class="listing-workspace-switch" title="تفعيل أو إيقاف الإعلان">
+                                <span id="listing-workspace-status-label">نشط</span>
+                                <span class="switch">
+                                    <input type="checkbox" id="listing-workspace-active" onchange="setOwnerAdActive(this.checked, this)">
+                                    <span class="slider"></span>
+                                </span>
+                            </label>
                         </div>
                         <div class="listing-tabs" id="listing-workspace-tabs">
                             <button type="button" class="listing-tab" data-listing-tab="owner-overview" onclick="switchTab('owner-overview')">نظرة عامة</button>
@@ -1413,142 +1423,93 @@
                     <!-- ──────────────── OWNER PORTAL VIEWS ──────────────── -->
 
                     <!-- OWNER 1: OVERVIEW -->
-                    <section id="view-owner-overview" class="tab-view hidden space-y-6">
-                        <div class="card p-5 listing-overview-head">
-                            <div class="page-head">
-                                <div>
-                                    <h2 id="owner-welcome-title">إدارة الإعلان</h2>
-                                    <p id="owner-welcome-subtitle">البيانات، الصور، الحجوزات، والمواعيد في مكان واحد.</p>
-                                </div>
-                                <div class="page-actions">
-                                    <span id="owner-ad-status-badge" class="badge badge-brand">جاري التحميل...</span>
-                                    <button type="button" onclick="toggleOwnerAdStatus()" id="owner-toggle-status-btn" class="btn-secondary text-xs">
-                                        <i class="fas fa-power-off"></i>
-                                        <span id="owner-toggle-status-text">إيقاف / تفعيل</span>
-                                    </button>
-                                </div>
+                    <section id="view-owner-overview" class="tab-view hidden listing-overview">
+                        <div class="card listing-overview-head">
+                            <div>
+                                <h2 id="owner-welcome-title">إدارة الإعلان</h2>
+                                <p id="owner-welcome-subtitle">البيانات، الصور، الحجوزات، والمواعيد في مكان واحد.</p>
+                            </div>
+                            <div class="page-actions">
+                                <span id="owner-ad-status-badge" class="badge badge-brand">جاري التحميل...</span>
+                                <button type="button" onclick="toggleOwnerAdStatus()" id="owner-toggle-status-btn" class="btn-secondary text-xs hidden">
+                                    <i class="fas fa-power-off"></i>
+                                    <span id="owner-toggle-status-text">إيقاف / تفعيل</span>
+                                </button>
                             </div>
                         </div>
 
-                        <!-- KPIs Grid -->
-                        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-                            <div class="card p-4 bg-white border border-slate-200">
-                                <div class="flex items-center justify-between text-slate-500 mb-2">
-                                    <span class="text-xs font-semibold">إجمالي الحجوزات</span>
-                                    <div class="w-8 h-8 rounded-lg bg-[#2D4F2E]/10 text-[#2D4F2E] flex items-center justify-center text-sm font-bold">
+                        <div class="listing-kpis">
+                            <div class="card listing-kpi">
+                                <span>إجمالي الحجوزات</span>
+                                <strong id="owner-kpi-total-bookings">0</strong>
+                                <small>كل الطلبات المسجلة</small>
+                            </div>
+                            <div class="card listing-kpi">
+                                <span>حجوزات مؤكدة</span>
+                                <strong id="owner-kpi-confirmed-bookings">0</strong>
+                                <small>مقبولة وجاهزة</small>
+                            </div>
+                            <div class="card listing-kpi is-pending">
+                                <span>قيد الانتظار</span>
+                                <strong id="owner-kpi-pending-bookings">0</strong>
+                                <small>تنتظر التأكيد</small>
+                            </div>
+                            <div class="card listing-kpi">
+                                <span>الإيرادات</span>
+                                <strong id="owner-kpi-revenue">0 ج.م</strong>
+                                <small>من المؤكد والمكتمل</small>
+                            </div>
+                        </div>
+
+                        <div class="listing-overview-grid">
+                            <div class="card listing-preview-card">
+                                <div class="listing-section-head">
+                                    <h3>بطاقة الإعلان</h3>
+                                    <button type="button" onclick="switchTab('owner-listing')" class="listing-text-btn">تعديل</button>
+                                </div>
+                                <div class="listing-preview-media">
+                                    <img id="owner-preview-image" src="images/kuba-logo.jpeg" alt="Cover">
+                                    <span id="owner-preview-price-tag">--</span>
+                                </div>
+                                <h4 id="owner-preview-title">عنوان الإعلان</h4>
+                                <p id="owner-preview-location" class="listing-preview-location"><i class="fas fa-location-dot"></i>--</p>
+                                <div class="listing-preview-meta">
+                                    <span><i class="fas fa-images"></i><span id="owner-preview-photos-count">0</span> صور</span>
+                                    <span id="owner-preview-type">وحدة سكنية</span>
+                                </div>
+                            </div>
+
+                            <div class="listing-overview-side">
+                                <div class="listing-shortcuts">
+                                    <button type="button" onclick="switchTab('owner-listing')" class="card listing-shortcut">
+                                        <i class="fas fa-pen-to-square"></i>
+                                        <strong>البيانات</strong>
+                                        <span>العنوان والأسعار والموقع</span>
+                                    </button>
+                                    <button type="button" onclick="switchTab('owner-gallery')" class="card listing-shortcut">
+                                        <i class="fas fa-camera"></i>
+                                        <strong>الصور</strong>
+                                        <span>الغلاف ومعرض الصور</span>
+                                    </button>
+                                    <button type="button" onclick="switchTab('owner-bookings')" class="card listing-shortcut">
                                         <i class="fas fa-calendar-check"></i>
-                                    </div>
-                                </div>
-                                <div class="text-2xl font-black text-slate-900" id="owner-kpi-total-bookings">0</div>
-                                <div class="text-[11px] text-slate-400 mt-1">كافة الطلبات المسجلة</div>
-                            </div>
-
-                            <div class="card p-4 bg-white border border-slate-200">
-                                <div class="flex items-center justify-between text-slate-500 mb-2">
-                                    <span class="text-xs font-semibold">حجوزات مؤكدة</span>
-                                    <div class="w-8 h-8 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center text-sm font-bold">
-                                        <i class="fas fa-check-circle"></i>
-                                    </div>
-                                </div>
-                                <div class="text-2xl font-black text-emerald-600" id="owner-kpi-confirmed-bookings">0</div>
-                                <div class="text-[11px] text-slate-400 mt-1">حجوزات مقبولة وجاهزة</div>
-                            </div>
-
-                            <div class="card p-4 bg-white border border-slate-200">
-                                <div class="flex items-center justify-between text-slate-500 mb-2">
-                                    <span class="text-xs font-semibold">قيد الانتظار</span>
-                                    <div class="w-8 h-8 rounded-lg bg-amber-50 text-amber-600 flex items-center justify-center text-sm font-bold">
-                                        <i class="fas fa-clock"></i>
-                                    </div>
-                                </div>
-                                <div class="text-2xl font-black text-amber-600" id="owner-kpi-pending-bookings">0</div>
-                                <div class="text-[11px] text-slate-400 mt-1">تنتظر مراجعتك وتأكيدك</div>
-                            </div>
-
-                            <div class="card p-4 bg-white border border-slate-200">
-                                <div class="flex items-center justify-between text-slate-500 mb-2">
-                                    <span class="text-xs font-semibold">إجمالي الإيرادات المقدرة</span>
-                                    <div class="w-8 h-8 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center text-sm font-bold">
-                                        <i class="fas fa-money-bill-wave"></i>
-                                    </div>
-                                </div>
-                                <div class="text-2xl font-black text-slate-900" id="owner-kpi-revenue">0 ج.م</div>
-                                <div class="text-[11px] text-slate-400 mt-1">من الحجوزات المؤكدة والمكتملة</div>
-                            </div>
-                        </div>
-
-                        <!-- Listing Quick Info & Action Shortcuts -->
-                        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
-                            <!-- Listing Mini Preview Card -->
-                            <div class="card p-5 bg-white space-y-4">
-                                <h3 class="font-bold text-sm text-slate-900 pb-2 border-b border-slate-100 flex items-center justify-between">
-                                    <span>بطاقة الإعلان الحالية</span>
-                                    <button type="button" onclick="switchTab('owner-listing')" class="text-xs text-[#2D4F2E] font-bold hover:underline cursor-pointer">تعديل</button>
-                                </h3>
-                                <div class="space-y-3">
-                                    <div class="relative h-44 rounded-xl overflow-hidden bg-slate-100 border border-slate-200">
-                                        <img id="owner-preview-image" src="images/kuba-logo.jpeg" alt="Cover" class="w-full h-full object-cover">
-                                        <span id="owner-preview-price-tag" class="absolute bottom-2 start-2 bg-black/70 backdrop-blur text-white text-xs font-bold px-2.5 py-1 rounded-lg">--</span>
-                                    </div>
-                                    <div>
-                                        <h4 id="owner-preview-title" class="font-bold text-slate-900 text-sm line-clamp-1">عنوان الإعلان</h4>
-                                        <p id="owner-preview-location" class="text-xs text-slate-500 mt-0.5"><i class="fas fa-location-dot text-[#2D4F2E] me-1"></i>--</p>
-                                    </div>
-                                    <div class="flex items-center gap-2 pt-1 border-t border-slate-100 text-[11px] text-slate-500">
-                                        <span><i class="fas fa-images text-[#2D4F2E] me-1"></i><span id="owner-preview-photos-count">0</span> صور</span>
-                                        <span>•</span>
-                                        <span id="owner-preview-type">وحدة سكنية</span>
-                                    </div>
-                                </div>
-                            </div>
-
-                            <!-- Fast Navigation Shortcuts -->
-                            <div class="lg:col-span-2 space-y-4">
-                                <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3">
-                                    <button type="button" onclick="switchTab('owner-listing')" class="card p-4 bg-white hover:border-[#2D4F2E] transition text-start group cursor-pointer">
-                                        <div class="w-10 h-10 rounded-xl bg-[#2D4F2E]/10 text-[#2D4F2E] flex items-center justify-center text-lg mb-3 group-hover:bg-[#2D4F2E] group-hover:text-white transition">
-                                            <i class="fas fa-pen-to-square"></i>
-                                        </div>
-                                        <div class="font-bold text-slate-900 text-xs mb-1">تعديل بيانات الإعلان</div>
-                                        <div class="text-[11px] text-slate-500">العنوان، الأسعار، العروض، الموقع، والمواصفات</div>
+                                        <strong>الحجوزات</strong>
+                                        <span>تأكيد ومتابعة الطلبات</span>
                                     </button>
-
-                                    <button type="button" onclick="switchTab('owner-gallery')" class="card p-4 bg-white hover:border-[#2D4F2E] transition text-start group cursor-pointer">
-                                        <div class="w-10 h-10 rounded-xl bg-purple-50 text-purple-600 flex items-center justify-center text-lg mb-3 group-hover:bg-purple-600 group-hover:text-white transition">
-                                            <i class="fas fa-camera"></i>
-                                        </div>
-                                        <div class="font-bold text-slate-900 text-xs mb-1">إدارة معرض الصور</div>
-                                        <div class="text-[11px] text-slate-500">رفع وحذف الصور وتحديد الغلاف الرئيسي</div>
-                                    </button>
-
-                                    <button type="button" onclick="switchTab('owner-bookings')" class="card p-4 bg-white hover:border-[#2D4F2E] transition text-start group cursor-pointer">
-                                        <div class="w-10 h-10 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center text-lg mb-3 group-hover:bg-amber-600 group-hover:text-white transition">
-                                            <i class="fas fa-calendar-check"></i>
-                                        </div>
-                                        <div class="font-bold text-slate-900 text-xs mb-1">الحجوزات والطلبات</div>
-                                        <div class="text-[11px] text-slate-500">متابعة طلبات العملاء وتأكيد الحجز فوراً</div>
-                                    </button>
-
-                                    <button type="button" onclick="switchTab('owner-closures')" class="card p-4 bg-white hover:border-[#2D4F2E] transition text-start group cursor-pointer">
-                                        <div class="w-10 h-10 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center text-lg mb-3 group-hover:bg-rose-600 group-hover:text-white transition">
-                                            <i class="fas fa-calendar-xmark"></i>
-                                        </div>
-                                        <div class="font-bold text-slate-900 text-xs mb-1">إغلاق المواعيد</div>
-                                        <div class="text-[11px] text-slate-500">قفل الأيام والشهور والساعات غير المتاحة للحجز</div>
+                                    <button type="button" onclick="switchTab('owner-closures')" class="card listing-shortcut">
+                                        <i class="fas fa-calendar-xmark"></i>
+                                        <strong>المواعيد</strong>
+                                        <span>قفل الأيام غير المتاحة</span>
                                     </button>
                                 </div>
 
-                                <!-- Latest Pending Bookings Box -->
-                                <div class="card p-5 bg-white space-y-3">
-                                    <div class="flex items-center justify-between pb-2 border-b border-slate-100">
-                                        <h3 class="font-bold text-xs text-slate-900 flex items-center gap-2">
-                                            <i class="fas fa-bell text-amber-500"></i>
-                                            <span>أحدث طلبات الحجز التي بانتظار التأكيد</span>
-                                        </h3>
-                                        <button type="button" onclick="switchTab('owner-bookings')" class="text-xs text-[#2D4F2E] font-bold hover:underline cursor-pointer">عرض الكل</button>
+                                <div class="card listing-pending-card">
+                                    <div class="listing-section-head">
+                                        <h3>طلبات بانتظار التأكيد</h3>
+                                        <button type="button" onclick="switchTab('owner-bookings')" class="listing-text-btn">عرض الكل</button>
                                     </div>
-                                    <div id="owner-overview-recent-bookings" class="space-y-2">
-                                        <div class="text-center py-4 text-xs text-slate-400">لا توجد طلبات جديدة بانتظار التأكيد حالياً</div>
+                                    <div id="owner-overview-recent-bookings">
+                                        <div class="listing-empty">لا توجد طلبات جديدة بانتظار التأكيد حالياً</div>
                                     </div>
                                 </div>
                             </div>
@@ -1556,31 +1517,28 @@
                     </section>
 
                     <!-- OWNER 2: LISTING DETAILS EDITOR -->
-                    <section id="view-owner-listing" class="tab-view hidden space-y-6">
-                        <div class="page-head flex flex-wrap items-center justify-between gap-3">
+                    <section id="view-owner-listing" class="tab-view hidden listing-editor">
+                        <div class="page-head">
                             <div>
-                                <h2 class="text-lg font-bold text-slate-900">تعديل بيانات وتفاصيل الإعلان</h2>
-                                <p class="text-xs text-slate-500">تحكم بالكامل في مواصفات وحدتك وأسعارها وعروضها الترويجية</p>
+                                <h2>بيانات الإعلان</h2>
+                                <p>عدّل العنوان والأسعار والمواصفات والموقع، ثم احفظ من الشريط السفلي.</p>
                             </div>
                             <div class="page-actions">
-                                <button type="button" id="owner-manage-hotel-rooms-btn" onclick="openOwnerHotelRoomsModal()" class="hidden btn-secondary text-xs py-2 px-3.5 bg-purple-50 text-purple-800 border-purple-200 hover:bg-purple-100 font-bold cursor-pointer">
-                                    <i class="fas fa-door-open text-purple-600 me-1.5"></i>
+                                <button type="button" id="owner-manage-hotel-rooms-btn" onclick="openOwnerHotelRoomsModal()" class="hidden btn-secondary text-xs">
+                                    <i class="fas fa-door-open"></i>
                                     <span>إدارة غرف الفندق</span>
                                 </button>
-                                <button type="button" data-submits="owner-listing-form" onclick="saveOwnerListingForm()" class="gold-btn text-xs py-2 px-4 shadow-md cursor-pointer">
-                                    <i class="fas fa-floppy-disk me-1.5"></i>
+                                <button type="button" data-submits="owner-listing-form" onclick="saveOwnerListingForm()" class="gold-btn text-xs">
+                                    <i class="fas fa-floppy-disk"></i>
                                     <span>حفظ التعديلات</span>
                                 </button>
                             </div>
                         </div>
 
-                        <form id="owner-listing-form" onsubmit="return handleOwnerListingSubmit(event)" class="space-y-6">
+                        <form id="owner-listing-form" onsubmit="return handleOwnerListingSubmit(event)" class="listing-editor-form">
                             <!-- Card 1: Main Info -->
-                            <div class="card p-5 bg-white space-y-4">
-                                <h3 class="font-bold text-sm text-slate-900 pb-2 border-b border-slate-100 flex items-center gap-2">
-                                    <i class="fas fa-circle-info text-[#2D4F2E]"></i>
-                                    <span>المعلومات الأساسية</span>
-                                </h3>
+                            <div class="card listing-section">
+                                <h3 class="listing-section-title"><i class="fas fa-circle-info"></i> المعلومات الأساسية</h3>
 
                                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                                     <div>
@@ -1657,12 +1615,9 @@
                             </div>
 
                             <!-- Card 2: Pricing & Discounts -->
-                            <div class="card p-5 bg-white space-y-4">
-                                <div class="flex items-center justify-between pb-2 border-b border-slate-100">
-                                    <h3 class="font-bold text-sm text-slate-900 flex items-center gap-2">
-                                        <i class="fas fa-tag text-[#2D4F2E]"></i>
-                                        <span>التسعير، العروض والخصومات</span>
-                                    </h3>
+                            <div class="card listing-section">
+                                <div class="listing-section-head">
+                                    <h3 class="listing-section-title"><i class="fas fa-tag"></i> التسعير والعروض</h3>
                                     <span id="owner-form-final-badge" class="badge badge-brand text-xs font-bold">السعر النهائي: 0 ج.م</span>
                                 </div>
 
@@ -1758,13 +1713,12 @@
                                 </div>
                             </div>
 
-                            <div class="card p-5 bg-white space-y-4">
-                                <div class="pb-2 border-b border-slate-100">
-                                    <h3 class="font-bold text-sm text-slate-900 flex items-center gap-2">
-                                        <i class="fas fa-file-contract text-[#2D4F2E]"></i>
-                                        <span>سياسات الحجز والإلغاء</span>
-                                    </h3>
-                                    <p class="text-[11px] text-slate-500 mt-1">اتكتب HTML وتظهر للعميل مقال منظم قبل الدفع، وتتحفظ مع الحجز.</p>
+                            <div class="card listing-section">
+                                <div class="listing-section-head">
+                                    <div>
+                                        <h3 class="listing-section-title"><i class="fas fa-file-contract"></i> سياسات الحجز والإلغاء</h3>
+                                        <p class="listing-section-note">تظهر للعميل قبل الدفع، وتتحفظ مع الحجز.</p>
+                                    </div>
                                 </div>
                                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                                     <div>
@@ -1911,26 +1865,20 @@
                             </div>
 
                             <!-- Card 3: Dynamic Unit Attributes -->
-                            <div class="card p-5 bg-white space-y-4" id="owner-attributes-card">
-                                <h3 class="font-bold text-sm text-slate-900 pb-2 border-b border-slate-100 flex items-center gap-2">
-                                    <i class="fas fa-sliders text-[#2D4F2E]"></i>
-                                    <span>مواصفات وخصائص الوحدة</span>
-                                </h3>
+                            <div class="card listing-section" id="owner-attributes-card">
+                                <h3 class="listing-section-title"><i class="fas fa-sliders"></i> مواصفات الوحدة</h3>
                                 <div id="owner-dynamic-attributes-container" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 text-xs">
                                     <!-- Dynamic attributes injected via JS -->
                                 </div>
                             </div>
 
                             <!-- Card 4: Location & Interactive Map -->
-                            <div class="card p-5 bg-white space-y-4">
-                                <div class="flex items-center justify-between pb-2 border-b border-slate-100">
-                                    <h3 class="font-bold text-sm text-slate-900 flex items-center gap-2">
-                                        <i class="fas fa-map-location-dot text-[#2D4F2E]"></i>
-                                        <span>الموقع الجغرافي والعنوان على الخريطة</span>
-                                    </h3>
-                                    <button type="button" onclick="getOwnerCurrentLocation()" class="btn-secondary text-xs py-1 px-2.5 cursor-pointer">
-                                        <i class="fas fa-crosshairs text-[#2D4F2E]"></i>
-                                        <span>تحديد موقعي الحالي</span>
+                            <div class="card listing-section">
+                                <div class="listing-section-head">
+                                    <h3 class="listing-section-title"><i class="fas fa-map-location-dot"></i> الموقع على الخريطة</h3>
+                                    <button type="button" onclick="getOwnerCurrentLocation()" class="btn-secondary text-xs">
+                                        <i class="fas fa-crosshairs"></i>
+                                        <span>موقعي الحالي</span>
                                     </button>
                                 </div>
 
@@ -1970,82 +1918,78 @@
                             </div>
 
                             <!-- Card 5: Listing Status & Submit -->
-                            <div class="card p-5 bg-white flex flex-wrap items-center justify-between gap-4">
-                                <label class="flex items-center gap-2 cursor-pointer text-xs font-semibold text-slate-800">
-                                    <input type="checkbox" id="owner-form-active" checked class="rounded border-slate-300 text-[#2D4F2E] focus:ring-[#2D4F2E]">
-                                    <span>الإعلان نشط ومعروض للعملاء في نتائج البحث</span>
+                            <div class="card listing-savebar">
+                                <label class="listing-savebar-switch">
+                                    <span>
+                                        <strong>حالة الإعلان</strong>
+                                        <small>لو مقفول مش هيظهر للعملاء في البحث</small>
+                                    </span>
+                                    <span class="switch">
+                                        <input type="checkbox" id="owner-form-active" checked>
+                                        <span class="slider"></span>
+                                    </span>
                                 </label>
-                                <button type="submit" class="gold-btn text-xs py-2.5 px-6 shadow-md cursor-pointer">
-                                    <i class="fas fa-check-circle me-1.5"></i>
-                                    <span>حفظ وتطبيق التعديلات</span>
+                                <button type="submit" class="gold-btn text-xs">
+                                    <i class="fas fa-check-circle"></i>
+                                    <span>حفظ التعديلات</span>
                                 </button>
                             </div>
                         </form>
                     </section>
 
                     <!-- OWNER 3: IMAGE GALLERY MANAGER -->
-                    <section id="view-owner-gallery" class="tab-view hidden space-y-6">
-                        <div class="page-head flex flex-wrap items-center justify-between gap-3">
+                    <section id="view-owner-gallery" class="tab-view hidden listing-gallery">
+                        <div class="page-head">
                             <div>
-                                <h2 class="text-lg font-bold text-slate-900">معرض صور الإعلان</h2>
-                                <p class="text-xs text-slate-500">الصورة الأساسية غلاف الإعلان، وصور الجاليري إضافية بحد أقصى 4 صور</p>
+                                <h2>صور الإعلان</h2>
+                                <p>الغلاف هو الصورة الأساسية، والجاليري فيه حتى 4 صور إضافية.</p>
                             </div>
                         </div>
 
-                        <!-- Upload Zone Card -->
-                        <div class="card p-6 bg-white space-y-4 border-2 border-dashed border-[#c2d6c3] hover:border-[#2D4F2E] transition rounded-2xl">
-                            <div class="text-center space-y-2">
-                                <div class="w-12 h-12 rounded-full bg-[#2D4F2E]/10 text-[#2D4F2E] flex items-center justify-center mx-auto text-xl">
-                                    <i class="fas fa-cloud-arrow-up"></i>
+                        <div class="card listing-upload">
+                            <div class="listing-upload-copy">
+                                <div class="listing-upload-icon"><i class="fas fa-cloud-arrow-up"></i></div>
+                                <div>
+                                    <h3>رفع صور الجاليري</h3>
+                                    <p>حتى 4 صور، وبحد أقصى 5 ميجابايت للصورة.</p>
                                 </div>
-                                <h3 class="font-bold text-sm text-slate-900">رفع صور الجاليري</h3>
-                                <p class="text-xs text-slate-500">حتى 4 صور جاليري لكل إعلان، بحد أقصى 5 ميجابايت لكل صورة (PNG, JPG, WEBP)</p>
                             </div>
-
-                            <form id="owner-gallery-upload-form" onsubmit="return handleOwnerImagesUpload(event)" class="space-y-4">
-                                <div class="flex flex-col sm:flex-row items-center gap-3">
-                                    <input type="file" id="owner-gallery-files-input" multiple accept="image/*" class="form-input text-xs p-2 flex-1">
-                                    <span class="text-xs text-slate-400 font-bold">أو</span>
-                                    <input type="url" id="owner-gallery-url-input" placeholder="رابط صورة مباشر https://..." class="form-input text-xs flex-1">
-                                    <button type="submit" id="owner-gallery-upload-btn" class="gold-btn text-xs py-2 px-5 whitespace-nowrap w-full sm:w-auto cursor-pointer">
-                                        <i class="fas fa-upload me-1.5"></i>
-                                        <span>رفع الصور</span>
-                                    </button>
-                                </div>
+                            <form id="owner-gallery-upload-form" onsubmit="return handleOwnerImagesUpload(event)" class="listing-upload-form">
+                                <input type="file" id="owner-gallery-files-input" multiple accept="image/*" class="form-input text-xs">
+                                <span>أو</span>
+                                <input type="url" id="owner-gallery-url-input" placeholder="رابط صورة مباشر https://..." class="form-input text-xs">
+                                <button type="submit" id="owner-gallery-upload-btn" class="gold-btn text-xs">
+                                    <i class="fas fa-upload"></i>
+                                    <span>رفع الصور</span>
+                                </button>
                             </form>
                         </div>
 
-                        <!-- Current Photos Grid -->
-                        <div class="card p-5 bg-white space-y-4">
-                            <div class="flex items-center justify-between pb-2 border-b border-slate-100">
-                                <h3 class="font-bold text-sm text-slate-900 flex items-center gap-2">
-                                    <i class="fas fa-images text-[#2D4F2E]"></i>
-                                    <span>صور الجاليري (<span id="owner-gallery-count">0</span>/4)</span>
-                                </h3>
-                                <span class="text-xs text-slate-500">الصورة التي عليها نجمة ذهبية هي صورة الغلاف الرئيسية</span>
+                        <div class="card listing-section">
+                            <div class="listing-section-head">
+                                <h3 class="listing-section-title"><i class="fas fa-images"></i> الصور الحالية (<span id="owner-gallery-count">0</span>/4)</h3>
+                                <span class="listing-section-note">الغلاف ظاهر بعلامة أساسية</span>
                             </div>
-
-                            <div id="owner-gallery-images-grid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4">
-                                <div class="col-span-full text-center py-10 text-xs text-slate-400">جاري تحميل الصور...</div>
+                            <div id="owner-gallery-images-grid" class="listing-photos">
+                                <div class="listing-empty">جاري تحميل الصور...</div>
                             </div>
                         </div>
                     </section>
 
                     <!-- OWNER 4: BOOKINGS & RESERVATIONS -->
-                    <section id="view-owner-bookings" class="tab-view hidden space-y-4">
-                        <div class="page-head flex flex-wrap items-center justify-between gap-3">
+                    <section id="view-owner-bookings" class="tab-view hidden listing-bookings">
+                        <div class="page-head">
                             <div>
-                                <h2 class="text-lg font-bold text-slate-900">الحجوزات والطلبات لإعلاني</h2>
-                                <p class="text-xs text-slate-500">متابعة كافة طلبات حجز الشاليه، وتأكيد الحجز أو إلغائه فورياً</p>
+                                <h2>حجوزات الإعلان</h2>
+                                <p>راجع الطلبات، وأكد الحجز أو ألغه من نفس الصفحة.</p>
                             </div>
-                            <button type="button" onclick="loadOwnerBookingsTab()" class="btn-secondary text-xs cursor-pointer" title="تحديث">
+                            <button type="button" onclick="loadOwnerBookingsTab()" class="btn-secondary text-xs" title="تحديث">
                                 <i class="fas fa-sync-alt"></i>
                                 <span>تحديث الحجوزات</span>
                             </button>
                         </div>
 
-                        <!-- Filter Tabs -->
-                        <div class="card filter-bar bg-white flex flex-wrap items-center justify-between gap-3">
+                        <div class="card filter-bar listing-bookings-bar">
                             <div class="segmented-tabs">
                                 <button type="button" onclick="filterOwnerBookings('all')" class="owner-booking-tab-btn active px-3 py-1.5 rounded-lg text-xs font-bold transition bg-[#2D4F2E] text-white cursor-pointer">الكل</button>
                                 <button type="button" onclick="filterOwnerBookings('pending')" class="owner-booking-tab-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition bg-slate-100 text-slate-700 hover:bg-slate-200 cursor-pointer">
@@ -2056,29 +2000,28 @@
                                 <button type="button" onclick="filterOwnerBookings('completed')" class="owner-booking-tab-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition bg-slate-100 text-slate-700 hover:bg-slate-200 cursor-pointer">مكتملة</button>
                                 <button type="button" onclick="filterOwnerBookings('cancelled')" class="owner-booking-tab-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition bg-slate-100 text-slate-700 hover:bg-slate-200 cursor-pointer">ملغية</button>
                             </div>
-                            <div class="relative min-w-[200px]">
+                            <div class="relative listing-bookings-search">
                                 <input type="text" id="owner-booking-search-input" oninput="filterOwnerBookingsText(this.value)" class="form-input text-xs ps-8 py-1.5" placeholder="ابحث باسم العميل أو الهاتف...">
                                 <i class="fas fa-search absolute top-2.5 start-2.5 text-slate-400 text-xs"></i>
                             </div>
                         </div>
 
-                        <!-- Bookings Container -->
-                        <div id="owner-bookings-cards-container" class="space-y-3">
-                            <div class="card p-8 text-center text-xs text-slate-400">جاري تحميل طلبات الحجز...</div>
+                        <div id="owner-bookings-cards-container" class="listing-bookings-list">
+                            <div class="card listing-empty">جاري تحميل طلبات الحجز...</div>
                         </div>
                     </section>
 
                     <!-- OWNER: CLOSE DAYS, MONTHS, AND HOURS -->
-                    <section id="view-owner-closures" class="tab-view hidden space-y-4">
-                        <div class="page-head flex flex-wrap items-center justify-between gap-3">
+                    <section id="view-owner-closures" class="tab-view hidden listing-closures">
+                        <div class="page-head">
                             <div>
-                                <h2 class="text-lg font-bold text-slate-900">إغلاق المواعيد</h2>
-                                <p class="text-xs text-slate-500">اقفل الأيام أو الشهور أو الساعات اللي مش متاحة بسبب ضغط الحجوزات. العميل هيشوفها مقفولة في تقويم الحجز.</p>
+                                <h2>إغلاق المواعيد</h2>
+                                <p>اقفل الأيام أو الشهور أو الساعات غير المتاحة. العميل هيشوفها مقفولة في تقويم الحجز.</p>
                             </div>
                         </div>
 
-                        <div class="grid grid-cols-1 lg:grid-cols-5 gap-4">
-                            <form id="owner-closure-form" onsubmit="return submitOwnerClosure(event)" class="card p-5 bg-white space-y-4 lg:col-span-2">
+                        <div class="listing-closures-grid">
+                            <form id="owner-closure-form" onsubmit="return submitOwnerClosure(event)" class="card listing-section">
                                 <div>
                                     <div class="text-xs font-bold text-slate-700 mb-2">نوع الإغلاق</div>
                                     <div class="flex flex-wrap gap-1.5">
@@ -2138,7 +2081,7 @@
                                 </button>
                             </form>
 
-                            <div class="card p-5 bg-white lg:col-span-3 space-y-3">
+                            <div class="card listing-section listing-calendar-card">
                                 <div class="flex items-center justify-between gap-2">
                                     <button type="button" onclick="shiftOwnerClosureMonth(-1)" class="btn-secondary text-xs cursor-pointer" title="الشهر السابق">
                                         <i class="fas fa-chevron-right"></i>
@@ -2159,8 +2102,8 @@
                             </div>
                         </div>
 
-                        <div class="card p-5 bg-white space-y-3">
-                            <h3 class="font-bold text-sm text-slate-900">المواعيد المقفولة</h3>
+                        <div class="card listing-section">
+                            <h3 class="listing-section-title">المواعيد المقفولة</h3>
                             <div id="owner-closure-list" class="space-y-2">
                                 <div class="text-xs text-slate-400">جاري تحميل المواعيد...</div>
                             </div>
@@ -3910,7 +3853,7 @@
         </div>
     </div>
 
-    <script src="js/ui-phrases.js?v=20261220f" defer></script>
-    <script src="js/app.js?v=20261220f" defer></script>
+    <script src="js/ui-phrases.js?v=20261220h" defer></script>
+    <script src="js/app.js?v=20261220h" defer></script>
 </body>
 </html>
