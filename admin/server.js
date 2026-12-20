@@ -48,14 +48,25 @@ if (process.env.NODE_ENV === 'development') {
 app.use(i18nMiddleware);
 app.use(localizeResponseMiddleware);
 
-app.use('/uploads', express.static(getUploadsRoot()));
-app.use('/images', express.static(path.join(__dirname, '..', 'images')));
+const staticAssetOptions = {
+    etag: true,
+    lastModified: true,
+    maxAge: process.env.NODE_ENV === 'production' ? '7d' : 0,
+    setHeaders(res, filePath) {
+        if (filePath.endsWith('.html')) {
+            res.setHeader('Cache-Control', 'no-cache');
+        }
+    },
+};
+
+app.use('/uploads', express.static(getUploadsRoot(), staticAssetOptions));
+app.use('/images', express.static(path.join(__dirname, '..', 'images'), staticAssetOptions));
 
 // Serve Dashboard UI
 app.get('/admin', (_req, res) => res.sendFile(path.join(__dirname, '..', 'dashboard', 'index.html')));
 app.get('/admin/', (_req, res) => res.sendFile(path.join(__dirname, '..', 'dashboard', 'index.html')));
-app.use('/admin', express.static(path.join(__dirname, '..', 'dashboard')));
-app.use('/dashboard', express.static(path.join(__dirname, '..', 'dashboard')));
+app.use('/admin', express.static(path.join(__dirname, '..', 'dashboard'), staticAssetOptions));
+app.use('/dashboard', express.static(path.join(__dirname, '..', 'dashboard'), staticAssetOptions));
 
 // Admin APIs
 app.use('/api/v1/admin/auth', authRoutes);

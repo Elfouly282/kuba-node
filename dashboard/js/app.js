@@ -175,7 +175,7 @@ const I18N = {
         page: 'صفحة',
         of: 'من',
         bookings: 'الحجوزات والطلبات',
-        ownerOverview: 'لوحة الإعلان',
+        ownerOverview: 'إدارة الإعلان',
         ownerListing: 'بيانات وتفاصيل الإعلان',
         ownerGallery: 'معرض صور الإعلان',
         ownerBookings: 'الحجوزات والطلبات',
@@ -359,7 +359,7 @@ const I18N = {
         page: 'Page',
         of: 'of',
         bookings: 'Bookings & Orders',
-        ownerOverview: 'Listing Dashboard',
+        ownerOverview: 'Manage listing',
         ownerListing: 'Listing Details',
         ownerGallery: 'Photo Gallery',
         ownerBookings: 'Bookings & Orders',
@@ -421,7 +421,57 @@ const state = {
     activeHotelId: null,
     activeHotelTitle: '',
     hotelRooms: [],
+    managingAdId: null,
 };
+
+const assetPromises = {};
+
+function loadCssOnce(href) {
+    if (assetPromises[href]) return assetPromises[href];
+    assetPromises[href] = new Promise((resolve, reject) => {
+        if (document.querySelector(`link[href="${href}"]`)) {
+            resolve();
+            return;
+        }
+        const link = document.createElement('link');
+        link.rel = 'stylesheet';
+        link.href = href;
+        link.onload = () => resolve();
+        link.onerror = reject;
+        document.head.appendChild(link);
+    });
+    return assetPromises[href];
+}
+
+function loadScriptOnce(src) {
+    if (assetPromises[src]) return assetPromises[src];
+    assetPromises[src] = new Promise((resolve, reject) => {
+        if (document.querySelector(`script[src="${src}"]`)) {
+            resolve();
+            return;
+        }
+        const script = document.createElement('script');
+        script.src = src;
+        script.async = true;
+        script.onload = () => resolve();
+        script.onerror = reject;
+        document.head.appendChild(script);
+    });
+    return assetPromises[src];
+}
+
+function ensureChart() {
+    if (window.Chart) return Promise.resolve();
+    return loadScriptOnce('https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js');
+}
+
+function ensureLeaflet() {
+    if (window.L) return Promise.resolve();
+    return Promise.all([
+        loadCssOnce('https://unpkg.com/leaflet@1.9.4/dist/leaflet.css'),
+        loadScriptOnce('https://unpkg.com/leaflet@1.9.4/dist/leaflet.js'),
+    ]);
+}
 
 // ─── HELPERS & API ────────────────────────────────────────────────────────────
 
@@ -710,7 +760,6 @@ function setupRoleUI() {
         if (!state.currentTab || !state.currentTab.startsWith('owner-')) {
             state.currentTab = 'owner-overview';
         }
-
         // Initialize Owner Portal Data
         initOwnerPortal();
     } else {
@@ -730,12 +779,13 @@ function setupRoleUI() {
     }
 
     document.querySelectorAll('.nav-link').forEach(link => {
-        link.classList.toggle('active', link.dataset.tab === state.currentTab);
+        link.classList.toggle('active', link.dataset.tab === navTabFor(state.currentTab));
     });
     document.querySelectorAll('.tab-view').forEach(view => {
         view.classList.toggle('hidden', view.id !== `view-${state.currentTab}`);
     });
     updatePageTitle();
+    syncListingWorkspace();
 }
 
 function updateAdminProfileUI() {
@@ -779,10 +829,22 @@ function updatePageTitle() {
     el.textContent = t(key);
 }
 
+const LISTING_WORKSPACE_TABS = ['owner-overview', 'owner-listing', 'owner-gallery', 'owner-bookings', 'owner-closures'];
+
+function navTabFor(tab) {
+    if (LISTING_WORKSPACE_TABS.includes(tab)) {
+        return isOwnerUser() ? 'owner-overview' : 'advertisements';
+    }
+    return tab;
+}
+
 function switchTab(tab) {
+    if (!isOwnerUser() && LISTING_WORKSPACE_TABS.includes(tab) && !state.managingAdId) {
+        tab = 'advertisements';
+    }
     state.currentTab = tab;
     document.querySelectorAll('.nav-link').forEach(link => {
-        link.classList.toggle('active', link.dataset.tab === tab);
+        link.classList.toggle('active', link.dataset.tab === navTabFor(tab));
     });
 
     document.querySelectorAll('.tab-view').forEach(view => {
@@ -790,6 +852,7 @@ function switchTab(tab) {
     });
 
     updatePageTitle();
+    syncListingWorkspace();
     document.getElementById('sidebar')?.classList.remove('open');
     loadCurrentTab();
 }
@@ -836,6 +899,96 @@ function loadCurrentTab() {
     } else if (state.currentTab === 'owner-profile') {
         loadOwnerProfileTab();
     }
+}
+
+async function ensureListingMeta() {
+    const jobs = [];
+    if (!state.categories?.length) jobs.push(loadCategories());
+    if (!state.cities?.length) jobs.push(loadCitiesAndRegions());
+    if (!state.unitTypes?.length) jobs.push(loadUnitTypes());
+    if (jobs.length) await Promise.allSettled(jobs);
+}
+
+function ownerAdIsHotelSafe(ad) {
+    if (!ad) return false;
+    return Boolean(ad.isHotel || ad.type === 'hotel' || ad.unitType?.slug === 'hotel' || ad.unitType?.slug === 'hotel_room');
+}
+
+function syncListingWorkspace() {
+    const bar = document.getElementById('listing-workspace');
+    if (!bar) return;
+
+    const show = LISTING_WORKSPACE_TABS.includes(state.currentTab) && (isOwnerUser() || Boolean(state.managingAdId));
+    bar.classList.toggle('hidden', !show);
+    if (!show) return;
+
+    const ad = getActiveOwnerAd();
+    const titleEl = document.getElementById('listing-workspace-title');
+    const metaEl = document.getElementById('listing-workspace-meta');
+    const backBtn = document.getElementById('listing-workspace-back');
+    const roomsTab = document.getElementById('listing-tab-rooms');
+    const ownerTab = document.getElementById('listing-tab-owner');
+
+    if (titleEl) titleEl.textContent = ad?.title || (state.lang === 'ar' ? 'إدارة الإعلان' : 'Manage listing');
+    if (metaEl) {
+        const location = ad?.location || ad?.city?.name || '';
+        const status = ad ? (ad.active !== false ? (state.lang === 'ar' ? 'نشط' : 'Active') : (state.lang === 'ar' ? 'معطل' : 'Inactive')) : '';
+        metaEl.textContent = [location, status].filter(Boolean).join(' · ');
+    }
+    if (backBtn) backBtn.classList.toggle('hidden', isOwnerUser());
+    if (roomsTab) roomsTab.classList.toggle('hidden', !ownerAdIsHotelSafe(ad));
+    if (ownerTab) ownerTab.classList.toggle('hidden', isOwnerUser());
+
+    document.querySelectorAll('.listing-tab').forEach((btn) => {
+        btn.classList.toggle('active', btn.dataset.listingTab === state.currentTab);
+    });
+}
+
+async function openAdWorkspace(adId, tab = 'owner-overview') {
+    if (!adId) return;
+    await ensureListingMeta();
+
+    let ad = (state.advertisements || []).find((item) => (item.id || item._id) === adId);
+    if (!ad) {
+        try {
+            const res = await apiFetch(`/api/v1/admin/advertisements/${adId}`);
+            ad = res.data?.advertisement;
+        } catch (err) {
+            showToast(err.message || (state.lang === 'ar' ? 'تعذّر فتح الإعلان' : 'Could not open listing'), 'error');
+            return;
+        }
+    }
+    if (!ad) {
+        showToast(state.lang === 'ar' ? 'الإعلان غير موجود' : 'Listing not found', 'warning');
+        return;
+    }
+
+    state.managingAdId = adId;
+    state.activeOwnerAdId = adId;
+    const existing = (state.ownerAds || []).some((item) => (item.id || item._id) === adId);
+    state.ownerAds = existing ? state.ownerAds.map((item) => ((item.id || item._id) === adId ? { ...item, ...ad } : item)) : [ad, ...(state.ownerAds || [])];
+    if (!(state.advertisements || []).some((item) => (item.id || item._id) === adId)) {
+        state.advertisements = [ad, ...(state.advertisements || [])];
+    }
+    switchTab(tab);
+}
+
+function closeAdWorkspace() {
+    state.managingAdId = null;
+    if (!isOwnerUser()) state.activeOwnerAdId = null;
+    switchTab('advertisements');
+}
+
+function openListingRoomsTab() {
+    const ad = getActiveOwnerAd();
+    if (!ad) return;
+    openHotelRoomsManagementModal(ad.id || ad._id, ad.title);
+}
+
+function openListingOwnerTab() {
+    const ad = getActiveOwnerAd();
+    if (!ad) return;
+    openAdOwnerModal(ad.id || ad._id);
 }
 
 async function loadPrivacyPolicy() {
@@ -966,11 +1119,17 @@ function renderStats() {
     renderOverviewRecentUsers(s.recentUsers);
 }
 
-function renderOverviewCharts(charts) {
-    if (!window.Chart || !charts) return;
+async function renderOverviewCharts(charts) {
+    if (!charts) return;
+    try {
+        await ensureChart();
+    } catch (_) {
+        return;
+    }
+    if (!window.Chart) return;
 
     // Set Arabic-friendly font defaults
-    Chart.defaults.font.family = "'Cairo', 'Outfit', sans-serif";
+    Chart.defaults.font.family = "'Cairo', sans-serif";
     Chart.defaults.color = '#64748b';
 
     // A. User Growth Trend Chart (Last 6 Months)
@@ -2443,7 +2602,10 @@ function createCityVertexIcon(index) {
 }
 
 function initCityZoneMap() {
-    if (typeof L === 'undefined') return;
+    if (typeof L === 'undefined') {
+        ensureLeaflet().then(() => initCityZoneMap()).catch(() => {});
+        return;
+    }
     const container = document.getElementById('city-zone-map');
     if (!container) return;
 
@@ -2702,7 +2864,10 @@ function createVertexIcon(index) {
 }
 
 function initRegionZoneMap() {
-    if (typeof L === 'undefined') return;
+    if (typeof L === 'undefined') {
+        ensureLeaflet().then(() => initRegionZoneMap()).catch(() => {});
+        return;
+    }
     const container = document.getElementById('region-zone-map');
     if (!container) return;
 
@@ -2905,7 +3070,9 @@ async function openZonePreviewModal(type, id) {
     document.getElementById('region-zone-preview-modal').classList.add('active');
 
     setTimeout(async () => {
-        if (typeof L === 'undefined') return;
+        if (typeof L === 'undefined') {
+            try { await ensureLeaflet(); } catch (_) { return; }
+        }
         const container = document.getElementById('region-zone-preview-map');
         if (!container) return;
 
@@ -4512,8 +4679,15 @@ async function deleteAttribute(attrId) {
 
 // ─── ADVERTISEMENTS MANAGEMENT ───────────────────────────────────────────────
 
+let advertisementsReloadTimer = null;
+
+function scheduleAdvertisementsReload() {
+    clearTimeout(advertisementsReloadTimer);
+    advertisementsReloadTimer = setTimeout(() => loadAdvertisementsTab(), 280);
+}
+
 async function loadAdvertisementsTab() {
-    await Promise.all([loadUnitTypes(), loadCategories(), loadCitiesAndRegions()]);
+    await ensureListingMeta();
 
     try {
         const search = document.getElementById('ad-search-input')?.value.trim() || '';
@@ -4566,16 +4740,9 @@ function renderAdvertisementsGrid() {
         const adId = ad.id || ad._id;
         const imgSrc = ad.image?.startsWith('http') ? ad.image : (ad.image ? `/uploads/${ad.image}` : 'https://placehold.co/400x250?text=No+Image');
         const isActive = ad.active !== false;
-        const galleryCount = listingGalleryImages(ad).length;
-
-        // Pricing details
         const pricing = ad.pricing || {};
         const finalPrice = pricing.finalPrice || ad.price || 0;
-        const basePrice = pricing.basePrice || ad.price || 0;
-        const discountType = pricing.discountType || 'none';
-        const discountVal = pricing.discountValue || 0;
         const pricingUnit = pricing.pricingUnit || 'per_night';
-
         const pricingUnitLabel = {
             per_night: '/ ليلة',
             per_hour: '/ ساعة',
@@ -4583,144 +4750,30 @@ function renderAdvertisementsGrid() {
             per_trip: '/ رحلة',
             fixed: 'سعر ثابت',
         }[pricingUnit] || '';
-
-        // Unit Type info
         const ut = ad.unitType;
         const typeName = ut ? (fieldText(ut)) : (ad.type || 'وحدة');
-
-        // Attributes summary
-        const attrs = ad.attributes || {};
-        const attrKeys = Object.keys(attrs);
-        let attrsHtml = '';
-        if (attrKeys.length > 0) {
-            attrsHtml = `
-                <div class="flex flex-wrap gap-1 pt-1.5 border-t border-slate-100">
-                    ${attrKeys.slice(0, 3).map(k => {
-                        const val = attrs[k];
-                        if (typeof val === 'boolean') {
-                            return `<span class="badge text-[9px] bg-slate-100 text-slate-700">${k}: ${val ? 'نعم' : 'لا'}</span>`;
-                        }
-                        return `<span class="badge text-[9px] bg-slate-100 text-slate-700">${k}: ${val}</span>`;
-                    }).join('')}
-                    ${attrKeys.length > 3 ? `<span class="text-[9px] text-slate-400 self-center">+${attrKeys.length - 3}</span>` : ''}
-                </div>
-            `;
-        }
-
         const cityName = ad.city?.name || (state.cities.find(c => (c.id || c._id) === (ad.city?._id || ad.city))?.name || '');
         const regionName = ad.region?.name || (state.regions.find(r => (r.id || r._id) === (ad.region?._id || ad.region))?.name || '');
-        const categoryName = ad.category?.name || '';
+        const place = [cityName, regionName].filter(Boolean).join(' · ') || ad.location || 'بدون موقع';
+        const ownerName = ad.owner ? (ad.owner.name || ad.owner.email || 'صاحب الإعلان') : 'بدون مالك';
 
         return `
-            <div class="card p-3 bg-white border border-slate-200 hover:border-[#2D4F2E] transition flex flex-col justify-between group">
-                <div>
-                    <div class="h-36 w-full rounded-lg overflow-hidden bg-slate-100 mb-2.5 relative">
-                        <img src="${imgSrc}" alt="${ad.title}" class="w-full h-full object-cover group-hover:scale-105 transition duration-300" onerror="this.src='https://placehold.co/400x250?text=No+Image'">
-                        
-                        <!-- Unit Type badge -->
-                        <span class="absolute top-2 start-2 badge badge-brand text-[10px] shadow">
-                            ${typeName}
-                        </span>
-
-                        <!-- Active status -->
-                        <span class="absolute top-2 end-2 badge ${isActive ? 'badge-success' : 'badge-danger'} text-[10px] shadow">
-                            ${isActive ? 'نشط' : 'معطل'}
-                        </span>
-                        ${ad.isFlashSale ? `<span class="absolute bottom-2 start-2 badge bg-rose-600 text-white text-[10px] shadow"><i class="fas fa-bolt me-1"></i>فلاش</span>` : ''}
-                        ${galleryCount ? `<span class="absolute bottom-2 end-2 badge bg-black/70 text-white text-[10px] shadow"><i class="fas fa-images me-1"></i>${galleryCount}/4</span>` : ''}
-                    </div>
-
-                    <div class="space-y-1 text-xs">
-                        <div class="font-bold text-slate-900 line-clamp-1 text-sm mb-1">${ad.title}</div>
-                        ${ad.descriptionText ? `<p class="text-[11px] text-slate-500 line-clamp-2">${escapeHtmlText(ad.descriptionText)}</p>` : ''}
-                        
-                        <!-- Price display -->
-                        <div class="flex items-center justify-between">
-                            <span class="text-slate-400">السعر:</span>
-                            <div class="text-end">
-                                <span class="font-bold text-[#2D4F2E] text-sm">${Number(finalPrice).toLocaleString()} ج.م</span>
-                                <span class="text-[10px] text-slate-400">${pricingUnitLabel}</span>
-                                ${discountType !== 'none' && basePrice > finalPrice ? `
-                                    <div class="text-[10px] text-slate-400 line-through">${Number(basePrice).toLocaleString()} ج.م</div>
-                                ` : ''}
-                            </div>
-                        </div>
-
-                        ${(cityName || regionName) ? `
-                            <div class="flex items-center gap-1.5 text-[11px] text-emerald-700 font-medium flex-wrap">
-                                <i class="fas fa-map-location-dot"></i>
-                                ${cityName ? `<span class="bg-emerald-50 text-emerald-800 border border-emerald-200 px-1.5 py-0.5 rounded text-[10px] font-bold"><i class="fas fa-city me-0.5"></i>${cityName}</span>` : ''}
-                                ${regionName ? `<span>${regionName}</span>` : ''}
-                            </div>
-                        ` : ''}
-
-                        ${ad.location ? `
-                            <div class="flex items-center gap-1 text-[11px] text-slate-500 truncate" title="${ad.location}">
-                                <i class="fas fa-map-pin text-slate-400"></i>
-                                <span class="truncate">${ad.location}</span>
-                            </div>
-                        ` : ''}
-
-                        ${(ad.latitude !== null && ad.latitude !== undefined && ad.longitude !== null && ad.longitude !== undefined) ? `
-                            <div class="flex items-center justify-between text-[11px] bg-emerald-50 text-emerald-800 px-2 py-1 rounded border border-emerald-200">
-                                <div class="flex items-center gap-1 font-mono text-[10px]" title="خط العرض: ${ad.latitude} | خط الطول: ${ad.longitude}">
-                                    <i class="fas fa-location-dot text-emerald-600"></i>
-                                    <span>${Number(ad.latitude).toFixed(4)}, ${Number(ad.longitude).toFixed(4)}</span>
-                                </div>
-                                <a href="https://www.google.com/maps?q=${ad.latitude},${ad.longitude}" target="_blank" rel="noopener noreferrer" class="text-emerald-700 hover:text-emerald-900 underline text-[10px] font-bold flex items-center gap-1" title="${t('viewOnMap')}">
-                                    <span>${t('viewOnMap')}</span>
-                                    <i class="fas fa-arrow-up-right-from-square text-[9px]"></i>
-                                </a>
-                            </div>
-                        ` : ''}
-
-                        ${categoryName ? `
-                            <div class="text-[11px] text-slate-400">
-                                القسم: <span class="text-slate-700 font-medium">${categoryName}</span>
-                            </div>
-                        ` : ''}
-
-                        ${attrsHtml}
+            <article class="ad-card">
+                <div class="ad-card-media">
+                    <img src="${imgSrc}" alt="${escapeHtmlText(ad.title || '')}" loading="lazy" onerror="this.src='https://placehold.co/400x250?text=No+Image'">
+                    <span class="absolute top-2 start-2 badge ${isActive ? 'badge-success' : 'badge-danger'} text-[10px]">${isActive ? 'نشط' : 'معطل'}</span>
+                </div>
+                <div class="ad-card-body">
+                    <div class="ad-card-title">${escapeHtmlText(ad.title || 'إعلان بدون عنوان')}</div>
+                    <div class="ad-card-meta">${escapeHtmlText(typeName)} · ${escapeHtmlText(place)}</div>
+                    <div class="ad-card-price">${Number(finalPrice).toLocaleString()} ج.م <span class="ad-card-meta">${pricingUnitLabel}</span></div>
+                    <div class="ad-card-meta">${escapeHtmlText(ownerName)}</div>
+                    <div class="ad-card-actions">
+                        <button type="button" onclick="openAdWorkspace('${adId}')" class="gold-btn">إدارة الإعلان</button>
+                        <button type="button" onclick="deleteAdvertisement('${adId}')" class="btn-secondary">${t('delete')}</button>
                     </div>
                 </div>
-
-                <!-- Owner Info & Action -->
-                <div class="mt-2.5 pt-2 border-t border-slate-100 flex items-center justify-between text-[11px]">
-                    <div class="flex items-center gap-1.5 truncate max-w-[65%]">
-                        <i class="fas fa-user-shield text-[#2D4F2E]"></i>
-                        ${ad.owner ? `
-                            <span class="font-bold text-slate-800 truncate" title="${ad.owner.email || ''}">${ad.owner.name || ad.owner.email || 'صاحب الإعلان'}</span>
-                        ` : `
-                            <span class="text-amber-600 font-semibold text-[10px]">⚠️ بدون مالك</span>
-                        `}
-                    </div>
-                    <button onclick="openAdOwnerModal('${adId}')" class="text-[10px] text-[#2D4F2E] bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 px-2 py-0.5 rounded font-bold transition flex items-center gap-1 cursor-pointer">
-                        <i class="fas fa-user-gear"></i>
-                        <span>${ad.owner ? 'إدارة المالك' : 'تعيين مالك'}</span>
-                    </button>
-                </div>
-
-                <div class="flex items-center justify-between gap-1.5 pt-2 mt-2 border-t border-slate-100">
-                    <div>
-                        ${(ad.isHotel || ad.type === 'hotel' || ut?.slug === 'hotel' || ut?.slug === 'hotel_room') ? `
-                            <button onclick="openHotelRoomsManagementModal('${adId}', '${(ad.title || '').replace(/'/g, "\\'")}')" class="btn-secondary text-xs py-1 px-2.5 bg-purple-50 text-purple-800 border-purple-200 hover:bg-purple-100 font-bold cursor-pointer">
-                                <i class="fas fa-door-open text-purple-600 me-1"></i> إدارة الغرف
-                            </button>
-                        ` : ''}
-                    </div>
-                    <div class="flex items-center gap-1.5">
-                        <button onclick="openAdDetailsPreview('${adId}')" class="btn-secondary text-xs py-1 px-2.5 cursor-pointer">
-                            <i class="fas fa-align-right text-[#2D4F2E] me-1"></i> التفاصيل
-                        </button>
-                        <button onclick="openEditAdvertisementModal('${adId}')" class="btn-secondary text-xs py-1 px-2.5 cursor-pointer">
-                            <i class="fas fa-edit text-blue-600 me-1"></i> ${t('edit')}
-                        </button>
-                        <button onclick="deleteAdvertisement('${adId}')" class="btn-secondary text-xs py-1 px-2.5 hover:text-red-600 cursor-pointer">
-                            <i class="fas fa-trash-alt text-red-600 me-1"></i> ${t('delete')}
-                        </button>
-                    </div>
-                </div>
-            </div>
+            </article>
         `;
     }).join('');
 }
@@ -4995,7 +5048,7 @@ function drawRegionZonesOnAdMap() {
 
 function initAdMapPicker() {
     if (typeof L === 'undefined') {
-        console.warn('Leaflet is not available yet.');
+        ensureLeaflet().then(() => initAdMapPicker()).catch(() => {});
         return;
     }
     const container = document.getElementById('ad-map-picker');
@@ -7659,12 +7712,18 @@ function switchOwnerActiveAd(adId) {
         adSelect.value = adId;
     }
 
+    syncListingWorkspace();
     loadCurrentTab();
 }
 
 function getActiveOwnerAd() {
-    if (!state.ownerAds || state.ownerAds.length === 0) return null;
-    return state.ownerAds.find(a => (a.id || a._id) === state.activeOwnerAdId) || state.ownerAds[0];
+    const pools = [...(state.ownerAds || []), ...(state.advertisements || [])];
+    if (!pools.length) return null;
+    if (state.activeOwnerAdId) {
+        const match = pools.find(a => (a.id || a._id) === state.activeOwnerAdId);
+        if (match) return match;
+    }
+    return state.ownerAds?.[0] || null;
 }
 
 // ── OWNER TAB 1: OVERVIEW ──
@@ -7721,16 +7780,16 @@ function updateOwnerAdStatusUI(isActive) {
     if (isActive) {
         if (badge) {
             badge.textContent = 'نشط ومعروض للعملاء';
-            badge.className = 'badge bg-emerald-500/90 text-white font-bold text-xs px-3 py-1.5 rounded-lg border border-emerald-400';
+            badge.className = 'badge badge-success';
         }
-        if (btn) btn.className = 'bg-white text-red-600 hover:bg-red-50 font-bold text-xs px-3 py-2 rounded-lg transition shadow-sm flex items-center gap-1.5 cursor-pointer';
+        if (btn) btn.className = 'btn-secondary text-xs';
         if (btnText) btnText.textContent = 'إيقاف الإعلان مؤقتاً';
     } else {
         if (badge) {
             badge.textContent = 'متوقف ومخفي عن البحث';
-            badge.className = 'badge bg-amber-500/90 text-white font-bold text-xs px-3 py-1.5 rounded-lg border border-amber-400';
+            badge.className = 'badge badge-danger';
         }
-        if (btn) btn.className = 'bg-white text-emerald-700 hover:bg-emerald-50 font-bold text-xs px-3 py-2 rounded-lg transition shadow-sm flex items-center gap-1.5 cursor-pointer';
+        if (btn) btn.className = 'gold-btn text-xs';
         if (btnText) btnText.textContent = 'تفعيل الإعلان الآن';
     }
 }
@@ -7815,11 +7874,13 @@ function renderOwnerOverviewKPIs() {
             </div>
         `;
     }).join('');
+    syncListingWorkspace();
 }
 
 // ── OWNER TAB 2: LISTING EDITOR ──
 
 async function loadOwnerListingTab() {
+    await ensureListingMeta();
     const current = getActiveOwnerAd();
     if (!current) return;
     const adId = current.id || current._id;
@@ -8097,7 +8158,10 @@ function calcOwnerFinalPrice() {
 
 // ── Leaflet Map Picker for Owner Listing ──
 function initOwnerMapPicker() {
-    if (typeof L === 'undefined') return;
+    if (typeof L === 'undefined') {
+        ensureLeaflet().then(() => initOwnerMapPicker()).catch(() => {});
+        return;
+    }
 
     if (!state.ownerMapInstance) {
         state.ownerMapInstance = L.map('owner-map-picker', {
