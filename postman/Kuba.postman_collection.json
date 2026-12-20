@@ -835,7 +835,7 @@
                 "onboarding"
               ]
             },
-            "description": "Returns all active onboarding screens in display order."
+            "description": "Returns all active onboarding screens in display order. Each screen includes image, video, and mediaType (image or video). Video screens keep a poster frame in image."
           }
         }
       ]

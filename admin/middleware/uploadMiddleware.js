@@ -6,6 +6,18 @@ const APIError = require('../utils/apiError');
 const { getUploadsSubdir } = require('../../src/config/uploadsPath');
 
 const MAX_FILE_SIZE = 10 * 1024 * 1024;
+const MAX_ONBOARDING_FILE_SIZE = 80 * 1024 * 1024;
+
+const IMAGE_MIME = /^image\/(jpeg|jpg|png|gif|webp|svg\+xml)$/i;
+const VIDEO_MIME = /^video\/(mp4|webm|quicktime|x-m4v)$/i;
+const IMAGE_EXT = /\.(jpe?g|png|gif|webp|svg)$/i;
+const VIDEO_EXT = /\.(mp4|webm|mov|m4v)$/i;
+
+const isAllowedOnboardingMedia = (file) => {
+    const mime = String(file?.mimetype || '');
+    const name = String(file?.originalname || '');
+    return IMAGE_MIME.test(mime) || VIDEO_MIME.test(mime) || IMAGE_EXT.test(name) || VIDEO_EXT.test(name);
+};
 
 const createStorage = (subfolder = '') => {
     const uploadPath = getUploadsSubdir(subfolder);
@@ -83,4 +95,34 @@ const uploadFields = (fields, subfolder = '') => {
     return [upload.fields(fields), verifyUploadedFiles];
 };
 
-module.exports = { uploadSingle, uploadMultiple, uploadFields };
+const onboardingFileFilter = (_req, file, cb) => {
+    if (isAllowedOnboardingMedia(file)) {
+        cb(null, true);
+    } else {
+        cb(new APIError('errors.invalidMediaType', 400), false);
+    }
+};
+
+const uploadOnboardingMedia = (subfolder = 'onboarding') => {
+    const upload = multer({
+        storage: createStorage(subfolder),
+        limits: { fileSize: MAX_ONBOARDING_FILE_SIZE },
+        fileFilter: onboardingFileFilter,
+    });
+    return [
+        upload.fields([
+            { name: 'image', maxCount: 1 },
+            { name: 'video', maxCount: 1 },
+        ]),
+        verifyUploadedFiles,
+    ];
+};
+
+module.exports = {
+    uploadSingle,
+    uploadMultiple,
+    uploadFields,
+    uploadOnboardingMedia,
+    isAllowedOnboardingMedia,
+    MAX_ONBOARDING_FILE_SIZE,
+};

@@ -2,12 +2,25 @@ const path = require('path');
 const fs = require('fs');
 const mongoose = require('mongoose');
 const OnboardingScreen = require('../../../../src/features/onboarding/models/onboardingScreenModel');
+const { presentOnboardingScreen, presentOnboardingScreens } = require('../../../../src/features/onboarding/presentOnboardingScreen');
+const { getUploadsRoot } = require('../../../../src/config/uploadsPath');
 const APIError = require('../../../utils/apiError');
 
-const deleteImageFile = (imagePath) => {
-    if (!imagePath) return;
-    const abs = path.join(__dirname, '..', '..', '..', '..', 'uploads', imagePath);
+const deleteMediaFile = (mediaPath) => {
+    if (!mediaPath) return;
+    const abs = path.join(getUploadsRoot(), mediaPath);
     try { fs.unlinkSync(abs); } catch (_) { }
+};
+
+const deleteScreenMedia = (screen) => {
+    deleteMediaFile(screen?.image);
+    deleteMediaFile(screen?.video);
+};
+
+const deleteUploadedMedia = (media) => {
+    if (!media) return;
+    deleteMediaFile(media.image);
+    deleteMediaFile(media.video);
 };
 
 exports.getAll = async (req, res, next) => {
@@ -30,7 +43,7 @@ exports.getAll = async (req, res, next) => {
         res.status(200).json({
             status: 'success',
             results: screens.length,
-            data: { screens },
+            data: { screens: presentOnboardingScreens(screens) },
         });
     } catch (err) { next(err); }
 };
@@ -46,7 +59,7 @@ exports.getOne = async (req, res, next) => {
 
         res.status(200).json({
             status: 'success',
-            data: { screen },
+            data: { screen: presentOnboardingScreen(screen) },
         });
     } catch (err) { next(err); }
 };
@@ -60,16 +73,21 @@ exports.create = async (req, res, next) => {
         descriptionEn = String(descriptionEn || '').trim() || descriptionAr;
         if (!titleAr && titleEn) titleAr = titleEn;
 
-        if (!titleEn || !titleAr) return next(new APIError('errors.missingFields', 400));
+        if (!titleEn || !titleAr) {
+            deleteUploadedMedia(req.onboardingMedia);
+            return next(new APIError('errors.missingFields', 400));
+        }
 
-        const image = req.file ? `onboarding/${req.file.filename}` : null;
+        const media = req.onboardingMedia || { image: null, video: null, mediaType: 'image' };
 
         const screen = await OnboardingScreen.create({
             titleEn,
             titleAr,
             descriptionEn: descriptionEn || '',
             descriptionAr: descriptionAr || '',
-            image,
+            image: media.image,
+            video: media.video,
+            mediaType: media.mediaType,
             order: order !== undefined ? Number(order) : 0,
             active: active !== undefined ? active === 'true' || active === true : true,
         });
@@ -77,9 +95,12 @@ exports.create = async (req, res, next) => {
         res.status(201).json({
             status: 'success',
             message: req.t('messages.onboardingScreenCreated'),
-            data: { screen },
+            data: { screen: presentOnboardingScreen(screen) },
         });
-    } catch (err) { next(err); }
+    } catch (err) {
+        deleteUploadedMedia(req.onboardingMedia);
+        next(err);
+    }
 };
 
 exports.update = async (req, res, next) => {
@@ -88,7 +109,10 @@ exports.update = async (req, res, next) => {
             .findById(req.params.id)
             .setOptions({ includeInactive: true });
 
-        if (!screen) return next(new APIError('errors.onboardingScreenNotFound', 404));
+        if (!screen) {
+            deleteUploadedMedia(req.onboardingMedia);
+            return next(new APIError('errors.onboardingScreenNotFound', 404));
+        }
 
         const allowed = ['titleEn', 'titleAr', 'descriptionEn', 'descriptionAr', 'order', 'active'];
         allowed.forEach((key) => {
@@ -101,19 +125,33 @@ exports.update = async (req, res, next) => {
             }
         });
 
-        if (req.file) {
-            deleteImageFile(screen.image);
-            screen.image = `onboarding/${req.file.filename}`;
+        const previousMedia = { image: screen.image, video: screen.video };
+        if (req.onboardingMedia) {
+            screen.image = req.onboardingMedia.image;
+            screen.video = req.onboardingMedia.video;
+            screen.mediaType = req.onboardingMedia.mediaType;
         }
 
         await screen.save();
 
+        if (req.onboardingMedia) {
+            if (previousMedia.image && previousMedia.image !== screen.image) {
+                deleteMediaFile(previousMedia.image);
+            }
+            if (previousMedia.video && previousMedia.video !== screen.video) {
+                deleteMediaFile(previousMedia.video);
+            }
+        }
+
         res.status(200).json({
             status: 'success',
             message: req.t('messages.onboardingScreenUpdated'),
-            data: { screen },
+            data: { screen: presentOnboardingScreen(screen) },
         });
-    } catch (err) { next(err); }
+    } catch (err) {
+        deleteUploadedMedia(req.onboardingMedia);
+        next(err);
+    }
 };
 
 exports.remove = async (req, res, next) => {
@@ -124,7 +162,7 @@ exports.remove = async (req, res, next) => {
 
         if (!screen) return next(new APIError('errors.onboardingScreenNotFound', 404));
 
-        deleteImageFile(screen.image);
+        deleteScreenMedia(screen);
         await screen.deleteOne();
 
         res.status(200).json({

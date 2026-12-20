@@ -677,13 +677,15 @@ const htmlContent = `<!DOCTYPE html>
         "title": "فخامة الإقامة في الساحل",
         "description": "احجز أفخم الفلل والشاليهات مباشرة بأفضل الأسعار",
         "image": "http://api.kuba.com/uploads/onboarding/slide1.jpg",
+        "video": null,
+        "mediaType": "image",
         "order": 1
       }
     ]
   }
 }</code></pre>
       <div class="callout callout-info">
-        💡 <strong>نصيحة فلاتر:</strong> استخدم <code>PageView.builder</code> مع مؤشر صفحات (SmoothPageIndicator)، وعند الضغط على "تخطي" أو إكمال الشرائح، احفظ في <code>SharedPreferences: setBool('onboarding_seen', true)</code> وتوجه لشاشة اختيار المدينة.
+        💡 <strong>نصيحة فلاتر:</strong> استخدم <code>PageView.builder</code> مع مؤشر صفحات (SmoothPageIndicator). إذا كانت <code>mediaType = video</code> شغّل <code>video</code> عبر VideoPlayer، وإلا اعرض <code>image</code>. عند الضغط على "تخطي" أو إكمال الشرائح، احفظ في <code>SharedPreferences: setBool('onboarding_seen', true)</code> وتوجه لشاشة اختيار المدينة.
       </div>
     </div>
 
@@ -1433,7 +1435,7 @@ const htmlContent = `<!DOCTYPE html>
         </tr>
         <tr>
           <td><strong>Onboarding Admin</strong></td>
-          <td>إضافة وتعديل وحذف شرائح التعريف وترتيبها <code>PATCH /reorder/bulk</code></td>
+          <td>إضافة وتعديل وحذف شرائح التعريف وترتيبها <code>PATCH /reorder/bulk</code>. يمكن رفع صورة أو فيديو، والفيديو يُضغط بعد الرفع.</td>
           <td>Admin</td>
         </tr>
       </tbody>

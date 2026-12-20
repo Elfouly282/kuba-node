@@ -116,6 +116,9 @@ const I18N = {
         descAr: 'الوصف (باللغة العربية)',
         order: 'الترتيب',
         image: 'الصورة',
+        onboardingMedia: 'صورة أو فيديو الشاشة',
+        onboardingMediaHint: 'الفيديو يُضغط تلقائياً بعد الرفع ليصبح أخف وأنسب للموبايل. الحد الأقصى 80 ميجابايت.',
+        onboardingSavingVideo: 'جاري رفع الفيديو وضغطه...',
         screenPreview: 'معاينة شاشة الترحيب',
         loginTitle: 'تسجيل الدخول للوحة التحكم',
         loginSubtitle: 'أدخل بيانات حساب المدير للمتابعة',
@@ -300,6 +303,9 @@ const I18N = {
         descAr: 'Description (Arabic)',
         order: 'Order',
         image: 'Image',
+        onboardingMedia: 'Screen image or video',
+        onboardingMediaHint: 'Videos are compressed automatically after upload so they stay light on mobile. Maximum size is 80 MB.',
+        onboardingSavingVideo: 'Uploading and compressing the video...',
         screenPreview: 'Screen Preview',
         loginTitle: 'Admin Dashboard Login',
         loginSubtitle: 'Enter administrator credentials to proceed',
@@ -1841,6 +1847,41 @@ async function deleteUser(userId) {
 
 // ─── ONBOARDING SCREENS MANAGEMENT ────────────────────────────────────────────
 
+function onboardingMediaUrl(mediaPath) {
+    if (!mediaPath) return '';
+    if (/^https?:\/\//i.test(mediaPath) || mediaPath.startsWith('/')) return mediaPath;
+    return `/uploads/${mediaPath}`;
+}
+
+function onboardingMediaPreviewHtml(screen, className, compact = false) {
+    const video = screen?.video;
+    const image = screen?.image;
+    if (video) {
+        const poster = image ? ` poster="${onboardingMediaUrl(image)}"` : '';
+        return `<video src="${onboardingMediaUrl(video)}" class="${className}"${poster} ${compact ? 'controls' : 'muted playsinline'} preload="metadata"></video>`;
+    }
+    if (image) {
+        return `<img src="${onboardingMediaUrl(image)}" class="${className}" onerror="this.onerror=null;this.parentElement.innerHTML='<div class=\\'text-xs text-slate-400\\'>الوسائط غير متوفرة</div>'">`;
+    }
+    if (compact) return '';
+    return `<div class="text-xs text-slate-400 flex flex-col items-center gap-1"><i class="fas fa-image text-2xl text-slate-300"></i><span>بدون صورة أو فيديو</span></div>`;
+}
+
+function previewOnboardingMedia(input) {
+    const preview = document.getElementById('onboarding-modal-preview');
+    if (!preview) return;
+    const file = input?.files?.[0];
+    if (!file) {
+        preview.innerHTML = '';
+        return;
+    }
+    const url = URL.createObjectURL(file);
+    const isVideo = file.type.startsWith('video/') || /\.(mp4|webm|mov|m4v)$/i.test(file.name);
+    preview.innerHTML = isVideo
+        ? `<video src="${url}" class="h-24 w-auto rounded border border-slate-200 mt-2" controls></video>`
+        : `<img src="${url}" class="h-24 w-auto rounded border border-slate-200 object-cover mt-2">`;
+}
+
 async function loadOnboarding() {
     try {
         const res = await apiFetch('/api/v1/admin/onboarding');
@@ -1864,9 +1905,7 @@ function renderOnboardingGrid() {
         <div class="card p-4 flex flex-col justify-between bg-white border border-slate-200 shadow-sm">
             <div>
                 <div class="h-44 bg-slate-50 rounded-lg overflow-hidden border border-slate-200 mb-3 flex items-center justify-center relative">
-                    ${s.image ? 
-                        `<img src="/uploads/${s.image}" class="w-full h-full object-cover" onerror="this.onerror=null;this.parentElement.innerHTML='<div class=\'text-xs text-slate-400\'>الصورة غير متوفرة</div>'">` : 
-                        `<div class="text-xs text-slate-400 flex flex-col items-center gap-1"><i class="fas fa-image text-2xl text-slate-300"></i><span>بدون صورة</span></div>`}
+                    ${onboardingMediaPreviewHtml(s, 'w-full h-full object-cover')}
                     <div class="absolute top-2 start-2">
                         <span class="badge badge-brand">#${s.order}</span>
                     </div>
@@ -1919,11 +1958,7 @@ async function openEditOnboardingModal(screenId) {
     document.getElementById('onboarding-active').checked = screen.active !== false;
 
     const previewContainer = document.getElementById('onboarding-modal-preview');
-    if (screen.image) {
-        previewContainer.innerHTML = `<img src="/uploads/${screen.image}" class="h-24 w-auto rounded border border-slate-700 object-cover mt-2">`;
-    } else {
-        previewContainer.innerHTML = '';
-    }
+    previewContainer.innerHTML = onboardingMediaPreviewHtml(screen, 'h-24 w-auto rounded border border-slate-200 object-cover mt-2', true);
 
     document.getElementById('onboarding-modal').classList.add('active');
 }
@@ -1938,7 +1973,8 @@ async function handleOnboardingFormSubmit(e) {
     if (descriptionEn == null) return;
     const order = document.getElementById('onboarding-order').value;
     const active = document.getElementById('onboarding-active').checked;
-    const imageFile = document.getElementById('onboarding-image').files[0];
+    const mediaFile = document.getElementById('onboarding-image').files[0];
+    const isVideo = Boolean(mediaFile && (mediaFile.type.startsWith('video/') || /\.(mp4|webm|mov|m4v)$/i.test(mediaFile.name)));
 
     const formData = new FormData();
     formData.append('titleEn', titleEn);
@@ -1948,9 +1984,13 @@ async function handleOnboardingFormSubmit(e) {
     formData.append('order', order);
     formData.append('active', active);
 
-    if (imageFile) {
-        formData.append('image', imageFile);
+    if (mediaFile) {
+        formData.append(isVideo ? 'video' : 'image', mediaFile);
     }
+
+    const submitBtn = e.target.querySelector('button[type="submit"]');
+    if (submitBtn) submitBtn.disabled = true;
+    if (isVideo) showToast(t('onboardingSavingVideo'), 'info');
 
     try {
         if (state.editingScreenId) {
@@ -1969,7 +2009,10 @@ async function handleOnboardingFormSubmit(e) {
 
         closeModal('onboarding-modal');
         loadOnboarding();
-    } catch (err) {}
+    } catch (err) {
+    } finally {
+        if (submitBtn) submitBtn.disabled = false;
+    }
 }
 
 async function deleteOnboardingScreen(screenId) {

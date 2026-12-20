@@ -31,6 +31,15 @@ const onboardingScreenSchema = new mongoose.Schema(
             type: String,
             default: null,
         },
+        video: {
+            type: String,
+            default: null,
+        },
+        mediaType: {
+            type: String,
+            enum: ['image', 'video'],
+            default: 'image',
+        },
         order: {
             type: Number,
             default: 0,

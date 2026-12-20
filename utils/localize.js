@@ -120,7 +120,7 @@ const isTextValue = (value) => {
 const SKIP_LOOSE_KEYS = new Set([
     'id', '_id', 'email', 'phone', 'password', 'token', 'slug', 'key', 'code', 'status',
     'role', 'method', 'type', 'provider', 'pricingUnit', 'discountType', 'targetType',
-    'dataType', 'currency', 'image', 'images', 'url', 'mapUrl', 'icon', 'paymentStatus',
+    'dataType', 'currency', 'image', 'images', 'video', 'mediaType', 'url', 'mapUrl', 'icon', 'paymentStatus',
     'bookingType', 'rentalType', 'pricingUnits', 'defaultPricingUnit', 'paymentMethod',
     'typeKey', 'kind', 'position', 'language', 'reference', 'active', 'hash',
     'firebaseUid', 'ownerEmail', 'contactEmail',

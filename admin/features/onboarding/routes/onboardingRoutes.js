@@ -10,15 +10,16 @@ const {
     reorder,
 } = require('../controllers/onboardingController');
 
-const { uploadSingle } = require('../../../middleware/uploadMiddleware');
+const { uploadOnboardingMedia } = require('../../../middleware/uploadMiddleware');
+const { processOnboardingMedia } = require('../middleware/processOnboardingMedia');
 const { protectAdmin, requireAdmin } = require('../../../middleware/authMiddleware');
 
 router.get('/', getAll);
 router.get('/:id', getOne);
 // reorder must be before /:id so Express doesn't match 'reorder' as an id
 router.patch('/reorder/bulk', protectAdmin, requireAdmin, reorder);
-router.post('/', protectAdmin, requireAdmin, ...uploadSingle('image', 'onboarding'), create);
-router.patch('/:id', protectAdmin, requireAdmin, ...uploadSingle('image', 'onboarding'), update);
+router.post('/', protectAdmin, requireAdmin, ...uploadOnboardingMedia('onboarding'), processOnboardingMedia, create);
+router.patch('/:id', protectAdmin, requireAdmin, ...uploadOnboardingMedia('onboarding'), processOnboardingMedia, update);
 router.delete('/:id', protectAdmin, requireAdmin, remove);
 
 module.exports = router;

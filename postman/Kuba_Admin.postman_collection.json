@@ -700,7 +700,7 @@
                 "onboarding"
               ]
             },
-            "description": "multipart. الصورة اختيارية في الحقل image.",
+            "description": "multipart. ارفع صورة في الحقل image أو فيديو في الحقل video. الفيديو يُضغط على السيرفر بعد الرفع ويُحفظ كـ MP4 مع صورة غلاف في image.",
             "body": {
               "mode": "formdata",
               "formdata": [
@@ -738,6 +738,12 @@
                   "key": "image",
                   "type": "file",
                   "src": []
+                },
+                {
+                  "key": "video",
+                  "type": "file",
+                  "src": [],
+                  "disabled": true
                 }
               ]
             }
@@ -801,6 +807,12 @@
                 },
                 {
                   "key": "image",
+                  "type": "file",
+                  "src": [],
+                  "disabled": true
+                },
+                {
+                  "key": "video",
                   "type": "file",
                   "src": [],
                   "disabled": true
