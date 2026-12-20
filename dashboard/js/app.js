@@ -151,7 +151,7 @@ const I18N = {
         confirmDeleteRegion: 'هل أنت متأكد من رغبتك في حذف هذه المنطقة نهائياً؟',
         unitTypes: 'أنواع الوحدات',
         advertisements: 'الإعلانات والشاليهات',
-        advertisementsSubtitle: 'إدارة إعلانات الوحدات، الشقق، والشاليهات التابعة لكل منطقة وتصنيف',
+        advertisementsSubtitle: 'اختَر نوع الإعلان من التبويبات، ثم فعّل أو أوقف أي إعلان من الكارت مباشرة.',
         addAdvertisement: 'إضافة إعلان جديد',
         adTitle: 'عنوان الإعلان',
         adType: 'نوع الوحدة',
@@ -335,7 +335,7 @@ const I18N = {
         confirmDeleteRegion: 'Are you sure you want to delete this region permanently?',
         unitTypes: 'Unit Types',
         advertisements: 'Advertisements & Chalets',
-        advertisementsSubtitle: 'Manage units, chalets and advertisements per region and category',
+        advertisementsSubtitle: 'Pick an ad type from the tabs, then activate or pause any listing from its card.',
         addAdvertisement: 'Add Advertisement',
         adTitle: 'Advertisement Title',
         adType: 'Unit Type',
@@ -405,6 +405,7 @@ const state = {
     locationSubTab: 'cities',
     selectedCityFilter: '',
     editingAdvertisementId: null,
+    adTypeFilter: '',
     adGalleryKeep: [],
     editingUnitTypeId: null,
     editingAttributeId: null,
@@ -1362,74 +1363,115 @@ function renderUsersTable() {
     const paginationEl = document.getElementById('users-pagination');
     if (!tbody) return;
 
+    const cards = document.getElementById('users-cards');
+    const roleLabel = { admin: 'مدير', owner: 'مالك', advertiser: 'معلن', user: 'مستخدم' };
+    const providerLabel = { google: 'Google', apple: 'Apple', local: 'كلمة مرور' };
+
     if (state.users.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="7" class="text-center py-8 text-slate-400">لا توجد نتائج مطابقة للبحث أو الفلتر</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="5" class="text-center py-8 text-slate-400">لا توجد نتائج مطابقة للبحث أو الفلتر</td></tr>`;
+        if (cards) cards.innerHTML = `<div class="card p-6 text-center text-xs text-slate-400">لا توجد نتائج مطابقة للبحث أو الفلتر</div>`;
         if (paginationEl) paginationEl.innerHTML = '';
         return;
     }
 
-    tbody.innerHTML = state.users.map(u => `
+    tbody.innerHTML = state.users.map((u) => {
+        const name = escapeHtmlText(u.name || 'غير محدد');
+        const email = escapeHtmlText(u.email || '—');
+        const phone = escapeHtmlText(u.phone || '—');
+        const initial = escapeHtmlText((u.name || u.email || 'U').trim().charAt(0).toUpperCase() || 'U');
+        const provider = u.provider || 'local';
+        return `
         <tr>
             <td>
-                <div class="flex items-center gap-3">
-                    <div class="w-8 h-8 rounded-full bg-[#eaf1ea] border border-[#c2d6c3] flex items-center justify-center font-bold text-[#2D4F2E] text-xs">
-                        ${(u.name || u.email || 'U')[0].toUpperCase()}
-                    </div>
-                    <div>
-                        <div class="font-bold text-slate-900">${u.name || '<span class="text-slate-400">غير محدد</span>'}</div>
-                        <div class="text-xs text-slate-400 font-mono">${u._id}</div>
+                <div class="user-identity">
+                    <div class="user-avatar">${initial}</div>
+                    <div class="min-w-0">
+                        <div class="user-identity-name">${name}</div>
+                        <div class="user-identity-meta">${providerLabel[provider] || escapeHtmlText(provider)}</div>
                     </div>
                 </div>
             </td>
             <td>
-                <div class="text-sm font-medium text-slate-800">${u.email}</div>
-                <div class="text-xs text-slate-400">${u.phone || '—'}</div>
-            </td>
-            <td>
-                <span class="badge ${u.provider === 'google' ? 'badge-info' : u.provider === 'apple' ? 'badge-brand' : 'badge-warning'}">
-                    <i class="fab fa-${u.provider === 'google' ? 'google' : u.provider === 'apple' ? 'apple' : 'key'}"></i> ${u.provider}
-                </span>
+                <div class="user-contact-email">${email}</div>
+                <div class="user-contact-phone">${phone}</div>
             </td>
             <td>
                 <span class="badge ${u.role === 'admin' ? 'badge-brand' : u.role === 'owner' || u.role === 'advertiser' ? 'badge-warning' : 'badge-info'}">
-                    ${{ admin: 'مدير', owner: 'مالك', advertiser: 'معلن', user: 'مستخدم' }[u.role] || u.role || 'مستخدم'}
+                    ${roleLabel[u.role] || escapeHtmlText(u.role || 'مستخدم')}
                 </span>
             </td>
             <td>
-                <span class="badge ${u.isEmailVerified ? 'badge-success' : 'badge-danger'}">
-                    ${u.isEmailVerified ? t('verified') : t('unverified')}
-                </span>
+                <div class="user-status">
+                    <span class="badge ${u.isEmailVerified ? 'badge-success' : 'badge-danger'}">
+                        ${u.isEmailVerified ? t('verified') : t('unverified')}
+                    </span>
+                    <label class="switch" title="${u.active ? 'نشط' : 'معطل'}">
+                        <input type="checkbox" ${u.active ? 'checked' : ''} onchange="toggleUserActive('${u._id}')">
+                        <span class="slider"></span>
+                    </label>
+                </div>
             </td>
             <td>
-                <label class="switch">
-                    <input type="checkbox" ${u.active ? 'checked' : ''} onchange="toggleUserActive('${u._id}')">
-                    <span class="slider"></span>
-                </label>
-            </td>
-            <td>
-                <div class="flex items-center gap-2">
-                    <button class="icon-btn" onclick="openEditUserModal('${u._id}')" title="${t('edit')}">
-                        <i class="fas fa-edit"></i>
+                <div class="user-row-actions">
+                    <button class="btn-secondary text-xs" onclick="openEditUserModal('${u._id}')">
+                        <i class="fas fa-pen"></i>
+                        <span>${t('edit')}</span>
                     </button>
                     <button class="icon-btn danger" onclick="deleteUser('${u._id}')" title="${t('delete')}">
                         <i class="fas fa-trash-alt"></i>
                     </button>
                 </div>
             </td>
-        </tr>
-    `).join('');
+        </tr>`;
+    }).join('');
 
-    // Pagination
+    if (cards) {
+        cards.innerHTML = state.users.map((u) => {
+            const name = escapeHtmlText(u.name || 'غير محدد');
+            const email = escapeHtmlText(u.email || '—');
+            const phone = escapeHtmlText(u.phone || '—');
+            const initial = escapeHtmlText((u.name || u.email || 'U').trim().charAt(0).toUpperCase() || 'U');
+            return `
+            <article class="user-card">
+                <div class="user-identity">
+                    <div class="user-avatar">${initial}</div>
+                    <div class="min-w-0">
+                        <div class="user-identity-name">${name}</div>
+                        <div class="user-contact-email">${email}</div>
+                        <div class="user-contact-phone">${phone}</div>
+                    </div>
+                </div>
+                <div class="user-card-meta">
+                    <span class="badge ${u.role === 'admin' ? 'badge-brand' : u.role === 'owner' || u.role === 'advertiser' ? 'badge-warning' : 'badge-info'}">${roleLabel[u.role] || 'مستخدم'}</span>
+                    <span class="badge ${u.isEmailVerified ? 'badge-success' : 'badge-danger'}">${u.isEmailVerified ? t('verified') : t('unverified')}</span>
+                    <label class="switch">
+                        <input type="checkbox" ${u.active ? 'checked' : ''} onchange="toggleUserActive('${u._id}')">
+                        <span class="slider"></span>
+                    </label>
+                </div>
+                <div class="user-row-actions">
+                    <button class="btn-secondary text-xs" onclick="openEditUserModal('${u._id}')">
+                        <i class="fas fa-pen"></i>
+                        <span>${t('edit')}</span>
+                    </button>
+                    <button class="icon-btn danger" onclick="deleteUser('${u._id}')" title="${t('delete')}">
+                        <i class="fas fa-trash-alt"></i>
+                    </button>
+                </div>
+            </article>`;
+        }).join('');
+    }
+
     if (paginationEl) {
         paginationEl.innerHTML = `
-            <div class="text-xs text-gray-400">
-                ${t('page')} ${state.usersPage} ${t('of')} ${state.usersTotalPages} (${state.usersTotal} ${t('users')})
+            <div class="users-pagination-info">
+                ${t('page')} ${state.usersPage} ${t('of')} ${state.usersTotalPages} · ${state.usersTotal} ${t('users')}
             </div>
-            <div class="flex gap-2">
-                <button class="btn-secondary text-xs py-1 px-3" ${state.usersPage <= 1 ? 'disabled style="opacity:0.5"' : ''} onclick="loadUsers(${state.usersPage - 1})">
+            <div class="page-actions">
+                <button class="btn-secondary text-xs" ${state.usersPage <= 1 ? 'disabled style="opacity:0.5"' : ''} onclick="loadUsers(${state.usersPage - 1})">
                     ${t('previous')}
                 </button>
-                <button class="btn-secondary text-xs py-1 px-3" ${state.usersPage >= state.usersTotalPages ? 'disabled style="opacity:0.5"' : ''} onclick="loadUsers(${state.usersPage + 1})">
+                <button class="btn-secondary text-xs" ${state.usersPage >= state.usersTotalPages ? 'disabled style="opacity:0.5"' : ''} onclick="loadUsers(${state.usersPage + 1})">
                     ${t('next')}
                 </button>
             </div>
@@ -1696,11 +1738,29 @@ async function viewListingRequest(requestId) {
     }
 }
 
+function setUserModalPreview(user) {
+    const preview = document.getElementById('user-modal-preview');
+    const subtitle = document.getElementById('user-modal-subtitle');
+    if (!preview) return;
+    if (!user) {
+        preview.classList.add('hidden');
+        if (subtitle) subtitle.textContent = state.lang === 'ar' ? 'أدخل بيانات الحساب والصلاحية.' : 'Enter account details and role.';
+        return;
+    }
+    preview.classList.remove('hidden');
+    const name = user.name || (state.lang === 'ar' ? 'مستخدم' : 'User');
+    document.getElementById('user-modal-avatar').textContent = (name || user.email || 'U').trim().charAt(0).toUpperCase();
+    document.getElementById('user-modal-preview-name').textContent = name;
+    document.getElementById('user-modal-preview-email').textContent = user.email || '—';
+    if (subtitle) subtitle.textContent = state.lang === 'ar' ? 'عدّل البيانات ثم احفظ التغييرات.' : 'Update the details, then save.';
+}
+
 function openAddUserModal() {
     state.editingUserId = null;
     document.getElementById('user-modal-title').textContent = t('addUser');
     document.getElementById('user-form').reset();
     document.getElementById('user-modal-password-container').classList.remove('hidden');
+    setUserModalPreview(null);
     document.getElementById('user-modal').classList.add('active');
 }
 
@@ -1709,7 +1769,7 @@ function openEditUserModal(userId) {
     if (!user) return;
 
     state.editingUserId = userId;
-    document.getElementById('user-modal-title').textContent = t('edit');
+    document.getElementById('user-modal-title').textContent = state.lang === 'ar' ? 'تعديل بيانات المستخدم' : 'Edit user';
     document.getElementById('user-modal-name').value = user.name || '';
     document.getElementById('user-modal-email').value = user.email || '';
     document.getElementById('user-modal-phone').value = user.phone || '';
@@ -1717,6 +1777,7 @@ function openEditUserModal(userId) {
     document.getElementById('user-modal-active').checked = user.active !== false;
     document.getElementById('user-modal-verified').checked = !!user.isEmailVerified;
     document.getElementById('user-modal-password-container').classList.add('hidden');
+    setUserModalPreview(user);
 
     document.getElementById('user-modal').classList.add('active');
 }
@@ -4686,21 +4747,57 @@ function scheduleAdvertisementsReload() {
     advertisementsReloadTimer = setTimeout(() => loadAdvertisementsTab(), 280);
 }
 
+function selectedAdTypeFilter() {
+    return document.getElementById('ad-filter-type')?.value || state.adTypeFilter || '';
+}
+
+function renderAdTypeTabs() {
+    const wrap = document.getElementById('ad-type-tabs');
+    if (!wrap) return;
+
+    const selected = selectedAdTypeFilter();
+    const allLabel = state.lang === 'en' ? 'All' : 'الكل';
+    const tabs = [
+        `<button type="button" class="ad-type-tab${selected ? '' : ' active'}" data-type="" role="tab" aria-selected="${selected ? 'false' : 'true'}" onclick="selectAdTypeTab('')">${allLabel}</button>`,
+        ...state.unitTypes.map((ut) => {
+            const id = String(ut.id || ut._id || '');
+            const label = fieldText(ut) || ut.slug || id;
+            const isActive = selected === id;
+            return `<button type="button" class="ad-type-tab${isActive ? ' active' : ''}" data-type="${escapeHtmlText(id)}" role="tab" aria-selected="${isActive ? 'true' : 'false'}" onclick="selectAdTypeTab('${id}')">${escapeHtmlText(label)}</button>`;
+        }),
+    ];
+
+    wrap.innerHTML = tabs.join('');
+}
+
+function selectAdTypeTab(typeId) {
+    const next = String(typeId || '');
+    state.adTypeFilter = next;
+    const hidden = document.getElementById('ad-filter-type');
+    if (hidden) hidden.value = next;
+    renderAdTypeTabs();
+    loadAdvertisementsTab();
+}
+
 async function loadAdvertisementsTab() {
     await ensureListingMeta();
+    renderAdTypeTabs();
 
     try {
         const search = document.getElementById('ad-search-input')?.value.trim() || '';
         const city = document.getElementById('ad-filter-city')?.value || '';
         const region = document.getElementById('ad-filter-region')?.value || '';
-        const type = document.getElementById('ad-filter-type')?.value || '';
+        const type = selectedAdTypeFilter();
         const active = document.getElementById('ad-filter-active')?.value || '';
 
         const params = new URLSearchParams();
         if (search) params.append('search', search);
         if (city) params.append('city', city);
         if (region) params.append('region', region);
-        if (type) params.append('type', type);
+        if (type) {
+            if (/^[a-f\d]{24}$/i.test(type)) params.append('unitType', type);
+            else params.append('type', type);
+        }
         if (active) params.append('active', active);
 
         const queryStr = params.toString() ? `?${params.toString()}` : '';
@@ -4732,7 +4829,7 @@ function renderAdvertisementsGrid() {
     if (!grid) return;
 
     if (state.advertisements.length === 0) {
-        grid.innerHTML = `<div class="col-span-full text-center py-10 text-slate-400 text-xs">لا توجد إعلانات أو وحدات مطابقة للبحث. اضغط "إضافة إعلان جديد" للبدء.</div>`;
+        grid.innerHTML = `<div class="ads-grid-empty">لا توجد إعلانات أو وحدات مطابقة للبحث. اضغط "إضافة إعلان جديد" للبدء.</div>`;
         return;
     }
 
@@ -4756,26 +4853,70 @@ function renderAdvertisementsGrid() {
         const regionName = ad.region?.name || (state.regions.find(r => (r.id || r._id) === (ad.region?._id || ad.region))?.name || '');
         const place = [cityName, regionName].filter(Boolean).join(' · ') || ad.location || 'بدون موقع';
         const ownerName = ad.owner ? (ad.owner.name || ad.owner.email || 'صاحب الإعلان') : 'بدون مالك';
+        const statusLabel = isActive ? 'نشط' : 'معطل';
 
         return `
-            <article class="ad-card">
+            <article class="ad-card${isActive ? '' : ' is-inactive'}" data-ad-id="${escapeHtmlText(String(adId))}">
                 <div class="ad-card-media">
                     <img src="${imgSrc}" alt="${escapeHtmlText(ad.title || '')}" loading="lazy" onerror="this.src='https://placehold.co/400x250?text=No+Image'">
-                    <span class="absolute top-2 start-2 badge ${isActive ? 'badge-success' : 'badge-danger'} text-[10px]">${isActive ? 'نشط' : 'معطل'}</span>
                 </div>
                 <div class="ad-card-body">
                     <div class="ad-card-title">${escapeHtmlText(ad.title || 'إعلان بدون عنوان')}</div>
                     <div class="ad-card-meta">${escapeHtmlText(typeName)} · ${escapeHtmlText(place)}</div>
                     <div class="ad-card-price">${Number(finalPrice).toLocaleString()} ج.م <span class="ad-card-meta">${pricingUnitLabel}</span></div>
                     <div class="ad-card-meta">${escapeHtmlText(ownerName)}</div>
+                    <label class="ad-card-status-row" title="تفعيل أو إيقاف الإعلان">
+                        <span class="ad-card-status-label">${statusLabel}</span>
+                        <span class="switch">
+                            <input type="checkbox" ${isActive ? 'checked' : ''} onchange="toggleAdvertisementActive('${adId}', this)">
+                            <span class="slider"></span>
+                        </span>
+                    </label>
                     <div class="ad-card-actions">
-                        <button type="button" onclick="openAdWorkspace('${adId}')" class="gold-btn">إدارة الإعلان</button>
+                        <button type="button" onclick="openAdWorkspace('${adId}')" class="gold-btn">إدارة</button>
                         <button type="button" onclick="deleteAdvertisement('${adId}')" class="btn-danger">${t('delete')}</button>
                     </div>
                 </div>
             </article>
         `;
     }).join('');
+}
+
+async function toggleAdvertisementActive(adId, input) {
+    const ad = state.advertisements.find((item) => String(item.id || item._id) === String(adId));
+    if (!ad || !input) return;
+
+    const newActive = Boolean(input.checked);
+    const previous = ad.active !== false;
+    if (newActive === previous) return;
+
+    input.disabled = true;
+    ad.active = newActive;
+    const card = input.closest('.ad-card');
+    const label = card?.querySelector('.ad-card-status-label');
+    if (card) card.classList.toggle('is-inactive', !newActive);
+    if (label) label.textContent = newActive ? 'نشط' : 'معطل';
+
+    try {
+        await apiFetch(`/api/v1/admin/advertisements/${adId}`, {
+            method: 'PATCH',
+            body: JSON.stringify({ active: newActive }),
+        });
+        showToast(newActive ? 'تم تفعيل الإعلان، أصبح معروضاً للعملاء' : 'تم إيقاف الإعلان، لن يظهر في نتائج البحث', 'success');
+
+        const activeFilter = document.getElementById('ad-filter-active')?.value || '';
+        if (activeFilter === 'true' || activeFilter === 'false') {
+            await loadAdvertisementsTab();
+            return;
+        }
+    } catch (err) {
+        ad.active = previous;
+        input.checked = previous;
+        if (card) card.classList.toggle('is-inactive', !previous);
+        if (label) label.textContent = previous ? 'نشط' : 'معطل';
+    } finally {
+        input.disabled = false;
+    }
 }
 
 function populateAdCategorySelect() {
@@ -4808,10 +4949,11 @@ function populateAdUnitTypeSelect() {
     }
 
     if (filterSelect) {
-        const currentFilterVal = filterSelect.value;
-        filterSelect.innerHTML = '<option value="">كل الأنواع</option>' + optionsHtml;
-        if (currentFilterVal) filterSelect.value = currentFilterVal;
+        if (state.adTypeFilter && !filterSelect.value) filterSelect.value = state.adTypeFilter;
+        else if (filterSelect.value) state.adTypeFilter = filterSelect.value;
     }
+
+    renderAdTypeTabs();
 }
 
 async function onAdUnitTypeChanged(existingAttributes = {}) {
@@ -9546,6 +9688,8 @@ function shiftOwnerClosureMonth(delta) {
     loadOwnerClosuresTab();
 }
 
+window.selectAdTypeTab = selectAdTypeTab;
+window.toggleAdvertisementActive = toggleAdvertisementActive;
 window.setOwnerClosureKind = setOwnerClosureKind;
 window.pickOwnerClosureDay = pickOwnerClosureDay;
 window.submitOwnerClosure = submitOwnerClosure;

@@ -17,7 +17,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="css/style.css?v=20261220b">
+    <link rel="stylesheet" href="css/style.css?v=20261220f">
     <link rel="icon" type="image/jpeg" href="images/kuba-logo.jpeg">
 </head>
 <body class="bg-[#f8faf9] text-slate-900">
@@ -598,7 +598,7 @@
                         <div class="page-head">
                             <div>
                                 <h2 class="text-lg font-bold text-slate-900" data-i18n="users">إدارة المستخدمين</h2>
-                                <p class="text-xs text-slate-500">إدارة حسابات التطبيق والصلاحيات والحالات</p>
+                                <p class="text-xs text-slate-500">ابحث، صفِّ الحسابات، وعدّل الصلاحية والحالة من مكان واحد.</p>
                             </div>
                             <div class="page-actions">
                                 <button onclick="openAddUserModal()" class="gold-btn text-xs">
@@ -612,65 +612,65 @@
                             </div>
                         </div>
 
-                        <!-- Filters & Search Bar -->
-                        <div class="card filter-bar bg-white grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
-                            <div class="lg:col-span-2 relative">
-                                <input type="text" id="user-search-input" oninput="loadUsers(1)" class="form-input text-xs ps-9" placeholder="ابحث بالاسم، البريد أو الهاتف..." data-i18n-placeholder="searchUsersPlaceholder">
-                                <i class="fas fa-search absolute top-3 start-3 text-slate-400 text-xs"></i>
-                            </div>
-
-                            <div>
+                        <div class="card filter-bar users-filters bg-white">
+                            <label class="users-filter-field users-filter-search">
+                                <span>بحث</span>
+                                <div class="relative">
+                                    <input type="text" id="user-search-input" oninput="loadUsers(1)" class="form-input text-xs ps-9" placeholder="الاسم، البريد أو الهاتف..." data-i18n-placeholder="searchUsersPlaceholder">
+                                    <i class="fas fa-search absolute top-3 start-3 text-slate-400 text-xs"></i>
+                                </div>
+                            </label>
+                            <label class="users-filter-field">
+                                <span>الصلاحية</span>
                                 <select id="user-filter-role" onchange="loadUsers(1)" class="form-select text-xs">
                                     <option value="" data-i18n="filterAll">كل الصلاحيات</option>
-                                    <option value="admin" data-i18n="roleAdmin">المدراء (Admin)</option>
-                                    <option value="owner">الملاك (Owner)</option>
-                                    <option value="advertiser">المعلنين (Advertiser)</option>
-                                    <option value="user" data-i18n="roleUser">المستخدمين (User)</option>
+                                    <option value="admin" data-i18n="roleAdmin">مدير</option>
+                                    <option value="owner">مالك</option>
+                                    <option value="advertiser">معلن</option>
+                                    <option value="user" data-i18n="roleUser">مستخدم</option>
                                 </select>
-                            </div>
-
-                            <div>
+                            </label>
+                            <label class="users-filter-field">
+                                <span>الحالة</span>
                                 <select id="user-filter-active" onchange="loadUsers(1)" class="form-select text-xs">
                                     <option value="" data-i18n="filterAll">كل الحالات</option>
                                     <option value="true" data-i18n="filterActive">نشط فقط</option>
                                     <option value="false" data-i18n="filterInactive">معطل فقط</option>
                                 </select>
-                            </div>
-
-                            <div>
+                            </label>
+                            <label class="users-filter-field">
+                                <span>التسجيل</span>
                                 <select id="user-filter-provider" onchange="loadUsers(1)" class="form-select text-xs">
-                                    <option value="" data-i18n="filterAll">كل طرق التسجيل</option>
-                                    <option value="local">Local (كلمة مرور)</option>
+                                    <option value="" data-i18n="filterAll">كل الطرق</option>
+                                    <option value="local">كلمة مرور</option>
                                     <option value="google">Google</option>
                                     <option value="apple">Apple</option>
                                 </select>
-                            </div>
+                            </label>
                         </div>
 
-                        <!-- Users Data Table -->
-                        <div class="card data-table-container bg-white">
-                            <table class="data-table">
+                        <div class="card data-table-container users-table-wrap bg-white">
+                            <table class="data-table users-table">
                                 <thead>
                                     <tr>
                                         <th data-i18n="user">المستخدم</th>
-                                        <th data-i18n="contact">الاتصال</th>
-                                        <th data-i18n="provider">طريقة التسجيل</th>
+                                        <th data-i18n="contact">التواصل</th>
                                         <th data-i18n="role">الصلاحية</th>
-                                        <th data-i18n="status">التوثيق</th>
-                                        <th data-i18n="active">التفعيل</th>
+                                        <th data-i18n="status">الحالة</th>
                                         <th data-i18n="actions">الإجراءات</th>
                                     </tr>
                                 </thead>
                                 <tbody id="users-table-body">
                                     <tr>
-                                        <td colspan="7" class="text-center py-8 text-slate-400">جاري تحميل بيانات المستخدمين...</td>
+                                        <td colspan="5" class="text-center py-8 text-slate-400">جاري تحميل بيانات المستخدمين...</td>
                                     </tr>
                                 </tbody>
                             </table>
                         </div>
 
-                        <!-- Pagination -->
-                        <div id="users-pagination" class="flex items-center justify-between pt-2"></div>
+                        <div id="users-cards" class="users-cards"></div>
+
+                        <div id="users-pagination" class="users-pagination"></div>
                     </section>
 
                     <!-- Listing requests from mobile app users -->
@@ -1179,7 +1179,7 @@
                         <div class="page-head">
                             <div>
                                 <h2 class="text-lg font-bold text-slate-900" data-i18n="advertisements">إدارة الإعلانات والشاليهات</h2>
-                                <p class="text-xs text-slate-500" data-i18n="advertisementsSubtitle">إدارة إعلانات الوحدات، الشقق، والشاليهات التابعة لكل منطقة وتصنيف</p>
+                                <p class="text-xs text-slate-500" data-i18n="advertisementsSubtitle">اختَر نوع الإعلان من التبويبات، ثم فعّل أو أوقف أي إعلان من الكارت مباشرة.</p>
                             </div>
                             <div class="page-actions">
                                 <button onclick="openAddAdvertisementModal()" class="gold-btn text-xs">
@@ -1193,9 +1193,17 @@
                             </div>
                         </div>
 
+                        <div class="ad-type-tabs-wrap">
+                            <div class="ad-type-tabs-label">نوع الإعلان</div>
+                            <div id="ad-type-tabs" class="ad-type-tabs" role="tablist" aria-label="أنواع الإعلانات">
+                                <button type="button" class="ad-type-tab active" data-type="" role="tab" aria-selected="true" onclick="selectAdTypeTab('')">الكل</button>
+                            </div>
+                            <input type="hidden" id="ad-filter-type" value="">
+                        </div>
+
                         <!-- Filter bar for advertisements -->
-                        <div class="card filter-bar bg-white grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3">
-                            <div class="lg:col-span-2 relative">
+                        <div class="card filter-bar ads-filters bg-white">
+                            <div class="ads-filter-search relative">
                                 <input type="text" id="ad-search-input" oninput="scheduleAdvertisementsReload()" class="form-input text-xs ps-9" placeholder="ابحث بعنوان الإعلان أو الموقع...">
                                 <i class="fas fa-search absolute top-3 start-3 text-slate-400 text-xs"></i>
                             </div>
@@ -1213,19 +1221,6 @@
                             </div>
 
                             <div>
-                                <select id="ad-filter-type" onchange="loadAdvertisementsTab()" class="form-select text-xs">
-                                    <option value="">كل الأنواع</option>
-                                    <option value="chalet">شاليه (Chalet)</option>
-                                    <option value="apartment">شقة (Apartment)</option>
-                                    <option value="hotel">فندق (Hotel)</option>
-                                    <option value="villa">فيلا (Villa)</option>
-                                    <option value="resort">منتجع (Resort)</option>
-                                    <option value="unit">وحدة (Unit)</option>
-                                    <option value="other">أخرى</option>
-                                </select>
-                            </div>
-
-                            <div>
                                 <select id="ad-filter-active" onchange="loadAdvertisementsTab()" class="form-select text-xs">
                                     <option value="">كل الحالات</option>
                                     <option value="true">نشط فقط</option>
@@ -1235,8 +1230,8 @@
                         </div>
 
                         <!-- Advertisements Grid -->
-                        <div id="advertisements-grid" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
-                            <div class="col-span-full text-center py-8 text-slate-400 text-xs">جاري تحميل الإعلانات والشاليهات...</div>
+                        <div id="advertisements-grid" class="ads-grid">
+                            <div class="ads-grid-empty">جاري تحميل الإعلانات والشاليهات...</div>
                         </div>
                     </section>
 
@@ -2237,57 +2232,76 @@
 
     <!-- ─── USER MODAL (ADD / EDIT) ────────────────────────────────────────── -->
     <div id="user-modal" class="modal-overlay">
-        <div class="modal-content p-6 bg-white">
-            <div class="flex items-center justify-between pb-4 mb-4 border-b border-slate-100">
-                <h3 id="user-modal-title" class="font-bold text-slate-900 text-base">إضافة مستخدم</h3>
-                <button onclick="closeModal('user-modal')" class="text-slate-400 hover:text-slate-700 text-xl font-bold">&times;</button>
+        <div class="modal-content user-modal-card bg-white">
+            <div class="user-modal-head">
+                <div>
+                    <h3 id="user-modal-title" class="font-bold text-slate-900 text-base">إضافة مستخدم</h3>
+                    <p id="user-modal-subtitle" class="user-modal-subtitle">أدخل بيانات الحساب والصلاحية.</p>
+                </div>
+                <button type="button" onclick="closeModal('user-modal')" class="icon-btn" title="إغلاق">&times;</button>
             </div>
 
-            <form id="user-form" class="space-y-4">
-                <div>
-                    <label class="block text-xs font-semibold text-slate-700 mb-1" data-i18n="name">الاسم</label>
-                    <input type="text" id="user-modal-name" class="form-input text-xs" placeholder="مثال: أحمد محمد">
+            <div id="user-modal-preview" class="user-modal-preview hidden">
+                <div id="user-modal-avatar" class="user-avatar">U</div>
+                <div class="min-w-0">
+                    <div id="user-modal-preview-name" class="user-modal-preview-name">—</div>
+                    <div id="user-modal-preview-email" class="user-modal-preview-email">—</div>
                 </div>
+            </div>
 
-                <div>
-                    <label class="block text-xs font-semibold text-slate-700 mb-1" data-i18n="email">البريد الإلكتروني</label>
-                    <input type="email" id="user-modal-email" required class="form-input text-xs" placeholder="user@example.com">
-                </div>
-
-                <div>
-                    <label class="block text-xs font-semibold text-slate-700 mb-1" data-i18n="phone">الهاتف</label>
-                    <input type="text" id="user-modal-phone" class="form-input text-xs" placeholder="+201000000000">
-                </div>
-
-                <div id="user-modal-password-container">
-                    <label class="block text-xs font-semibold text-slate-700 mb-1" data-i18n="password">كلمة المرور</label>
-                    <input type="password" id="user-modal-password" class="form-input text-xs" placeholder="•••••••• (8 أحرف على الأقل)">
-                </div>
-
-                <div class="grid grid-cols-2 gap-3">
-                    <div>
-                        <label class="block text-xs font-semibold text-slate-700 mb-1" data-i18n="role">الصلاحية</label>
+            <form id="user-form" class="user-modal-form">
+                <div class="user-modal-grid">
+                    <label class="user-modal-field">
+                        <span data-i18n="name">الاسم</span>
+                        <input type="text" id="user-modal-name" class="form-input text-xs" placeholder="مثال: أحمد محمد">
+                    </label>
+                    <label class="user-modal-field">
+                        <span data-i18n="phone">الهاتف</span>
+                        <input type="text" id="user-modal-phone" class="form-input text-xs" placeholder="+201000000000">
+                    </label>
+                    <label class="user-modal-field user-modal-span">
+                        <span data-i18n="email">البريد الإلكتروني</span>
+                        <input type="email" id="user-modal-email" required class="form-input text-xs" placeholder="user@example.com">
+                    </label>
+                    <label id="user-modal-password-container" class="user-modal-field user-modal-span">
+                        <span data-i18n="password">كلمة المرور</span>
+                        <input type="password" id="user-modal-password" class="form-input text-xs" placeholder="8 أحرف على الأقل">
+                    </label>
+                    <label class="user-modal-field user-modal-span">
+                        <span data-i18n="role">الصلاحية</span>
                         <select id="user-modal-role" class="form-select text-xs">
-                            <option value="user">مستخدم (User)</option>
-                            <option value="owner">مالك (Owner)</option>
-                            <option value="advertiser">معلن (Advertiser)</option>
-                            <option value="admin">مدير (Admin)</option>
+                            <option value="user">مستخدم</option>
+                            <option value="owner">مالك</option>
+                            <option value="advertiser">معلن</option>
+                            <option value="admin">مدير</option>
                         </select>
-                    </div>
-
-                    <div class="flex items-center gap-4 pt-5">
-                        <label class="flex items-center gap-2 cursor-pointer text-xs text-slate-700 font-medium">
-                            <input type="checkbox" id="user-modal-active" checked class="rounded border-slate-300 text-[#2D4F2E] focus:ring-[#2D4F2E]">
-                            <span data-i18n="active">نشط</span>
-                        </label>
-                        <label class="flex items-center gap-2 cursor-pointer text-xs text-slate-700 font-medium">
-                            <input type="checkbox" id="user-modal-verified" checked class="rounded border-slate-300 text-[#2D4F2E] focus:ring-[#2D4F2E]">
-                            <span data-i18n="verified">موثق</span>
-                        </label>
-                    </div>
+                    </label>
                 </div>
 
-                <div class="flex justify-end gap-2 pt-4 border-t border-slate-100">
+                <div class="user-modal-toggles">
+                    <label class="user-toggle">
+                        <span>
+                            <strong data-i18n="active">نشط</strong>
+                            <small>الحساب يقدر يدخل التطبيق</small>
+                        </span>
+                        <span class="switch">
+                            <input type="checkbox" id="user-modal-active" checked>
+                            <span class="slider"></span>
+                        </span>
+                    </label>
+                    <label class="user-toggle">
+                        <span>
+                            <strong data-i18n="verified">موثق</strong>
+                            <small>البريد متأكد منه</small>
+                        </span>
+                        <span class="switch">
+                            <input type="checkbox" id="user-modal-verified" checked>
+                            <span class="slider"></span>
+                        </span>
+                    </label>
+                </div>
+
+                <div class="user-modal-actions">
                     <button type="button" onclick="closeModal('user-modal')" class="btn-secondary text-xs" data-i18n="cancel">إلغاء</button>
                     <button type="submit" class="gold-btn text-xs" data-i18n="save">حفظ</button>
                 </div>
@@ -3896,7 +3910,7 @@
         </div>
     </div>
 
-    <script src="js/ui-phrases.js?v=20261220b" defer></script>
-    <script src="js/app.js?v=20261220b" defer></script>
+    <script src="js/ui-phrases.js?v=20261220f" defer></script>
+    <script src="js/app.js?v=20261220f" defer></script>
 </body>
 </html>
