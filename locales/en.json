@@ -5,7 +5,7 @@
         "logoutSuccess": "Logged out successfully.",
         "emailVerified": "Email verified successfully.",
         "verificationEmailSent": "If an account exists with that email, a verification link has been sent.",
-        "passwordResetEmailSent": "If an account exists with that email, a password reset OTP has been sent.",
+        "passwordResetEmailSent": "If an account exists with that email, a password reset OTP has been sent to the personal email.",
         "otpVerified": "OTP verified successfully. You can now reset your password.",
         "passwordResetSuccess": "Password reset successfully. You are now logged in.",
         "passwordChanged": "Password changed successfully.",

@@ -37,7 +37,7 @@ exports.getAllUsers = async (req, res, next) => {
 
         if (req.query.search) {
             const regex = new RegExp(req.query.search.trim(), 'i');
-            queryObj.$or = [{ name: regex }, { email: regex }, { phone: regex }];
+            queryObj.$or = [{ name: regex }, { email: regex }, { contactEmail: regex }, { phone: regex }];
         }
 
         if (req.query.role) {
@@ -310,7 +310,7 @@ exports.getUserById = async (req, res, next) => {
 
 exports.createUser = async (req, res, next) => {
     try {
-        const { name, email, phone, password, role, isEmailVerified, active } = req.body;
+        const { name, email, contactEmail, phone, password, role, isEmailVerified, active } = req.body;
 
         if (!email || !password) {
             return next(new APIError('errors.missingFields', 400));
@@ -321,9 +321,15 @@ exports.createUser = async (req, res, next) => {
             return next(new APIError('errors.emailAlreadyExists', 400));
         }
 
+        const normalizedContact = contactEmail ? String(contactEmail).toLowerCase().trim() : '';
+        if (normalizedContact && !/^\S+@\S+\.\S+$/.test(normalizedContact)) {
+            return next(new APIError('errors.invalidEmail', 400));
+        }
+
         const user = await User.create({
             name: name?.trim() || null,
             email: email.toLowerCase().trim(),
+            contactEmail: normalizedContact || null,
             phone: phone?.trim() || null,
             password,
             role: role || 'user',
@@ -353,10 +359,17 @@ exports.updateUser = async (req, res, next) => {
             return next(new APIError('errors.userNotFound', 404));
         }
 
-        const { name, phone, role, active, isEmailVerified, password } = req.body;
+        const { name, phone, role, active, isEmailVerified, password, contactEmail } = req.body;
 
         if (name !== undefined) user.name = name.trim();
         if (phone !== undefined) user.phone = phone.trim();
+        if (contactEmail !== undefined) {
+            const normalizedContact = String(contactEmail || '').toLowerCase().trim();
+            if (normalizedContact && !/^\S+@\S+\.\S+$/.test(normalizedContact)) {
+                return next(new APIError('errors.invalidEmail', 400));
+            }
+            user.contactEmail = normalizedContact || null;
+        }
         if (role !== undefined) user.role = role;
         if (active !== undefined) user.active = active === true || active === 'true';
         if (isEmailVerified !== undefined) user.isEmailVerified = isEmailVerified === true || isEmailVerified === 'true';

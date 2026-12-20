@@ -194,7 +194,7 @@ exports.updateMe = async (req, res, next) => {
             return next(new APIError('errors.userNotFound', 404));
         }
 
-        const { name, phone } = req.body;
+        const { name, phone, contactEmail } = req.body;
         if (name !== undefined) {
             const trimmedName = String(name).trim();
             if (!trimmedName) {
@@ -204,6 +204,13 @@ exports.updateMe = async (req, res, next) => {
         }
         if (phone !== undefined) {
             user.phone = String(phone).trim() || null;
+        }
+        if (contactEmail !== undefined) {
+            const normalizedContact = String(contactEmail || '').toLowerCase().trim();
+            if (normalizedContact && !/^\S+@\S+\.\S+$/.test(normalizedContact)) {
+                return next(new APIError('errors.invalidEmail', 400));
+            }
+            user.contactEmail = normalizedContact || null;
         }
 
         await user.save();
@@ -274,14 +281,34 @@ const sendResetNotice = (req, res) => res.status(200).json({
     message: req.t ? req.t('messages.passwordResetEmailSent') : 'If an account exists, a reset code was sent.',
 });
 
+const dashboardResetSelect = (extraSelect = '') =>
+    `+password +active +passwordResetOtp +passwordResetOtpExpires +passwordResetToken +passwordResetExpires ${extraSelect}`.trim();
+
+const isEligibleDashboardResetUser = (user) => {
+    if (!user || !dashboardRoles.has(user.role) || user.active === false) return false;
+    if (user.provider && user.provider !== 'local') return false;
+    return true;
+};
+
 const findDashboardResetUser = async (email, extraSelect = '') => {
     const normalizedEmail = resolveLoginEmail(email);
-    const user = await User.findOne({ email: normalizedEmail })
-        .select(`+password +active +passwordResetOtp +passwordResetOtpExpires +passwordResetToken +passwordResetExpires ${extraSelect}`.trim());
+    const select = dashboardResetSelect(extraSelect);
 
-    if (!user || !dashboardRoles.has(user.role) || user.active === false) return null;
-    if (user.provider && user.provider !== 'local') return null;
-    return user;
+    const byLoginEmail = await User.findOne({ email: normalizedEmail }).select(select);
+    if (isEligibleDashboardResetUser(byLoginEmail)) return byLoginEmail;
+
+    const byContactEmail = await User.find({
+        contactEmail: normalizedEmail,
+        role: { $in: [...dashboardRoles] },
+    }).select(select);
+
+    const eligible = byContactEmail.filter(isEligibleDashboardResetUser);
+    return eligible.length === 1 ? eligible[0] : null;
+};
+
+const resetOtpDestination = (user) => {
+    const personalEmail = String(user?.contactEmail || '').toLowerCase().trim();
+    return personalEmail || user.email;
 };
 
 exports.forgotPassword = async (req, res, next) => {
@@ -307,7 +334,7 @@ exports.forgotPassword = async (req, res, next) => {
         await user.save({ validateBeforeSave: false });
 
         try {
-            await sendPasswordResetOtpEmail(user.email, user.name, otp, req.locale);
+            await sendPasswordResetOtpEmail(resetOtpDestination(user), user.name, otp, req.locale);
         } catch (emailErr) {
             console.error('[admin forgotPassword] SMTP error:', emailErr);
             user.passwordResetOtp = undefined;

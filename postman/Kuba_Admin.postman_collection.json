@@ -2,7 +2,7 @@
   "info": {
     "name": "Kuba — Admin Dashboard",
     "_postman_id": "kuba-admin-dashboard",
-    "description": "مجموعة طلبات لوحة تحكم الأدمن (مدير عام).\nكل الطلبات تحت /api/v1/admin ما عدا الغرف الفندقية اللي تحت /api/v1/rooms و /api/v1/advertisements/:id/rooms.\nسجل دخول الأول عشان التوكن يتحفظ في المتغير token.\nحساب الأدمن المحلي الافتراضي: admin@kuba-app.com / Admin@123456\nالعمليات اللي عليها requireAdmin مسموحة لدور admin فقط.",
+    "description": "مجموعة طلبات لوحة تحكم الأدمن (مدير عام).\nكل الطلبات تحت /api/v1/admin ما عدا الغرف الفندقية اللي تحت /api/v1/rooms و /api/v1/advertisements/:id/rooms.\nسجل دخول الأول عشان التوكن يتحفظ في المتغير token.\nحساب الأدمن المحلي الافتراضي: admin@kuba-app.com / Admin@123456\nالعمليات اللي عليها requireAdmin مسموحة لدور admin فقط.\nتعيين صاحب الإعلان يحتاج contactEmail: الإيميل الشخصي اللي هيوصل عليه OTP. لو الإيميل الشخصي موجود قبل كده تمام.\nنسيت كلمة المرور: POST /admin/auth/forgot-password ثم OTP ثم PATCH /admin/auth/reset-password/:token. تقدر تبعت بريد الدخول أو الإيميل الشخصي، والرمز يوصل على الإيميل الشخصي لو موجود.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "auth": {
@@ -99,6 +99,48 @@
       "value": "",
       "type": "string",
       "description": "Reset token from verify-reset-otp."
+    },
+    {
+      "key": "otp",
+      "value": "",
+      "type": "string",
+      "description": "OTP from email. Paste it before Verify Reset OTP."
+    },
+    {
+      "key": "contactEmail",
+      "value": "owner.personal@example.com",
+      "type": "string",
+      "description": "Personal email of the listing owner."
+    },
+    {
+      "key": "blockedPeriodId",
+      "value": "",
+      "type": "string",
+      "description": "Saved after Close Days."
+    },
+    {
+      "key": "notificationId",
+      "value": "",
+      "type": "string",
+      "description": "Saved after List Notifications."
+    },
+    {
+      "key": "paymentMethodId",
+      "value": "",
+      "type": "string",
+      "description": "Payment method id."
+    },
+    {
+      "key": "ownerEmail",
+      "value": "listing-owner@example.com",
+      "type": "string",
+      "description": "Dashboard login email for a listing owner."
+    },
+    {
+      "key": "ownerPassword",
+      "value": "Password123",
+      "type": "string",
+      "description": "Dashboard password for a listing owner."
     }
   ],
   "item": [
@@ -149,6 +191,7 @@
                 "exec": [
                   "const res = pm.response.json();",
                   "if (res.token) pm.collectionVariables.set(\"token\", res.token);",
+                  "try { pm.environment.set(\"token\", res.token || \"\"); } catch (_) {}",
                   "const user = res.data && res.data.user;",
                   "if (user) {",
                   "  const id = user.id || user._id;",
@@ -210,6 +253,7 @@
                 "exec": [
                   "const res = pm.response.json();",
                   "if (res.token) pm.collectionVariables.set(\"token\", res.token);",
+                  "try { pm.environment.set(\"token\", res.token || \"\"); } catch (_) {}",
                   "const user = res.data && res.data.user;",
                   "if (user) {",
                   "  const id = user.id || user._id;",
@@ -271,6 +315,7 @@
                 "exec": [
                   "const res = pm.response.json();",
                   "if (res.token) pm.collectionVariables.set(\"token\", res.token);",
+                  "try { pm.environment.set(\"token\", res.token || \"\"); } catch (_) {}",
                   "pm.test('apple admin login returns admin role', function () {",
                   "    pm.expect(res.data && res.data.role).to.eql('admin');",
                   "    pm.expect(res.data.provider).to.eql('apple');",
@@ -320,10 +365,10 @@
                 "me"
               ]
             },
-            "description": "تحديث الاسم والموبايل للحساب الحالي.",
+            "description": "تحديث الاسم والموبايل والإيميل الشخصي للحساب الحالي. الإيميل الشخصي مش لازم يكون unique.",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"name\": \"Super Admin\",\n  \"phone\": \"01000000000\"\n}",
+              "raw": "{\n  \"name\": \"Super Admin\",\n  \"phone\": \"01000000000\",\n  \"contactEmail\": \"owner.personal@example.com\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -353,10 +398,10 @@
                 "change-password"
               ]
             },
-            "description": "تغيير كلمة مرور الحساب الحالي. newPassword لازم 8 أحرف على الأقل.",
+            "description": "تغيير كلمة مرور الحساب الحالي. newPassword لازم 8 أحرف على الأقل. currentPassword اختياري.",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"newPassword\": \"NewPassword123\",\n  \"confirmPassword\": \"NewPassword123\"\n}",
+              "raw": "{\n  \"currentPassword\": \"Admin@123456\",\n  \"newPassword\": \"NewPassword123\",\n  \"confirmPassword\": \"NewPassword123\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -386,13 +431,49 @@
                 "forgot-password"
               ]
             },
-            "description": "يبعت OTP من 6 أرقام لحساب لوحة التحكم. الرد عام حتى لو الحساب مش موجود.",
+            "description": "يبعت OTP من 6 أرقام. تقدر تبعت بريد تسجيل الدخول أو الإيميل الشخصي. الرمز بيتبعت على الإيميل الشخصي لو موجود، وإلا على بريد الدخول. الرد عام حتى لو الحساب مش موجود.",
             "auth": {
               "type": "noauth"
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"email\": \"owner@example.com\"\n}",
+              "raw": "{\n  \"email\": \"{{ownerEmail}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Forgot Password (personal email)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/admin/auth/forgot-password",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "auth",
+                "forgot-password"
+              ]
+            },
+            "description": "نفس مسار نسيت كلمة المرور، لكن بالإيميل الشخصي. الرمز بيتبعت على الإيميل الشخصي. لو أكتر من حساب بنفس الإيميل الشخصي استخدم بريد الدخول.",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{contactEmail}}\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -422,20 +503,37 @@
                 "verify-reset-otp"
               ]
             },
-            "description": "بعد التأكد من الرمز بيرجع resetToken صالح 10 دقائق.",
+            "description": "بعد التأكد من الرمز بيرجع resetToken صالح 10 دقائق. ينفع تبعت بريد الدخول أو الإيميل الشخصي اللي استخدمته في Forgot Password.",
             "auth": {
               "type": "noauth"
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"email\": \"owner@example.com\",\n  \"otp\": \"123456\"\n}",
+              "raw": "{\n  \"email\": \"{{ownerEmail}}\",\n  \"otp\": \"{{otp}}\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
                 }
               }
             }
-          }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const res = pm.response.json();",
+                  "if (res.resetToken) pm.collectionVariables.set(\"resetToken\", res.resetToken);",
+                  "try { pm.environment.set(\"resetToken\", res.resetToken); } catch (_) {}",
+                  "pm.test(\"OTP verification returns resetToken\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  pm.expect(res.resetToken).to.be.a(\"string\").and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ]
         },
         {
           "name": "Reset Password",
@@ -472,7 +570,22 @@
                 }
               }
             }
-          }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const res = pm.response.json();",
+                  "if (res.token) pm.collectionVariables.set(\"token\", res.token);",
+                  "try { pm.environment.set(\"token\", res.token || \"\"); } catch (_) {}",
+                  "pm.collectionVariables.set(\"resetToken\", \"\");",
+                  "try { pm.environment.set(\"resetToken\", \"\"); } catch (_) {}"
+                ]
+              }
+            }
+          ]
         }
       ]
     },
@@ -623,17 +736,30 @@
                 "users"
               ]
             },
-            "description": "email و password مطلوبين. role: user | admin | owner | advertiser.",
+            "description": "email و password مطلوبين. role: user | admin | owner | advertiser. contactEmail هو الإيميل الشخصي، ومش لازم يكون unique.",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"name\": \"صاحب إعلان جديد\",\n  \"email\": \"owner@example.com\",\n  \"phone\": \"01000000000\",\n  \"password\": \"Password123\",\n  \"role\": \"owner\",\n  \"active\": true,\n  \"isEmailVerified\": true\n}",
+              "raw": "{\n  \"name\": \"صاحب إعلان جديد\",\n  \"email\": \"owner@example.com\",\n  \"contactEmail\": \"owner.personal@example.com\",\n  \"phone\": \"01000000000\",\n  \"password\": \"Password123\",\n  \"role\": \"owner\",\n  \"active\": true,\n  \"isEmailVerified\": true\n}",
               "options": {
                 "raw": {
                   "language": "json"
                 }
               }
             }
-          }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const user = pm.response.json()?.data?.user;",
+                  "const id = user && (user.id || user._id);",
+                  "if (id) pm.collectionVariables.set(\"userId\", String(id));"
+                ]
+              }
+            }
+          ]
         },
         {
           "name": "Update User",
@@ -662,10 +788,10 @@
                 }
               ]
             },
-            "description": "الحقول المقبولة: name, phone, role, active, isEmailVerified, password (8 أحرف على الأقل).",
+            "description": "الحقول المقبولة: name, phone, contactEmail, role, active, isEmailVerified, password (8 أحرف على الأقل).",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"name\": \"اسم محدّث\",\n  \"phone\": \"01011111111\",\n  \"role\": \"owner\",\n  \"active\": true,\n  \"isEmailVerified\": true\n}",
+              "raw": "{\n  \"name\": \"اسم محدّث\",\n  \"phone\": \"01011111111\",\n  \"contactEmail\": \"owner.personal@example.com\",\n  \"role\": \"owner\",\n  \"active\": true,\n  \"isEmailVerified\": true\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -738,13 +864,32 @@
             "header": [],
             "url": {
               "raw": "{{baseUrl}}/admin/register-as-owner?status=pending&page=1&limit=10",
-              "host": ["{{baseUrl}}"],
-              "path": ["admin", "register-as-owner"],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "register-as-owner"
+              ],
               "query": [
-                { "key": "status", "value": "pending", "description": "pending | approved | rejected" },
-                { "key": "page", "value": "1" },
-                { "key": "limit", "value": "10" },
-                { "key": "search", "value": "", "disabled": true }
+                {
+                  "key": "status",
+                  "value": "pending",
+                  "description": "pending | approved | rejected"
+                },
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "limit",
+                  "value": "10"
+                },
+                {
+                  "key": "search",
+                  "value": "",
+                  "disabled": true
+                }
               ]
             },
             "description": "يعرض طلبات إضافة إعلان من مستخدمين يريدون التسجيل كمقدّم خدمة."
@@ -757,9 +902,20 @@
             "header": [],
             "url": {
               "raw": "{{baseUrl}}/admin/register-as-owner/:id",
-              "host": ["{{baseUrl}}"],
-              "path": ["admin", "register-as-owner", ":id"],
-              "variable": [{ "key": "id", "value": "{{ownerRequestId}}" }]
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "register-as-owner",
+                ":id"
+              ],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "{{ownerRequestId}}"
+                }
+              ]
             }
           }
         },
@@ -767,17 +923,38 @@
           "name": "Approve Owner Request",
           "request": {
             "method": "PATCH",
-            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
             "body": {
               "mode": "raw",
               "raw": "{\n  \"notes\": \"\"\n}",
-              "options": { "raw": { "language": "json" } }
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
             },
             "url": {
               "raw": "{{baseUrl}}/admin/register-as-owner/:id/approve",
-              "host": ["{{baseUrl}}"],
-              "path": ["admin", "register-as-owner", ":id", "approve"],
-              "variable": [{ "key": "id", "value": "{{ownerRequestId}}" }]
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "register-as-owner",
+                ":id",
+                "approve"
+              ],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "{{ownerRequestId}}"
+                }
+              ]
             },
             "description": "يفعّل الحساب (owner) والإعلان (published) ويرسل إيميل القبول."
           }
@@ -786,17 +963,38 @@
           "name": "Reject Owner Request",
           "request": {
             "method": "PATCH",
-            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
             "body": {
               "mode": "raw",
               "raw": "{\n  \"rejectionReason\": \"الصور غير واضحة\",\n  \"notes\": \"\"\n}",
-              "options": { "raw": { "language": "json" } }
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
             },
             "url": {
               "raw": "{{baseUrl}}/admin/register-as-owner/:id/reject",
-              "host": ["{{baseUrl}}"],
-              "path": ["admin", "register-as-owner", ":id", "reject"],
-              "variable": [{ "key": "id", "value": "{{ownerRequestId}}" }]
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "register-as-owner",
+                ":id",
+                "reject"
+              ],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "{{ownerRequestId}}"
+                }
+              ]
             }
           }
         }
@@ -2028,6 +2226,74 @@
           ]
         },
         {
+          "name": "Search Advertisements",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/admin/advertisements/search?search=&city={{cityId}}&limit=20",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "advertisements",
+                "search"
+              ],
+              "query": [
+                {
+                  "key": "search",
+                  "value": "",
+                  "disabled": true
+                },
+                {
+                  "key": "city",
+                  "value": "{{cityId}}",
+                  "disabled": true
+                },
+                {
+                  "key": "limit",
+                  "value": "20"
+                }
+              ]
+            },
+            "description": "بحث إعلانات لوحة التحكم. نفس الفلاتر متاحة كمان على POST /admin/advertisements/search."
+          }
+        },
+        {
+          "name": "Search Advertisements (POST)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/admin/advertisements/search",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "advertisements",
+                "search"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"search\": \"\",\n  \"city\": \"{{cityId}}\",\n  \"limit\": 20\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "بحث إعلانات لوحة التحكم بجسم JSON."
+          }
+        },
+        {
           "name": "Get Advertisement",
           "request": {
             "method": "GET",
@@ -2215,10 +2481,10 @@
                 }
               ]
             },
-            "description": "أدمن فقط. يربط مستخدم موجود ويحوّل دوره إلى owner لو كان user.",
+            "description": "أدمن فقط. يربط مستخدم موجود ويحوّل دوره إلى owner لو كان user. contactEmail مطلوب لو الحساب لسه مالوش إيميل شخصي. لو الإيميل الشخصي موجود قبل كده تمام.",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"userId\": \"{{userId}}\"\n}",
+              "raw": "{\n  \"userId\": \"{{userId}}\",\n  \"contactEmail\": \"owner.personal@example.com\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -2255,17 +2521,31 @@
                 }
               ]
             },
-            "description": "أدمن فقط. ينشئ حساب owner ويربطه بالإعلان. password 8 أحرف على الأقل لو الحساب موجود وعايز تغيّر الباسورد.",
+            "description": "أدمن فقط. ينشئ حساب owner ويربطه بالإعلان. contactEmail هو الإيميل الشخصي اللي هيوصل عليه OTP. لو الحساب موجود وعنده contactEmail محفوظ، تقدر تسيبه. الإيميل الشخصي مش unique.",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"name\": \"صاحب الإعلان\",\n  \"email\": \"listing-owner@example.com\",\n  \"phone\": \"01022222222\",\n  \"password\": \"Password123\"\n}",
+              "raw": "{\n  \"name\": \"صاحب الإعلان\",\n  \"email\": \"listing-owner@example.com\",\n  \"contactEmail\": \"owner.personal@example.com\",\n  \"phone\": \"01022222222\",\n  \"password\": \"Password123\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
                 }
               }
             }
-          }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const owner = pm.response.json()?.data?.owner;",
+                  "const id = owner && (owner.id || owner._id);",
+                  "if (id) pm.collectionVariables.set(\"userId\", String(id));",
+                  "if (owner?.contactEmail) pm.collectionVariables.set(\"contactEmail\", owner.contactEmail);"
+                ]
+              }
+            }
+          ]
         },
         {
           "name": "Unlink Owner",
@@ -2447,6 +2727,167 @@
                 }
               }
             }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Closed Times",
+      "description": "الأدمن يقفل أيام أو شهر أو ساعات لأي إعلان. صاحب الإعلان يستخدم نفس المسارات على إعلاناته فقط.",
+      "item": [
+        {
+          "name": "List Closed Times",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/admin/advertisements/{{advertisementId}}/blocked-periods",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "advertisements",
+                "{{advertisementId}}",
+                "blocked-periods"
+              ]
+            },
+            "description": "صاحب الإعلان أو الأدمن. بيرجع الفترات اللي لسه سارية."
+          }
+        },
+        {
+          "name": "Close Days",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/admin/advertisements/{{advertisementId}}/blocked-periods",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "advertisements",
+                "{{advertisementId}}",
+                "blocked-periods"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"kind\": \"days\",\n  \"startDay\": \"2026-12-24\",\n  \"endDay\": \"2026-12-26\",\n  \"note\": \"ضغط حجوزات\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "kind: days. startDay و endDay بصيغة YYYY-MM-DD وشاملين. room اختياري لغرفة فندق."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const block = pm.response.json()?.data?.blockedPeriod;",
+                  "if (block?.id) pm.collectionVariables.set(\"blockedPeriodId\", block.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Close a Month",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/admin/advertisements/{{advertisementId}}/blocked-periods",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "advertisements",
+                "{{advertisementId}}",
+                "blocked-periods"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"kind\": \"month\",\n  \"month\": \"2026-12\",\n  \"note\": \"الشهر مقفول\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "kind: month. month بصيغة YYYY-MM."
+          }
+        },
+        {
+          "name": "Close Hours",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/admin/advertisements/{{advertisementId}}/blocked-periods",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "advertisements",
+                "{{advertisementId}}",
+                "blocked-periods"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"kind\": \"hours\",\n  \"date\": \"2026-12-20\",\n  \"startTime\": \"14:00\",\n  \"endTime\": \"18:00\",\n  \"note\": \"الساعات دي مش متاحة\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "kind: hours. date و startTime و endTime في نفس اليوم."
+          }
+        },
+        {
+          "name": "Reopen a Closed Time",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/admin/advertisements/{{advertisementId}}/blocked-periods/{{blockedPeriodId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "advertisements",
+                "{{advertisementId}}",
+                "blocked-periods",
+                "{{blockedPeriodId}}"
+              ]
+            },
+            "description": "يمسح فترة إغلاق واحدة."
           }
         }
       ]
@@ -2932,6 +3373,30 @@
           ]
         },
         {
+          "name": "Get Room",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/rooms/:id",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "rooms",
+                ":id"
+              ],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "{{roomId}}"
+                }
+              ]
+            },
+            "description": "تفاصيل غرفة واحدة."
+          }
+        },
+        {
           "name": "Create Room",
           "request": {
             "method": "POST",
@@ -3097,8 +3562,13 @@
             "header": [],
             "url": {
               "raw": "{{baseUrl}}/admin/payment-methods",
-              "host": ["{{baseUrl}}"],
-              "path": ["admin", "payment-methods"]
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "payment-methods"
+              ]
             },
             "description": "Requires admin. Returns on_arrival plus any platforms. Active methods are what the app shows."
           }
@@ -3116,12 +3586,21 @@
             "body": {
               "mode": "raw",
               "raw": "{\n  \"name\": \"InstaPay\",\n  \"nameAr\": \"إنستاباي\",\n  \"subtitle\": \"Transfer from the app\",\n  \"subtitleAr\": \"تحويل من التطبيق\",\n  \"requiresTerms\": true\n}",
-              "options": { "raw": { "language": "json" } }
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
             },
             "url": {
               "raw": "{{baseUrl}}/admin/payment-methods",
-              "host": ["{{baseUrl}}"],
-              "path": ["admin", "payment-methods"]
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "payment-methods"
+              ]
             },
             "description": "Requires admin. The key is generated from the English name. The platform shows in the app only while active."
           }
@@ -3139,12 +3618,22 @@
             "body": {
               "mode": "raw",
               "raw": "{\n  \"active\": false\n}",
-              "options": { "raw": { "language": "json" } }
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
             },
             "url": {
               "raw": "{{baseUrl}}/admin/payment-methods/{{paymentMethodId}}",
-              "host": ["{{baseUrl}}"],
-              "path": ["admin", "payment-methods", "{{paymentMethodId}}"]
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "payment-methods",
+                "{{paymentMethodId}}"
+              ]
             },
             "description": "Requires admin. Hide a platform with active:false. Pay on arrival cannot be hidden or deleted."
           }
@@ -3156,8 +3645,14 @@
             "header": [],
             "url": {
               "raw": "{{baseUrl}}/admin/payment-methods/{{paymentMethodId}}",
-              "host": ["{{baseUrl}}"],
-              "path": ["admin", "payment-methods", "{{paymentMethodId}}"]
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "payment-methods",
+                "{{paymentMethodId}}"
+              ]
             },
             "description": "Requires admin. Pay on arrival cannot be deleted."
           }
@@ -3175,8 +3670,13 @@
             "header": [],
             "url": {
               "raw": "{{baseUrl}}/admin/privacy-policy",
-              "host": ["{{baseUrl}}"],
-              "path": ["admin", "privacy-policy"]
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "privacy-policy"
+              ]
             },
             "description": "Returns the saved policy plus url, urlEn, and urlAr for Google Play and the App Store."
           }
@@ -3197,8 +3697,13 @@
             },
             "url": {
               "raw": "{{baseUrl}}/admin/privacy-policy",
-              "host": ["{{baseUrl}}"],
-              "path": ["admin", "privacy-policy"]
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "privacy-policy"
+              ]
             },
             "description": "Admin only. Updates the public page at /privacy-policy."
           }
@@ -3216,16 +3721,56 @@
             "header": [],
             "url": {
               "raw": "{{baseUrl}}/admin/notifications/audience?target=city&cityId={{cityId}}",
-              "host": ["{{baseUrl}}"],
-              "path": ["admin", "notifications", "audience"],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "notifications",
+                "audience"
+              ],
               "query": [
-                { "key": "target", "value": "city", "description": "user | users | city | region" },
-                { "key": "cityId", "value": "{{cityId}}" },
-                { "key": "regionId", "value": "{{regionId}}", "disabled": true },
-                { "key": "userIds", "value": "{{userId}}", "disabled": true }
+                {
+                  "key": "target",
+                  "value": "city",
+                  "description": "user | users | city | region"
+                },
+                {
+                  "key": "cityId",
+                  "value": "{{cityId}}"
+                },
+                {
+                  "key": "regionId",
+                  "value": "{{regionId}}",
+                  "disabled": true
+                },
+                {
+                  "key": "userIds",
+                  "value": "{{userId}}",
+                  "disabled": true
+                }
               ]
             },
             "description": "Admin only. Counts matching users and devices that already registered an FCM token. Does not send."
+          }
+        },
+        {
+          "name": "List Recipients",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/admin/notifications/recipients",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "notifications",
+                "recipients"
+              ]
+            },
+            "description": "Admin only. Users that can receive a notification."
           }
         },
         {
@@ -3236,20 +3781,62 @@
             "body": {
               "mode": "formdata",
               "formdata": [
-                { "key": "target", "value": "user", "type": "text", "description": "user | users | city | region" },
-                { "key": "userIds", "value": "{{userId}}", "type": "text", "description": "One id, or comma-separated ids when target is users" },
-                { "key": "cityId", "value": "{{cityId}}", "type": "text", "disabled": true },
-                { "key": "regionId", "value": "{{regionId}}", "type": "text", "disabled": true },
-                { "key": "title", "value": "عرض جديد", "type": "text" },
-                { "key": "body", "value": "في شاليه متاح النهارده في الغردقة", "type": "text" },
-                { "key": "image", "type": "file", "disabled": true },
-                { "key": "imageUrl", "value": "https://example.com/offer.jpg", "type": "text", "disabled": true }
+                {
+                  "key": "target",
+                  "value": "user",
+                  "type": "text",
+                  "description": "user | users | city | region"
+                },
+                {
+                  "key": "userIds",
+                  "value": "{{userId}}",
+                  "type": "text",
+                  "description": "One id, or comma-separated ids when target is users"
+                },
+                {
+                  "key": "cityId",
+                  "value": "{{cityId}}",
+                  "type": "text",
+                  "disabled": true
+                },
+                {
+                  "key": "regionId",
+                  "value": "{{regionId}}",
+                  "type": "text",
+                  "disabled": true
+                },
+                {
+                  "key": "title",
+                  "value": "عرض جديد",
+                  "type": "text"
+                },
+                {
+                  "key": "body",
+                  "value": "في شاليه متاح النهارده في الغردقة",
+                  "type": "text"
+                },
+                {
+                  "key": "image",
+                  "type": "file",
+                  "disabled": true
+                },
+                {
+                  "key": "imageUrl",
+                  "value": "https://example.com/offer.jpg",
+                  "type": "text",
+                  "disabled": true
+                }
               ]
             },
             "url": {
               "raw": "{{baseUrl}}/admin/notifications",
-              "host": ["{{baseUrl}}"],
-              "path": ["admin", "notifications"]
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "notifications"
+              ]
             },
             "description": "Admin only. Sends a push, with an optional image, to the chosen audience."
           }
@@ -3261,13 +3848,76 @@
             "header": [],
             "url": {
               "raw": "{{baseUrl}}/admin/notifications",
-              "host": ["{{baseUrl}}"],
-              "path": ["admin", "notifications"]
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "notifications"
+              ]
             },
             "description": "Admin only. Previously sent notifications."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const res = pm.response.json();",
+                  "const list = res.data && (res.data.notifications || res.data);",
+                  "const first = Array.isArray(list) ? list[0] : null;",
+                  "if (first) {",
+                  "  const id = first.id || first._id;",
+                  "  if (id) pm.collectionVariables.set(\"notificationId\", String(id));",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Delete Notification",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/admin/notifications/:id",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "notifications",
+                ":id"
+              ],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "{{notificationId}}"
+                }
+              ]
+            },
+            "description": "Admin only. Deletes one previously sent notification."
           }
         }
       ]
+    }
+  ],
+  "event": [
+    {
+      "listen": "test",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "const keys = [\"token\",\"resetToken\",\"userId\",\"advertisementId\",\"hotelId\",\"roomId\",\"bookingId\",\"contactEmail\",\"blockedPeriodId\",\"notificationId\",\"contactVerificationToken\",\"ownerRequestId\"];",
+          "keys.forEach(function (key) {",
+          "  const value = pm.collectionVariables.get(key);",
+          "  if (value === undefined || value === null) return;",
+          "  try { pm.environment.set(key, value); } catch (_) {}",
+          "});"
+        ]
+      }
     }
   ]
 }

@@ -35,6 +35,30 @@
       "value": "",
       "type": "string",
       "description": "Set automatically after Create Booking"
+    },
+    {
+      "key": "advertisementId",
+      "value": "",
+      "type": "string",
+      "description": "Listing id"
+    },
+    {
+      "key": "hotelId",
+      "value": "",
+      "type": "string",
+      "description": "Hotel listing id"
+    },
+    {
+      "key": "roomId",
+      "value": "",
+      "type": "string",
+      "description": "Hotel room id"
+    },
+    {
+      "key": "otp",
+      "value": "",
+      "type": "string",
+      "description": "OTP from email"
     }
   ],
   "item": [
@@ -180,7 +204,8 @@
                   "script": {
                     "exec": [
                       "const res = pm.response.json();",
-                      "if (res.token) pm.collectionVariables.set('token', res.token);"
+                      "if (res.token) pm.collectionVariables.set('token', res.token);",
+                      "try { pm.environment.set(\"token\", res.token || \"\"); } catch (_) {}"
                     ],
                     "type": "text/javascript"
                   }
@@ -286,6 +311,7 @@
                     "exec": [
                       "const res = pm.response.json();",
                       "if (res.token) pm.collectionVariables.set('token', res.token);",
+                      "try { pm.environment.set(\"token\", res.token || \"\"); } catch (_) {}",
                       "pm.test('login returns the account role in the body and the token', function () {",
                       "    const role = res.data && res.data.user && res.data.user.role;",
                       "    pm.expect(['user', 'admin', 'owner', 'advertiser']).to.include(role);",
@@ -336,7 +362,8 @@
                   "script": {
                     "exec": [
                       "const res = pm.response.json();",
-                      "if (res.token) pm.collectionVariables.set('token', res.token);"
+                      "if (res.token) pm.collectionVariables.set('token', res.token);",
+                      "try { pm.environment.set(\"token\", res.token || \"\"); } catch (_) {}"
                     ],
                     "type": "text/javascript"
                   }
@@ -381,6 +408,7 @@
                     "exec": [
                       "const res = pm.response.json();",
                       "if (res.token) pm.collectionVariables.set('token', res.token);",
+                      "try { pm.environment.set(\"token\", res.token || \"\"); } catch (_) {}",
                       "pm.test('apple login returns the saved user', function () {",
                       "    pm.expect(res.data && res.data.user && res.data.user.provider).to.eql('apple');",
                       "});"
@@ -430,7 +458,9 @@
                   "listen": "test",
                   "script": {
                     "exec": [
-                      "pm.collectionVariables.set('token', '');"
+                      "pm.collectionVariables.set('token', '');",
+                      "try { pm.environment.set(\"token\", res.token || \"\"); } catch (_) {}",
+                      "try { pm.environment.set(\"token\", \"\"); } catch (_) {}"
                     ],
                     "type": "text/javascript"
                   }
@@ -471,6 +501,42 @@
                     "fcm-token"
                   ]
                 }
+              }
+            },
+            {
+              "name": "Delete FCM Token",
+              "request": {
+                "method": "DELETE",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{token}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"fcmToken\": \"<FCM_DEVICE_TOKEN>\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/auth/fcm-token",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "auth",
+                    "fcm-token"
+                  ]
+                },
+                "description": "Removes this device token from the logged-in account. Call on logout if the app keeps the token locally."
               }
             }
           ]
@@ -546,7 +612,8 @@
                   "script": {
                     "exec": [
                       "const res = pm.response.json();",
-                      "if (res.resetToken) pm.collectionVariables.set('resetToken', res.resetToken);"
+                      "if (res.resetToken) pm.collectionVariables.set('resetToken', res.resetToken);",
+                      "try { pm.environment.set(\"resetToken\", res.resetToken); } catch (_) {}"
                     ],
                     "type": "text/javascript"
                   }
@@ -591,7 +658,9 @@
                     "exec": [
                       "const res = pm.response.json();",
                       "if (res.token) pm.collectionVariables.set('token', res.token);",
-                      "pm.collectionVariables.set('resetToken', '');"
+                      "try { pm.environment.set(\"token\", res.token || \"\"); } catch (_) {}",
+                      "pm.collectionVariables.set('resetToken', '');",
+                      "try { pm.environment.set(\"resetToken\", \"\"); } catch (_) {}"
                     ],
                     "type": "text/javascript"
                   }
@@ -702,7 +771,8 @@
                   "script": {
                     "exec": [
                       "const res = pm.response.json();",
-                      "if (res.token) pm.collectionVariables.set('token', res.token);"
+                      "if (res.token) pm.collectionVariables.set('token', res.token);",
+                      "try { pm.environment.set(\"token\", res.token || \"\"); } catch (_) {}"
                     ],
                     "type": "text/javascript"
                   }
@@ -806,7 +876,9 @@
                   "listen": "test",
                   "script": {
                     "exec": [
-                      "pm.collectionVariables.set('token', '');"
+                      "pm.collectionVariables.set('token', '');",
+                      "try { pm.environment.set(\"token\", res.token || \"\"); } catch (_) {}",
+                      "try { pm.environment.set(\"token\", \"\"); } catch (_) {}"
                     ],
                     "type": "text/javascript"
                   }
@@ -1208,6 +1280,37 @@
           }
         },
         {
+          "name": "Search Listings (POST)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/search",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "search"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"city\": \"{{cityId}}\",\n  \"guests\": 4,\n  \"startDate\": \"2026-11-01\",\n  \"endDate\": \"2026-11-10\",\n  \"duration\": 3\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Same search as GET /search, with filters in the JSON body. POST /advertisements/search is equivalent."
+          }
+        },
+        {
           "name": "Get All Advertisements",
           "request": {
             "method": "GET",
@@ -1293,8 +1396,14 @@
             "header": [],
             "url": {
               "raw": "{{baseUrl}}/advertisements/:id/suggestions?startDate=2026-12-10&endDate=2026-12-14&limit=8",
-              "host": ["{{baseUrl}}"],
-              "path": ["advertisements", ":id", "suggestions"],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "advertisements",
+                ":id",
+                "suggestions"
+              ],
               "query": [
                 {
                   "key": "startDate",
@@ -1313,7 +1422,11 @@
                 }
               ],
               "variable": [
-                { "key": "id", "value": "<ADVERTISEMENT_ID>", "description": "The listing the customer currently has open." }
+                {
+                  "key": "id",
+                  "value": "<ADVERTISEMENT_ID>",
+                  "description": "The listing the customer currently has open."
+                }
               ]
             },
             "description": "Public. Suggestions beside the open listing. A stay (room, hotel, villa, apartment, chalet) never suggests another stay: only a yacht, golf car, or other non-stay. Pass startDate and endDate of the accommodation. stay in the response is that window. Each suggestion has bookingMode hourly or trip, so the app asks for a day and time inside the stay. excludesAccommodation is true when the open listing is a stay. Same city is preferred."
@@ -1353,6 +1466,43 @@
               ]
             },
             "description": "الغرف الشاغرة داخل الفندق للفترة المحددة مع التكلفة. كل غرفة فيها booking.mode=stay و requiresRoom=false، لأن الغرفة هي اللي بتتحجز. stayCalculation.totalPrice و stayCalculation.quote.total هما نفس إجمالي Check لنفس التواريخ قبل أي إضافة. quote.lines فيها تفصيلة السعر، و quote.availableAddOns وجبات وإضافات الفندق."
+          }
+        },
+        {
+          "name": "Get Hotel Rooms",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/advertisements/{{hotelId}}/rooms",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "advertisements",
+                "{{hotelId}}",
+                "rooms"
+              ]
+            },
+            "description": "Public list of rooms for a hotel listing."
+          }
+        },
+        {
+          "name": "Get One Room",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/rooms/{{roomId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "rooms",
+                "{{roomId}}"
+              ]
+            },
+            "description": "Public details for one hotel room."
           }
         }
       ]
@@ -1703,17 +1853,30 @@
           "request": {
             "method": "POST",
             "header": [
-              { "key": "Content-Type", "value": "application/json" }
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
             ],
             "url": {
               "raw": "{{baseUrl}}/bookings/plan/check",
-              "host": ["{{baseUrl}}"],
-              "path": ["bookings", "plan", "check"]
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "bookings",
+                "plan",
+                "check"
+              ]
             },
             "body": {
               "mode": "raw",
               "raw": "{\n  \"startDate\": \"2026-12-10\",\n  \"endDate\": \"2026-12-14\",\n  \"guestDetails\": { \"adults\": 2, \"children\": 0 },\n  \"items\": [\n    { \"advertisement\": \"<VILLA_ID>\" },\n    { \"advertisement\": \"<YACHT_ID>\", \"date\": \"2026-12-11\", \"startTime\": \"17:00\", \"endTime\": \"19:00\" },\n    { \"advertisement\": \"<CAR_ID>\" }\n  ]\n}",
-              "options": { "raw": { "language": "json" } }
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
             },
             "description": "Public. Prices one trip. At least 2 and at most 6 items, and only one stay (the room or villa). Every yacht, golf car, or other suggestion must send its own day and time (date + startTime + endTime when hourly). That slot must sit inside the stay dates and be free. Two stays, or two of the same activity, are rejected. available is false when any slot is taken. totalPrice is the sum. Nothing is saved."
           }
@@ -1735,18 +1898,33 @@
           "request": {
             "method": "POST",
             "header": [
-              { "key": "Content-Type", "value": "application/json" },
-              { "key": "Authorization", "value": "Bearer {{token}}" }
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
             ],
             "url": {
               "raw": "{{baseUrl}}/bookings/plan",
-              "host": ["{{baseUrl}}"],
-              "path": ["bookings", "plan"]
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "bookings",
+                "plan"
+              ]
             },
             "body": {
               "mode": "raw",
               "raw": "{\n  \"startDate\": \"2026-12-10\",\n  \"endDate\": \"2026-12-14\",\n  \"guestDetails\": {\n    \"adults\": 2,\n    \"children\": 0,\n    \"bookingFor\": \"me\",\n    \"email\": \"nadia.hassan@example.com\",\n    \"phoneCountryCode\": \"+20\",\n    \"phone\": \"1258966\",\n    \"firstName\": \"Nadia\",\n    \"lastName\": \"Hassan\"\n  },\n  \"items\": [\n    { \"advertisement\": \"<VILLA_ID>\" },\n    { \"advertisement\": \"<YACHT_ID>\", \"date\": \"2026-12-11\", \"startTime\": \"17:00\", \"endTime\": \"19:00\" },\n    { \"advertisement\": \"<CAR_ID>\" }\n  ],\n  \"paymentMethod\": \"on_arrival\",\n  \"acceptedTerms\": true,\n  \"notes\": \"\"\n}",
-              "options": { "raw": { "language": "json" } }
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
             },
             "description": "Requires login. Saves one booking (bookingType plan) for a yacht, a car, and a villa — or any mix of different types — on the dates of one trip. Two villas, or the same listing twice, are rejected. Each listing is blocked only for its own dates. Cancel cancels the whole trip. My Bookings returns plan true and an items list. Receipt lines are prefixed with the listing title."
           }
@@ -1843,6 +2021,48 @@
           }
         }
       ]
+    },
+    {
+      "name": "Privacy Policy",
+      "description": "Public privacy policy JSON. HTML page: /privacy-policy.",
+      "item": [
+        {
+          "name": "Get Privacy Policy",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/privacy-policy",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "privacy-policy"
+              ]
+            },
+            "description": "No authentication required.",
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        }
+      ]
+    }
+  ],
+  "event": [
+    {
+      "listen": "test",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "const keys = [\"token\",\"resetToken\",\"userId\",\"advertisementId\",\"hotelId\",\"roomId\",\"bookingId\",\"contactEmail\",\"blockedPeriodId\",\"notificationId\",\"contactVerificationToken\",\"ownerRequestId\"];",
+          "keys.forEach(function (key) {",
+          "  const value = pm.collectionVariables.get(key);",
+          "  if (value === undefined || value === null) return;",
+          "  try { pm.environment.set(key, value); } catch (_) {}",
+          "});"
+        ]
+      }
     }
   ]
 }

@@ -125,7 +125,7 @@ const I18N = {
         loginBtn: 'دخول للوحة التحكم',
         quickFillAdmin: 'تعبئة بيانات المدير التجريبي',
         forgotPassword: 'نسيت كلمة المرور؟',
-        forgotPasswordHint: 'أدخل بريد حساب لوحة التحكم وسنرسل رمز تحقق مكوّن من 6 أرقام.',
+        forgotPasswordHint: 'أدخل بريد تسجيل الدخول أو الإيميل الشخصي، وسنرسل رمز التحقق إلى الإيميل الشخصي.',
         sendResetOtp: 'إرسال رمز التحقق',
         backToLogin: 'العودة لتسجيل الدخول',
         otpHint: 'أدخل الرمز المكوّن من 6 أرقام اللي وصلك على البريد. الرمز صالح لمدة 10 دقائق.',
@@ -325,7 +325,7 @@ const I18N = {
         loginBtn: 'Sign In to Dashboard',
         quickFillAdmin: 'Quick Fill Demo Admin',
         forgotPassword: 'Forgot password?',
-        forgotPasswordHint: 'Enter the dashboard account email and we will send a 6-digit verification code.',
+        forgotPasswordHint: 'Enter the login email or personal email, and we will send the verification code to the personal email.',
         sendResetOtp: 'Send verification code',
         backToLogin: 'Back to login',
         otpHint: 'Enter the 6-digit code sent to your email. The code expires in 10 minutes.',
@@ -422,6 +422,7 @@ const state = {
     banners: [],
     flashsale: [],
     advertisements: [],
+    ownerSelectUsers: [],
     cities: [],
     regions: [],
     unitTypes: [],
@@ -767,10 +768,10 @@ function showForgotPasswordStep(step) {
         const forgotEmail = document.getElementById('forgot-email');
         if (forgotEmail && loginEmail && !forgotEmail.value) forgotEmail.value = loginEmail;
         if (title) title.textContent = state.lang === 'ar' ? 'نسيت كلمة المرور' : 'Forgot password';
-        if (subtitle) subtitle.textContent = state.lang === 'ar' ? 'هنبعتلك رمز تحقق على البريد' : 'We will send a verification code to your email';
+        if (subtitle) subtitle.textContent = state.lang === 'ar' ? 'هنبعتلك رمز تحقق على الإيميل الشخصي' : 'We will send a verification code to the personal email';
     } else if (step === 'otp') {
         if (title) title.textContent = state.lang === 'ar' ? 'أدخل رمز التحقق' : 'Enter verification code';
-        if (subtitle) subtitle.textContent = forgotPasswordState.email || '';
+        if (subtitle) subtitle.textContent = state.lang === 'ar' ? 'لو الحساب موجود، الرمز اتبعت على الإيميل الشخصي' : 'If the account exists, the code was sent to the personal email';
         document.getElementById('forgot-otp')?.focus();
     } else if (step === 'reset') {
         if (title) title.textContent = state.lang === 'ar' ? 'تعيين كلمة مرور جديدة' : 'Set a new password';
@@ -7108,17 +7109,24 @@ async function openAdOwnerModal(adId) {
     const unlinkBtn = document.getElementById('ad-owner-unlink-btn');
     const curNameEl = document.getElementById('ad-owner-current-name');
     const curEmailEl = document.getElementById('ad-owner-current-email');
+    const curContactEmailEl = document.getElementById('ad-owner-current-contact-email');
     const curPhoneEl = document.getElementById('ad-owner-current-phone');
 
     if (ad.owner) {
         if (unlinkBtn) unlinkBtn.classList.remove('hidden');
         if (curNameEl) curNameEl.textContent = ad.owner.name || 'بدون اسم';
         if (curEmailEl) curEmailEl.textContent = ad.owner.email || '--';
+        if (curContactEmailEl) {
+            curContactEmailEl.textContent = ad.owner.contactEmail
+                ? `شخصي: ${ad.owner.contactEmail}`
+                : 'لا يوجد إيميل شخصي مسجل';
+        }
         if (curPhoneEl) curPhoneEl.textContent = ad.owner.phone || 'لا يوجد هاتف مسجل';
     } else {
         if (unlinkBtn) unlinkBtn.classList.add('hidden');
         if (curNameEl) curNameEl.textContent = 'بدون مالك حالياً (تابع للإدارة)';
         if (curEmailEl) curEmailEl.textContent = '--';
+        if (curContactEmailEl) curContactEmailEl.textContent = '--';
         if (curPhoneEl) curPhoneEl.textContent = '--';
     }
 
@@ -7130,12 +7138,15 @@ async function openAdOwnerModal(adId) {
         try {
             const res = await apiFetch('/api/v1/admin/users?limit=0', { silent: true });
             const allUsers = res.data?.users || res.data || [];
+            state.ownerSelectUsers = allUsers;
             selectEl.innerHTML = '<option value="">-- اختر مستخدماً لتعيينه كصاحب إعلان --</option>' +
                 allUsers.map(u => {
                     const uId = u.id || u._id;
                     const rLabel = u.role === 'owner' ? '[صاحب إعلان]' : `[${u.role}]`;
                     return `<option value="${uId}">${u.name || u.email} (${u.email}) ${rLabel}</option>`;
                 }).join('');
+            const selectContactEl = document.getElementById('owner-select-contact-email');
+            if (selectContactEl) selectContactEl.value = '';
         } catch (err) {
             console.warn('Error loading users for owner select:', err);
         }
@@ -7168,6 +7179,14 @@ function switchAdOwnerSubTab(tab) {
     }
 }
 
+function fillSelectedOwnerContactEmail() {
+    const userId = document.getElementById('owner-existing-user-select')?.value;
+    const contactInput = document.getElementById('owner-select-contact-email');
+    if (!contactInput) return;
+    const selected = (state.ownerSelectUsers || []).find((user) => String(user.id || user._id) === String(userId));
+    contactInput.value = selected?.contactEmail || '';
+}
+
 function generateRandomOwnerPassword() {
     const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789!@#$%';
     let pwd = '';
@@ -7185,18 +7204,19 @@ async function handleAdOwnerCreateSubmit(e) {
 
     const name = document.getElementById('owner-new-name').value.trim();
     const email = document.getElementById('owner-new-email').value.trim();
+    const contactEmail = document.getElementById('owner-new-contact-email').value.trim();
     const phone = document.getElementById('owner-new-phone').value.trim();
     const password = document.getElementById('owner-new-password-input').value.trim();
 
-    if (!name || !email || !password) {
-        showToast('يرجى ملء جميع الحقول المطلوبة (الاسم، البريد، كلمة السر)', 'error');
+    if (!name || !email || !contactEmail || !password) {
+        showToast('يرجى ملء جميع الحقول المطلوبة (الاسم، بريد الدخول، الإيميل الشخصي، كلمة السر)', 'error');
         return;
     }
 
     try {
         const res = await apiFetch(`/api/v1/admin/advertisements/${adId}/owner`, {
             method: 'POST',
-            body: JSON.stringify({ name, email, phone, password }),
+            body: JSON.stringify({ name, email, contactEmail, phone, password }),
         });
 
         showToast(res.message || 'تم إنشاء حساب المالك وربطه بالإعلان بنجاح!', 'success');
@@ -7217,15 +7237,24 @@ async function handleAdOwnerSelectSubmit(e) {
     if (!adId) return;
 
     const userId = document.getElementById('owner-existing-user-select').value;
+    const contactEmail = document.getElementById('owner-select-contact-email')?.value.trim() || '';
     if (!userId) {
         showToast('يرجى اختيار مستخدم من القائمة', 'warning');
         return;
     }
 
+    const selected = (state.ownerSelectUsers || []).find((user) => String(user.id || user._id) === String(userId));
+    if (!contactEmail && !selected?.contactEmail) {
+        showToast('يرجى إدخال الإيميل الشخصي لصاحب الإعلان', 'error');
+        return;
+    }
+
     try {
+        const payload = { userId };
+        if (contactEmail) payload.contactEmail = contactEmail;
         const res = await apiFetch(`/api/v1/admin/advertisements/${adId}/owner`, {
             method: 'POST',
-            body: JSON.stringify({ userId }),
+            body: JSON.stringify(payload),
         });
 
         showToast(res.message || 'تم تعيين المستخدم كمالك للإعلان بنجاح!', 'success');
@@ -9270,10 +9299,12 @@ async function loadOwnerProfileTab() {
     const user = state.user || {};
     const nameInput = document.getElementById('owner-profile-name');
     const emailInput = document.getElementById('owner-profile-email');
+    const contactEmailInput = document.getElementById('owner-profile-contact-email');
     const phoneInput = document.getElementById('owner-profile-phone');
 
     if (nameInput) nameInput.value = user.name || '';
     if (emailInput) emailInput.value = user.email || '';
+    if (contactEmailInput) contactEmailInput.value = user.contactEmail || '';
     if (phoneInput) phoneInput.value = user.phone || '';
 }
 
@@ -9283,6 +9314,7 @@ async function handleOwnerProfileUpdate(e) {
 
     const name = document.getElementById('owner-profile-name')?.value.trim();
     const phone = document.getElementById('owner-profile-phone')?.value.trim();
+    const contactEmail = document.getElementById('owner-profile-contact-email')?.value.trim() || '';
 
     if (!name) {
         showToast('الاسم مطلوب', 'error');
@@ -9292,12 +9324,12 @@ async function handleOwnerProfileUpdate(e) {
     try {
         const res = await apiFetch('/api/v1/admin/auth/me', {
             method: 'PATCH',
-            body: JSON.stringify({ name, phone }),
+            body: JSON.stringify({ name, phone, contactEmail }),
         });
 
         showToast('تم تحديث البيانات الشخصية بنجاح', 'success');
 
-        state.user = { ...state.user, ...(res.data?.user || {}), name, phone };
+        state.user = { ...state.user, ...(res.data?.user || {}), name, phone, contactEmail };
         localStorage.setItem('kuba_admin_user', JSON.stringify(state.user));
         updateAdminProfileUI();
     } catch (err) {

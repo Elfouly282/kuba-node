@@ -275,6 +275,7 @@ exports.approve = async (req, res, next) => {
     ownerUser = await User.create({
         name: ownerRequest.ownerName,
         email: ownerRequest.ownerEmail,
+        contactEmail: ownerRequest.contactEmail || null,
         password: ownerRequest.ownerPasswordPending,
         phone: ownerRequest.ownerPhone,
         role: 'owner',

@@ -447,7 +447,7 @@ const populateListing = (query) => query
     .populate('city', 'name nameAr image')
     .populate('region', 'name nameAr')
     .populate('unitType', 'name nameAr description descriptionAr slug icon pricingUnits defaultPricingUnit')
-    .populate('owner', 'name email phone avatar');
+    .populate('owner', 'name email phone avatar contactEmail');
 
 const readPaging = (query, options) => {
     if (options.unbounded || query.limit === '0' || query.limit === 'all') {

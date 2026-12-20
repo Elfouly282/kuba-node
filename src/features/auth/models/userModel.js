@@ -18,6 +18,12 @@ const userSchema = new mongoose.Schema(
             trim: true,
             match: [/^\S+@\S+\.\S+$/, 'validation.emailInvalid'],
         },
+        contactEmail: {
+            type: String,
+            lowercase: true,
+            trim: true,
+            default: null,
+        },
         phone: {
             type: String,
             trim: true,
@@ -87,6 +93,7 @@ const userSchema = new mongoose.Schema(
 );
 
 userSchema.index({ fcmTokens: 1 });
+userSchema.index({ contactEmail: 1 });
 
 userSchema.pre('save', async function (next) {
     if (!this.isModified('password') || !this.password) return next();

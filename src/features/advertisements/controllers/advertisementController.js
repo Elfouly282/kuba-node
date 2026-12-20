@@ -17,6 +17,32 @@ const { resolveBooking } = require('../../bookings/bookingMode');
 const { attachHasRooms } = require('../hasRooms');
 const { findSuggestions } = require('../suggestions');
 const { isAdminApiRequest } = require('../../../utils/activeFilter');
+const { normalizeContactEmail, isValidEmail } = require('../../owner-requests/utils/ownerContactVerification');
+
+const OWNER_PUBLIC_FIELDS = 'name email phone avatar';
+const OWNER_ADMIN_FIELDS = 'name email phone avatar contactEmail';
+
+const ownerPopulateFields = (req) => (isAdminApiRequest(req) ? OWNER_ADMIN_FIELDS : OWNER_PUBLIC_FIELDS);
+
+const applyOwnerContactEmail = (ownerUser, rawContactEmail, { requiredIfMissing = false } = {}) => {
+    const incoming = rawContactEmail === undefined || rawContactEmail === null
+        ? ''
+        : normalizeContactEmail(rawContactEmail);
+
+    if (incoming) {
+        if (!isValidEmail(incoming)) {
+            return new APIError('errors.invalidEmail', 400);
+        }
+        ownerUser.contactEmail = incoming;
+        return null;
+    }
+
+    if (requiredIfMissing && !ownerUser.contactEmail) {
+        return new APIError('errors.missingFields', 400);
+    }
+
+    return null;
+};
 
 const GALLERY_MAX = 4;
 
@@ -73,7 +99,7 @@ const discardNewUploads = (uploaded) => {
     (uploaded || []).forEach((img) => deleteImageFile(img));
 };
 
-const formatAdvertisement = (doc) => {
+const formatAdvertisement = (doc, req) => {
     if (!doc) return null;
     const obj = typeof doc.toJSON === 'function' ? doc.toJSON() : { ...doc };
 
@@ -94,12 +120,16 @@ const formatAdvertisement = (doc) => {
     }
 
     if (obj.owner && typeof obj.owner === 'object') {
+        const ownerContactEmail = obj.owner.contactEmail || null;
         obj.owner = {
             id: obj.owner._id || obj.owner.id,
             name: obj.owner.name,
             email: obj.owner.email,
             phone: obj.owner.phone,
         };
+        if (isAdminApiRequest(req)) {
+            obj.owner.contactEmail = ownerContactEmail;
+        }
     }
 
     if (!obj.pricing || typeof obj.pricing !== 'object') {
@@ -135,7 +165,7 @@ const mergeSearchInput = (req) => {
 
 const presentAdvertisements = async (advertisements, availability, req) => {
     const list = advertisements.map((ad) => {
-        const obj = formatAdvertisement(ad);
+        const obj = formatAdvertisement(ad, req);
         const slot = availability && availability[String(ad._id)];
         if (slot) obj.availability = slot;
         return obj;
@@ -146,7 +176,7 @@ const presentAdvertisements = async (advertisements, availability, req) => {
 };
 
 const presentOne = async (doc, req) => {
-    const obj = formatAdvertisement(doc);
+    const obj = formatAdvertisement(doc, req);
     if (!obj) return null;
     await attachHasRooms([obj]);
     await attachDetailsHtml([obj], req);
@@ -281,7 +311,7 @@ exports.getOne = async (req, res, next) => {
         .populate('city', 'name nameAr image')
         .populate('region', 'name nameAr')
         .populate('unitType', 'name nameAr description descriptionAr slug icon pricingUnits defaultPricingUnit')
-        .populate('owner', 'name email phone avatar');
+        .populate('owner', ownerPopulateFields(req));
 
     if (!advertisement) {
         return next(new APIError('errors.advertisementNotFound', 404));
@@ -473,7 +503,7 @@ exports.create = async (req, res, next) => {
         .populate('city', 'name nameAr image')
         .populate('region', 'name nameAr')
         .populate('unitType', 'name nameAr description descriptionAr slug icon pricingUnits defaultPricingUnit')
-        .populate('owner', 'name email phone avatar');
+        .populate('owner', ownerPopulateFields(req));
 
     SuccessResponse.created(res, {
         message: req.t ? req.t('messages.advertisementCreated') : 'Listing created successfully.',
@@ -720,7 +750,7 @@ exports.update = async (req, res, next) => {
         .populate('city', 'name nameAr image')
         .populate('region', 'name nameAr')
         .populate('unitType', 'name nameAr description descriptionAr slug icon pricingUnits defaultPricingUnit')
-        .populate('owner', 'name email phone avatar');
+        .populate('owner', ownerPopulateFields(req));
 
     SuccessResponse.ok(res, {
         message: req.t ? req.t('messages.advertisementUpdated') : 'Listing updated successfully.',
@@ -771,14 +801,18 @@ exports.assignOwner = async (req, res, next) => {
         if (!ownerUser) {
             return next(new APIError('errors.ownerNotFound', 404));
         }
+        const contactError = applyOwnerContactEmail(ownerUser, req.body.contactEmail, { requiredIfMissing: true });
+        if (contactError) return next(contactError);
         if (ownerUser.role !== 'admin' && ownerUser.role !== 'owner') {
             ownerUser.role = 'owner';
-            await ownerUser.save();
         }
+        await ownerUser.save();
     } else if (req.body.email && req.body.password) {
         const email = req.body.email.toLowerCase().trim();
         ownerUser = await User.findOne({ email }).setOptions({ includeInactive: true });
         if (ownerUser) {
+            const contactError = applyOwnerContactEmail(ownerUser, req.body.contactEmail, { requiredIfMissing: true });
+            if (contactError) return next(contactError);
             ownerUser.role = 'owner';
             if (req.body.name) ownerUser.name = req.body.name.trim();
             if (req.body.phone) ownerUser.phone = req.body.phone.trim();
@@ -788,9 +822,17 @@ exports.assignOwner = async (req, res, next) => {
             ownerUser.active = true;
             await ownerUser.save();
         } else {
+            const incomingContact = normalizeContactEmail(req.body.contactEmail);
+            if (!incomingContact) {
+                return next(new APIError('errors.missingFields', 400));
+            }
+            if (!isValidEmail(incomingContact)) {
+                return next(new APIError('errors.invalidEmail', 400));
+            }
             ownerUser = await User.create({
                 name: req.body.name?.trim() || 'صاحب الإعلان',
                 email,
+                contactEmail: incomingContact,
                 password: req.body.password,
                 phone: req.body.phone?.trim() || null,
                 role: 'owner',
@@ -810,7 +852,7 @@ exports.assignOwner = async (req, res, next) => {
         .populate('city', 'name nameAr image')
         .populate('region', 'name nameAr')
         .populate('unitType', 'name nameAr description descriptionAr slug icon pricingUnits defaultPricingUnit')
-        .populate('owner', 'name email phone avatar');
+        .populate('owner', ownerPopulateFields(req));
 
     SuccessResponse.ok(res, {
         message: 'تم تعيين وربط حساب صاحب الإعلان بنجاح.',
@@ -820,6 +862,7 @@ exports.assignOwner = async (req, res, next) => {
                 id: ownerUser._id,
                 name: ownerUser.name,
                 email: ownerUser.email,
+                contactEmail: ownerUser.contactEmail || null,
                 phone: ownerUser.phone,
                 role: ownerUser.role,
             },
@@ -898,7 +941,7 @@ exports.addImages = async (req, res, next) => {
         .populate('city', 'name nameAr image')
         .populate('region', 'name nameAr')
         .populate('unitType', 'name nameAr description descriptionAr slug icon pricingUnits defaultPricingUnit')
-        .populate('owner', 'name email phone avatar');
+        .populate('owner', ownerPopulateFields(req));
 
     SuccessResponse.ok(res, {
         message: 'تم إضافة الصور بنجاح.',
@@ -947,7 +990,7 @@ exports.deleteImage = async (req, res, next) => {
         .populate('city', 'name nameAr image')
         .populate('region', 'name nameAr')
         .populate('unitType', 'name nameAr description descriptionAr slug icon pricingUnits defaultPricingUnit')
-        .populate('owner', 'name email phone avatar');
+        .populate('owner', ownerPopulateFields(req));
 
     SuccessResponse.ok(res, {
         message: 'تم حذف الصورة بنجاح.',
@@ -997,7 +1040,7 @@ exports.setMainImage = async (req, res, next) => {
         .populate('city', 'name nameAr image')
         .populate('region', 'name nameAr')
         .populate('unitType', 'name nameAr description descriptionAr slug icon pricingUnits defaultPricingUnit')
-        .populate('owner', 'name email phone avatar');
+        .populate('owner', ownerPopulateFields(req));
 
     SuccessResponse.ok(res, {
         message: 'تم تعيين الصورة الرئيسية بنجاح.',
