@@ -1,9 +1,20 @@
+const crypto = require('crypto');
+const ms = require('ms');
 const mongoose = require('mongoose');
 const admin = require('../../../config/firebase');
 const User = require('../../../../src/features/auth/models/userModel');
 const Advertisement = require('../../../../src/features/advertisements/models/advertisementModel');
 const APIError = require('../../../utils/apiError');
 const { generateToken } = require('../../../utils/generateToken');
+const { sendPasswordResetOtpEmail } = require('../../../../src/utils/sendEmail');
+
+const hashToken = (token) => crypto.createHash('sha256').update(String(token)).digest('hex');
+const randomToken = () => {
+    const raw = crypto.randomBytes(32).toString('base64url');
+    return { raw, hashed: hashToken(raw) };
+};
+const expiresIn = (envKey, fallback) =>
+    new Date(Date.now() + (ms(process.env[envKey] || fallback) || ms(fallback)));
 
 const LOCAL_ADMIN_ID = '660000000000000000000001';
 
@@ -252,6 +263,141 @@ exports.changePassword = async (req, res, next) => {
             data: {
                 user: await presentDashboardUser(user),
             },
+        });
+    } catch (err) {
+        next(err);
+    }
+};
+
+const sendResetNotice = (req, res) => res.status(200).json({
+    status: 'success',
+    message: req.t ? req.t('messages.passwordResetEmailSent') : 'If an account exists, a reset code was sent.',
+});
+
+const findDashboardResetUser = async (email, extraSelect = '') => {
+    const normalizedEmail = resolveLoginEmail(email);
+    const user = await User.findOne({ email: normalizedEmail })
+        .select(`+password +active +passwordResetOtp +passwordResetOtpExpires +passwordResetToken +passwordResetExpires ${extraSelect}`.trim());
+
+    if (!user || !dashboardRoles.has(user.role) || user.active === false) return null;
+    if (user.provider && user.provider !== 'local') return null;
+    return user;
+};
+
+exports.forgotPassword = async (req, res, next) => {
+    try {
+        const { email } = req.body;
+        if (!email) {
+            return next(new APIError('errors.missingFields', 400));
+        }
+        if (mongoose.connection.readyState !== 1) {
+            return next(new APIError('errors.somethingWentWrong', 500));
+        }
+
+        const user = await findDashboardResetUser(email);
+        if (!user) {
+            return sendResetNotice(req, res);
+        }
+
+        const otp = String(crypto.randomInt(100000, 1000000));
+        user.passwordResetOtp = hashToken(otp);
+        user.passwordResetOtpExpires = expiresIn('PASSWORD_RESET_EXPIRE', '10m');
+        user.passwordResetToken = undefined;
+        user.passwordResetExpires = undefined;
+        await user.save({ validateBeforeSave: false });
+
+        try {
+            await sendPasswordResetOtpEmail(user.email, user.name, otp, req.locale);
+        } catch (emailErr) {
+            console.error('[admin forgotPassword] SMTP error:', emailErr);
+            user.passwordResetOtp = undefined;
+            user.passwordResetOtpExpires = undefined;
+            await user.save({ validateBeforeSave: false });
+            return next(new APIError('errors.emailSendFailed', 500));
+        }
+
+        return sendResetNotice(req, res);
+    } catch (err) {
+        next(err);
+    }
+};
+
+exports.verifyResetOtp = async (req, res, next) => {
+    try {
+        const { email, otp } = req.body;
+        if (!email || !otp) {
+            return next(new APIError('errors.missingFields', 400));
+        }
+
+        const user = await findDashboardResetUser(email);
+        if (
+            !user ||
+            !user.passwordResetOtp ||
+            user.passwordResetOtp !== hashToken(String(otp).trim()) ||
+            !user.passwordResetOtpExpires ||
+            user.passwordResetOtpExpires < Date.now()
+        ) {
+            return next(new APIError('errors.invalidOrExpiredOtp', 400));
+        }
+
+        const { raw, hashed } = randomToken();
+        user.passwordResetToken = hashed;
+        user.passwordResetExpires = expiresIn('PASSWORD_RESET_EXPIRE', '10m');
+        user.passwordResetOtp = undefined;
+        user.passwordResetOtpExpires = undefined;
+        await user.save({ validateBeforeSave: false });
+
+        res.status(200).json({
+            status: 'success',
+            message: req.t ? req.t('messages.otpVerified') : 'OTP verified',
+            resetToken: raw,
+        });
+    } catch (err) {
+        next(err);
+    }
+};
+
+exports.resetPassword = async (req, res, next) => {
+    try {
+        const password = req.body.password || req.body.newPassword;
+        const confirmPassword = req.body.confirmPassword;
+
+        if (!password) {
+            return next(new APIError('errors.missingFields', 400));
+        }
+        if (String(password).length < 8) {
+            return next(new APIError('errors.passwordTooShort', 400));
+        }
+        if (confirmPassword !== undefined && confirmPassword !== password) {
+            return next(new APIError('errors.passwordsDoNotMatch', 400));
+        }
+        if (!req.params.token) {
+            return next(new APIError('errors.invalidOrExpiredToken', 400));
+        }
+
+        const user = await User.findOne({
+            passwordResetToken: hashToken(req.params.token),
+            passwordResetExpires: { $gt: Date.now() },
+        }).select('+password +active +passwordResetToken +passwordResetExpires');
+
+        if (!user || !dashboardRoles.has(user.role) || user.active === false) {
+            return next(new APIError('errors.invalidOrExpiredToken', 400));
+        }
+
+        user.password = password;
+        user.passwordResetToken = undefined;
+        user.passwordResetExpires = undefined;
+        user.passwordResetOtp = undefined;
+        user.passwordResetOtpExpires = undefined;
+        user.isEmailVerified = true;
+        await user.save();
+
+        const session = await issueDashboardSession(user);
+        res.status(200).json({
+            status: 'success',
+            message: req.t ? req.t('messages.passwordResetSuccess') : 'Password reset successfully',
+            token: session.token,
+            data: { user: session.user },
         });
     } catch (err) {
         next(err);

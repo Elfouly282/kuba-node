@@ -102,6 +102,7 @@
         "appleEmailRequired": "لم تشارك Apple عنوان البريد. اسمح بالوصول إلى البريد ثم أعد المحاولة.",
         "invalidEmail": "يرجى تقديم بريد إلكتروني صالح.",
         "passwordTooShort": "يجب أن تكون كلمة المرور 8 أحرف على الأقل.",
+        "passwordsDoNotMatch": "كلمتا المرور غير متطابقتين.",
         "onboardingScreenNotFound": "شاشة الترحيب المطلوبة غير موجودة.",
         "categoryNotFound": "التصنيف المطلوب غير موجود.",
         "bannerNotFound": "البانر المطلوب غير موجود.",

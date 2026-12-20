@@ -102,6 +102,7 @@
         "appleEmailRequired": "Apple did not share an email address. Allow email access and try again.",
         "invalidEmail": "Please provide a valid email address.",
         "passwordTooShort": "Password must be at least 8 characters long.",
+        "passwordsDoNotMatch": "Passwords do not match.",
         "onboardingScreenNotFound": "The requested onboarding screen was not found.",
         "categoryNotFound": "The requested category was not found.",
         "bannerNotFound": "The requested banner was not found.",

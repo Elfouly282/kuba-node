@@ -124,6 +124,19 @@ const I18N = {
         loginSubtitle: 'أدخل بيانات حساب المدير للمتابعة',
         loginBtn: 'دخول للوحة التحكم',
         quickFillAdmin: 'تعبئة بيانات المدير التجريبي',
+        forgotPassword: 'نسيت كلمة المرور؟',
+        forgotPasswordHint: 'أدخل بريد حساب لوحة التحكم وسنرسل رمز تحقق مكوّن من 6 أرقام.',
+        sendResetOtp: 'إرسال رمز التحقق',
+        backToLogin: 'العودة لتسجيل الدخول',
+        otpHint: 'أدخل الرمز المكوّن من 6 أرقام اللي وصلك على البريد. الرمز صالح لمدة 10 دقائق.',
+        otpCode: 'رمز التحقق',
+        verifyOtp: 'تأكيد الرمز',
+        resendOtp: 'إعادة إرسال الرمز',
+        changeEmail: 'تغيير البريد الإلكتروني',
+        resetPasswordHint: 'اختَر كلمة مرور جديدة لحساب لوحة التحكم.',
+        newPassword: 'كلمة المرور الجديدة',
+        confirmNewPassword: 'تأكيد كلمة المرور الجديدة',
+        saveNewPassword: 'حفظ كلمة المرور',
         categoriesInfo: 'قسم إدارة التصنيفات والبانرات الإعلانية المرتبطة بإعلانات التطبيق.',
         addCategory: 'إضافة تصنيف جديد',
         addBanner: 'إضافة بانر جديد',
@@ -311,6 +324,19 @@ const I18N = {
         loginSubtitle: 'Enter administrator credentials to proceed',
         loginBtn: 'Sign In to Dashboard',
         quickFillAdmin: 'Quick Fill Demo Admin',
+        forgotPassword: 'Forgot password?',
+        forgotPasswordHint: 'Enter the dashboard account email and we will send a 6-digit verification code.',
+        sendResetOtp: 'Send verification code',
+        backToLogin: 'Back to login',
+        otpHint: 'Enter the 6-digit code sent to your email. The code expires in 10 minutes.',
+        otpCode: 'Verification code',
+        verifyOtp: 'Verify code',
+        resendOtp: 'Resend code',
+        changeEmail: 'Change email',
+        resetPasswordHint: 'Choose a new password for the dashboard account.',
+        newPassword: 'New password',
+        confirmNewPassword: 'Confirm new password',
+        saveNewPassword: 'Save password',
         categoriesInfo: 'Categories & Promotional Banners management linked to app advertisements.',
         addCategory: 'Add Category',
         addBanner: 'Add Banner',
@@ -714,6 +740,140 @@ async function handleLogin(e) {
 function fillDemoAdmin() {
     document.getElementById('login-email').value = 'admin@kuba-app.com';
     document.getElementById('login-password').value = 'Admin@123456';
+}
+
+const forgotPasswordState = {
+    email: '',
+    resetToken: '',
+};
+
+function showForgotPasswordStep(step) {
+    const loginForm = document.getElementById('login-form');
+    const emailForm = document.getElementById('forgot-email-form');
+    const otpForm = document.getElementById('forgot-otp-form');
+    const resetForm = document.getElementById('forgot-reset-form');
+    const demoFill = document.getElementById('login-demo-fill');
+    const title = document.querySelector('#auth-screen [data-i18n="loginTitle"]');
+    const subtitle = document.querySelector('#auth-screen [data-i18n="loginSubtitle"]');
+
+    loginForm?.classList.toggle('hidden', step !== 'login');
+    emailForm?.classList.toggle('hidden', step !== 'email');
+    otpForm?.classList.toggle('hidden', step !== 'otp');
+    resetForm?.classList.toggle('hidden', step !== 'reset');
+    demoFill?.classList.toggle('hidden', step !== 'login');
+
+    if (step === 'email') {
+        const loginEmail = document.getElementById('login-email')?.value.trim();
+        const forgotEmail = document.getElementById('forgot-email');
+        if (forgotEmail && loginEmail && !forgotEmail.value) forgotEmail.value = loginEmail;
+        if (title) title.textContent = state.lang === 'ar' ? 'نسيت كلمة المرور' : 'Forgot password';
+        if (subtitle) subtitle.textContent = state.lang === 'ar' ? 'هنبعتلك رمز تحقق على البريد' : 'We will send a verification code to your email';
+    } else if (step === 'otp') {
+        if (title) title.textContent = state.lang === 'ar' ? 'أدخل رمز التحقق' : 'Enter verification code';
+        if (subtitle) subtitle.textContent = forgotPasswordState.email || '';
+        document.getElementById('forgot-otp')?.focus();
+    } else if (step === 'reset') {
+        if (title) title.textContent = state.lang === 'ar' ? 'تعيين كلمة مرور جديدة' : 'Set a new password';
+        if (subtitle) subtitle.textContent = state.lang === 'ar' ? 'اكتب كلمة المرور الجديدة ثم احفظها' : 'Enter and save your new password';
+    } else {
+        if (title) {
+            title.setAttribute('data-i18n', 'loginTitle');
+            title.textContent = t('loginTitle');
+        }
+        if (subtitle) {
+            subtitle.setAttribute('data-i18n', 'loginSubtitle');
+            subtitle.textContent = t('loginSubtitle');
+        }
+        forgotPasswordState.resetToken = '';
+    }
+}
+
+async function handleForgotPasswordRequest(e) {
+    if (e) e.preventDefault();
+    const email = (document.getElementById('forgot-email')?.value || forgotPasswordState.email || '').trim();
+    if (!email) {
+        showToast(state.lang === 'ar' ? 'البريد الإلكتروني مطلوب' : 'Email is required', 'error');
+        return;
+    }
+
+    try {
+        const res = await apiFetch('/api/v1/admin/auth/forgot-password', {
+            method: 'POST',
+            body: JSON.stringify({ email }),
+        });
+        forgotPasswordState.email = email;
+        showToast(res.message || (state.lang === 'ar' ? 'تم إرسال رمز التحقق' : 'Verification code sent'), 'success');
+        showForgotPasswordStep('otp');
+    } catch (err) {
+        // apiFetch shows error toast
+    }
+}
+
+async function handleVerifyResetOtp(e) {
+    if (e) e.preventDefault();
+    const otp = document.getElementById('forgot-otp')?.value.trim();
+    if (!forgotPasswordState.email || !otp) {
+        showToast(state.lang === 'ar' ? 'أدخل رمز التحقق' : 'Enter the verification code', 'error');
+        return;
+    }
+
+    try {
+        const res = await apiFetch('/api/v1/admin/auth/verify-reset-otp', {
+            method: 'POST',
+            body: JSON.stringify({ email: forgotPasswordState.email, otp }),
+        });
+        forgotPasswordState.resetToken = res.resetToken || '';
+        if (!forgotPasswordState.resetToken) {
+            showToast(state.lang === 'ar' ? 'تعذر التحقق من الرمز' : 'Could not verify the code', 'error');
+            return;
+        }
+        showToast(res.message || (state.lang === 'ar' ? 'تم التحقق من الرمز' : 'Code verified'), 'success');
+        showForgotPasswordStep('reset');
+    } catch (err) {
+        // apiFetch shows error toast
+    }
+}
+
+async function handleResetPassword(e) {
+    if (e) e.preventDefault();
+    const password = document.getElementById('forgot-new-password')?.value || '';
+    const confirmPassword = document.getElementById('forgot-confirm-password')?.value || '';
+
+    if (password.length < 8) {
+        showToast(state.lang === 'ar' ? 'كلمة المرور يجب أن تكون 8 أحرف على الأقل' : 'Password must be at least 8 characters', 'error');
+        return;
+    }
+    if (password !== confirmPassword) {
+        showToast(state.lang === 'ar' ? 'كلمتا المرور غير متطابقتين' : 'Passwords do not match', 'error');
+        return;
+    }
+    if (!forgotPasswordState.resetToken) {
+        showForgotPasswordStep('email');
+        return;
+    }
+
+    try {
+        const res = await apiFetch(`/api/v1/admin/auth/reset-password/${encodeURIComponent(forgotPasswordState.resetToken)}`, {
+            method: 'PATCH',
+            body: JSON.stringify({ password, confirmPassword }),
+        });
+
+        if (res?.token) {
+            state.token = res.token;
+            state.user = res.data?.user || { email: forgotPasswordState.email };
+            localStorage.setItem('kuba_admin_token', state.token);
+            localStorage.setItem('kuba_admin_user', JSON.stringify(state.user));
+            showToast(state.lang === 'ar' ? 'تم تعيين كلمة المرور الجديدة بنجاح' : 'Password reset successfully', 'success');
+            showForgotPasswordStep('login');
+            checkAuth();
+            return;
+        }
+
+        showToast(state.lang === 'ar' ? 'تم تعيين كلمة المرور. سجّل الدخول الآن.' : 'Password reset. Please sign in.', 'success');
+        showForgotPasswordStep('login');
+    } catch (err) {
+        // apiFetch shows error toast
+    }
 }
 
 function logout() {
@@ -9571,6 +9731,9 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // Event listeners
     document.getElementById('login-form')?.addEventListener('submit', handleLogin);
+    document.getElementById('forgot-email-form')?.addEventListener('submit', handleForgotPasswordRequest);
+    document.getElementById('forgot-otp-form')?.addEventListener('submit', handleVerifyResetOtp);
+    document.getElementById('forgot-reset-form')?.addEventListener('submit', handleResetPassword);
     document.getElementById('user-form')?.addEventListener('submit', handleUserFormSubmit);
     document.getElementById('onboarding-form')?.addEventListener('submit', handleOnboardingFormSubmit);
     document.getElementById('category-form')?.addEventListener('submit', handleCategoryFormSubmit);

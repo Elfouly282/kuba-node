@@ -2,7 +2,7 @@
   "info": {
     "name": "Kuba — Ad Owner",
     "_postman_id": "kuba-ad-owner",
-    "description": "مجموعة طلبات بوابة صاحب الإعلان (role: owner أو advertiser).\nنفس تسجيل دخول الداشبورد: POST /admin/auth/login.\nقائمة الإعلانات والحجوزات بتترشح تلقائي على إعلاناته فقط.\nتعديل إعلان أو صوره أو غرفه مسموح لإعلاناته فقط.\nتعيين المالك وإدارة المستخدمين والمدن والأقسام للأدمن فقط وغير موجودة هنا.\nتحديث البروفايل: PATCH /admin/auth/me.\nتغيير الباسورد: PATCH /admin/auth/change-password.",
+    "description": "مجموعة طلبات بوابة صاحب الإعلان (role: owner أو advertiser).\nنفس تسجيل دخول الداشبورد: POST /admin/auth/login.\nقائمة الإعلانات والحجوزات بتترشح تلقائي على إعلاناته فقط.\nتعديل إعلان أو صوره أو غرفه مسموح لإعلاناته فقط.\nتعيين المالك وإدارة المستخدمين والمدن والأقسام للأدمن فقط وغير موجودة هنا.\nتحديث البروفايل: PATCH /admin/auth/me.\nتغيير الباسورد: PATCH /admin/auth/change-password.\nنسيت كلمة المرور: POST /admin/auth/forgot-password ثم OTP ثم PATCH /admin/auth/reset-password/:token.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "auth": {
@@ -78,6 +78,12 @@
       "key": "unitTypeId",
       "value": "",
       "type": "string"
+    },
+    {
+      "key": "resetToken",
+      "value": "",
+      "type": "string",
+      "description": "Reset token from verify-reset-otp."
     }
   ],
   "item": [
@@ -183,6 +189,140 @@
                   "    pm.collectionVariables.set(\"hotelId\", String(adId));",
                   "  }",
                   "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Forgot Password",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/admin/auth/forgot-password",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "auth",
+                "forgot-password"
+              ]
+            },
+            "description": "يبعت OTP من 6 أرقام لبريد صاحب الإعلان. الرد عام حتى لو الحساب مش موجود.",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"owner@example.com\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Verify Reset OTP",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/admin/auth/verify-reset-otp",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "auth",
+                "verify-reset-otp"
+              ]
+            },
+            "description": "بعد التأكد من الرمز بيرجع resetToken صالح 10 دقائق.",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"owner@example.com\",\n  \"otp\": \"123456\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const res = pm.response.json();",
+                  "if (res.resetToken) pm.collectionVariables.set('resetToken', res.resetToken);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reset Password",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/admin/auth/reset-password/{{resetToken}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "auth",
+                "reset-password",
+                "{{resetToken}}"
+              ]
+            },
+            "description": "تعيين كلمة مرور جديدة بعد التحقق من OTP. الباسورد 8 أحرف على الأقل.",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"password\": \"NewPassword123\",\n  \"confirmPassword\": \"NewPassword123\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const res = pm.response.json();",
+                  "if (res.token) pm.collectionVariables.set('token', res.token);",
+                  "pm.collectionVariables.set('resetToken', '');"
                 ]
               }
             }
