@@ -17,7 +17,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="css/style.css">
+    <link rel="stylesheet" href="css/style.css?v=20261220b">
     <link rel="icon" type="image/jpeg" href="images/kuba-logo.jpeg">
 </head>
 <body class="bg-[#f8faf9] text-slate-900">
@@ -239,7 +239,7 @@
                 </header>
 
                 <!-- Page Content Views -->
-                <div class="p-6 flex-1 space-y-6">
+                <div class="page-body flex-1 space-y-5">
 
                     <div id="listing-workspace" class="listing-workspace hidden">
                         <div class="listing-workspace-top">
@@ -600,7 +600,7 @@
                                 <h2 class="text-lg font-bold text-slate-900" data-i18n="users">إدارة المستخدمين</h2>
                                 <p class="text-xs text-slate-500">إدارة حسابات التطبيق والصلاحيات والحالات</p>
                             </div>
-                            <div class="flex items-center gap-2">
+                            <div class="page-actions">
                                 <button onclick="openAddUserModal()" class="gold-btn text-xs">
                                     <i class="fas fa-plus"></i>
                                     <span data-i18n="addUser">إضافة مستخدم جديد</span>
@@ -613,7 +613,7 @@
                         </div>
 
                         <!-- Filters & Search Bar -->
-                        <div class="card p-4 bg-white grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+                        <div class="card filter-bar bg-white grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
                             <div class="lg:col-span-2 relative">
                                 <input type="text" id="user-search-input" oninput="loadUsers(1)" class="form-input text-xs ps-9" placeholder="ابحث بالاسم، البريد أو الهاتف..." data-i18n-placeholder="searchUsersPlaceholder">
                                 <i class="fas fa-search absolute top-3 start-3 text-slate-400 text-xs"></i>
@@ -680,7 +680,7 @@
                                 <h2 class="text-lg font-bold text-slate-900" data-i18n="listingRequestsTitle">طلبات إضافة إعلان</h2>
                                 <p class="text-xs text-slate-500" data-i18n="listingRequestsSubtitle">طلبات المستخدمين من التطبيق — قبول يفعّل الإعلان والحساب كمقدّم خدمة</p>
                             </div>
-                            <div class="flex items-center gap-2">
+                            <div class="page-actions">
                                 <button type="button" onclick="loadListingRequests(1)" class="btn-secondary text-xs">
                                     <i class="fas fa-sync-alt"></i>
                                     <span data-i18n="refresh">تحديث</span>
@@ -688,7 +688,7 @@
                             </div>
                         </div>
 
-                        <div class="card p-4 bg-white grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                        <div class="card filter-bar bg-white grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
                             <div class="lg:col-span-2 relative">
                                 <input type="text" id="listing-request-search" oninput="loadListingRequests(1)" class="form-input text-xs ps-9" placeholder="ابحث بالاسم، البريد، أو عنوان الإعلان..." data-i18n-placeholder="listingRequestsSearchPlaceholder">
                                 <i class="fas fa-search absolute top-3 start-3 text-slate-400 text-xs"></i>
@@ -731,7 +731,7 @@
                                 <h2 class="text-lg font-bold text-slate-900" data-i18n="onboarding">شاشات الترحيب (Onboarding)</h2>
                                 <p class="text-xs text-slate-500">تخصيص الشاشات التمهيدية لتطبيق الموبايل باللغتين العربية والإنجليزية</p>
                             </div>
-                            <div class="flex items-center gap-2">
+                            <div class="page-actions">
                                 <button onclick="openAddOnboardingModal()" class="gold-btn text-xs">
                                     <i class="fas fa-plus"></i>
                                     <span data-i18n="addOnboarding">إضافة شاشة ترحيب</span>
@@ -952,7 +952,7 @@
                                 <h2 class="text-lg font-bold text-slate-900" data-i18n="categoriesTitle">إدارة التصنيفات (Categories)</h2>
                                 <p class="text-xs text-slate-500">إدارة تصنيفات التطبيق (فنادق، شقق ساحلية، شاليهات...) وتنظيم عرضها للمستخدمين</p>
                             </div>
-                            <div class="flex items-center gap-2">
+                            <div class="page-actions">
                                 <button onclick="openAddCategoryModal()" class="gold-btn text-xs">
                                     <i class="fas fa-plus"></i>
                                     <span data-i18n="addCategory">إضافة تصنيف</span>
@@ -992,7 +992,7 @@
                                 <h2 class="text-lg font-bold text-slate-900" data-i18n="bannersTitle">إدارة البانرات الإعلانية (Banners)</h2>
                                 <p class="text-xs text-slate-500">بانرات العروض الترويجية في واجهة التطبيق وربطها بإعلانات وشاليهات ومناطق محددة</p>
                             </div>
-                            <div class="flex items-center gap-2">
+                            <div class="page-actions">
                                 <button onclick="openAddBannerModal()" class="gold-btn text-xs">
                                     <i class="fas fa-plus"></i>
                                     <span data-i18n="addBanner">إضافة بانر</span>
@@ -1039,7 +1039,7 @@
                                 <h2 class="text-lg font-bold text-slate-900" data-i18n="flashsaleTitle">عروض الفلاش</h2>
                                 <p class="text-xs text-slate-500" data-i18n="flashsaleSubtitle">اختر من الإعلانات الموجودة ما يظهر في عروض الفلاش بالصفحة الرئيسية</p>
                             </div>
-                            <div class="flex items-center gap-2">
+                            <div class="page-actions">
                                 <button onclick="loadFlashSaleTab()" class="btn-secondary text-xs" title="تحديث">
                                     <i class="fas fa-sync-alt"></i>
                                 </button>
@@ -1086,7 +1086,7 @@
                                 </h2>
                                 <p class="text-xs text-slate-500">إدارة المدن الرئيسية (مثل سهل حشيش، الساحل الشمالي، شرم الشيخ...) والمناطق والأحياء التابعة لكل مدينة (مثل جمران، أزورا، الأولد تاون...)</p>
                             </div>
-                            <div class="flex items-center gap-2">
+                            <div class="page-actions">
                                 <button onclick="openAddCityModal()" class="gold-btn text-xs">
                                     <i class="fas fa-plus"></i>
                                     <span>إضافة مدينة جديدة</span>
@@ -1103,7 +1103,7 @@
                         </div>
 
                         <!-- Sub-Navigation Pills (Cities vs Areas) -->
-                        <div class="flex items-center gap-2 border-b border-slate-200 pb-2">
+                        <div class="segmented-tabs">
                             <button type="button" id="tab-btn-cities" onclick="switchLocationSubTab('cities')" class="location-subtab-btn active px-4 py-2 rounded-lg text-xs font-bold transition flex items-center gap-2 bg-[#2D4F2E] text-white shadow-sm cursor-pointer">
                                 <i class="fas fa-city"></i>
                                 <span>المدن الرئيسية</span>
@@ -1181,7 +1181,7 @@
                                 <h2 class="text-lg font-bold text-slate-900" data-i18n="advertisements">إدارة الإعلانات والشاليهات</h2>
                                 <p class="text-xs text-slate-500" data-i18n="advertisementsSubtitle">إدارة إعلانات الوحدات، الشقق، والشاليهات التابعة لكل منطقة وتصنيف</p>
                             </div>
-                            <div class="flex items-center gap-2">
+                            <div class="page-actions">
                                 <button onclick="openAddAdvertisementModal()" class="gold-btn text-xs">
                                     <i class="fas fa-plus"></i>
                                     <span data-i18n="addAdvertisement">إضافة إعلان جديد</span>
@@ -1194,7 +1194,7 @@
                         </div>
 
                         <!-- Filter bar for advertisements -->
-                        <div class="card p-4 bg-white grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3">
+                        <div class="card filter-bar bg-white grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3">
                             <div class="lg:col-span-2 relative">
                                 <input type="text" id="ad-search-input" oninput="scheduleAdvertisementsReload()" class="form-input text-xs ps-9" placeholder="ابحث بعنوان الإعلان أو الموقع...">
                                 <i class="fas fa-search absolute top-3 start-3 text-slate-400 text-xs"></i>
@@ -1247,7 +1247,7 @@
                                 <h2 class="text-lg font-bold text-slate-900" data-i18n="unitTypes">إدارة أنواع الوحدات والخدمات</h2>
                                 <p class="text-xs text-slate-500">إدارة أنواع الوحدات (شاليه، شقة، غرفة فندقية، يخت، Golf Car...) وتحديد خصائصها الديناميكية ووحدات تسعيرها</p>
                             </div>
-                            <div class="flex items-center gap-2">
+                            <div class="page-actions">
                                 <button onclick="openAddUnitTypeModal()" class="gold-btn text-xs">
                                     <i class="fas fa-plus"></i>
                                     <span>إضافة نوع وحدة جديد</span>
@@ -1340,7 +1340,7 @@
                                 <h2 class="text-lg font-bold text-slate-900" data-i18n="bookings">إدارة الحجوزات والطلبات</h2>
                                 <p class="text-xs text-slate-500">متابعة كافة طلبات الحجز عبر جميع الشاليهات والإعلانات وإدارتها</p>
                             </div>
-                            <div class="flex items-center gap-2">
+                            <div class="page-actions">
                                 <button onclick="loadBookingsTab()" class="btn-secondary text-xs" title="تحديث">
                                     <i class="fas fa-sync-alt"></i>
                                     <span>تحديث</span>
@@ -1349,7 +1349,7 @@
                         </div>
 
                         <!-- Filter bar for bookings -->
-                        <div class="card p-4 bg-white grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+                        <div class="card filter-bar bg-white grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
                             <div class="relative">
                                 <input type="text" id="admin-booking-search" oninput="filterAdminBookings()" class="form-input text-xs ps-9" placeholder="ابحث بالاسم أو رقم الحجز أو الهاتف...">
                                 <i class="fas fa-search absolute top-3 start-3 text-slate-400 text-xs"></i>
@@ -1567,7 +1567,7 @@
                                 <h2 class="text-lg font-bold text-slate-900">تعديل بيانات وتفاصيل الإعلان</h2>
                                 <p class="text-xs text-slate-500">تحكم بالكامل في مواصفات وحدتك وأسعارها وعروضها الترويجية</p>
                             </div>
-                            <div class="flex items-center gap-2">
+                            <div class="page-actions">
                                 <button type="button" id="owner-manage-hotel-rooms-btn" onclick="openOwnerHotelRoomsModal()" class="hidden btn-secondary text-xs py-2 px-3.5 bg-purple-50 text-purple-800 border-purple-200 hover:bg-purple-100 font-bold cursor-pointer">
                                     <i class="fas fa-door-open text-purple-600 me-1.5"></i>
                                     <span>إدارة غرف الفندق</span>
@@ -2050,8 +2050,8 @@
                         </div>
 
                         <!-- Filter Tabs -->
-                        <div class="card p-3 bg-white flex flex-wrap items-center justify-between gap-3">
-                            <div class="flex items-center gap-1.5 flex-wrap">
+                        <div class="card filter-bar bg-white flex flex-wrap items-center justify-between gap-3">
+                            <div class="segmented-tabs">
                                 <button type="button" onclick="filterOwnerBookings('all')" class="owner-booking-tab-btn active px-3 py-1.5 rounded-lg text-xs font-bold transition bg-[#2D4F2E] text-white cursor-pointer">الكل</button>
                                 <button type="button" onclick="filterOwnerBookings('pending')" class="owner-booking-tab-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition bg-slate-100 text-slate-700 hover:bg-slate-200 cursor-pointer">
                                     <span>قيد الانتظار</span>
@@ -3896,7 +3896,7 @@
         </div>
     </div>
 
-    <script src="js/ui-phrases.js" defer></script>
-    <script src="js/app.js" defer></script>
+    <script src="js/ui-phrases.js?v=20261220b" defer></script>
+    <script src="js/app.js?v=20261220b" defer></script>
 </body>
 </html>

@@ -1408,10 +1408,10 @@ function renderUsersTable() {
             </td>
             <td>
                 <div class="flex items-center gap-2">
-                    <button class="btn-secondary text-xs p-1.5" onclick="openEditUserModal('${u._id}')" title="${t('edit')}">
-                        <i class="fas fa-edit text-[#2D4F2E]"></i>
+                    <button class="icon-btn" onclick="openEditUserModal('${u._id}')" title="${t('edit')}">
+                        <i class="fas fa-edit"></i>
                     </button>
-                    <button class="btn-danger text-xs p-1.5" onclick="deleteUser('${u._id}')" title="${t('delete')}">
+                    <button class="icon-btn danger" onclick="deleteUser('${u._id}')" title="${t('delete')}">
                         <i class="fas fa-trash-alt"></i>
                     </button>
                 </div>
@@ -1815,10 +1815,10 @@ function renderOnboardingGrid() {
             <div class="flex items-center justify-between border-t border-slate-100 pt-3">
                 <div class="text-xs text-slate-500 font-medium">الترتيب: ${s.order}</div>
                 <div class="flex items-center gap-2">
-                    <button class="btn-secondary text-xs py-1 px-2.5" onclick="openEditOnboardingModal('${s._id}')">
-                        <i class="fas fa-edit text-[#2D4F2E]"></i> ${t('edit')}
+                    <button class="btn-secondary text-xs" onclick="openEditOnboardingModal('${s._id}')">
+                        <i class="fas fa-edit"></i> ${t('edit')}
                     </button>
-                    <button class="btn-danger text-xs py-1 px-2" onclick="deleteOnboardingScreen('${s._id}')">
+                    <button class="btn-danger text-xs" onclick="deleteOnboardingScreen('${s._id}')">
                         <i class="fas fa-trash-alt"></i>
                     </button>
                 </div>
@@ -1959,10 +1959,10 @@ function renderCategories() {
                     <div class="text-[10px] text-slate-400 font-mono truncate" title="ID: ${catId}">ID: ${catId}</div>
                 </div>
                 <div class="flex items-center justify-end gap-1.5 pt-3 mt-2 border-t border-slate-100">
-                    <button onclick="openEditCategoryModal('${catId}')" class="p-1.5 text-xs text-blue-600 hover:bg-blue-50 rounded" title="${t('edit')}">
+                    <button onclick="openEditCategoryModal('${catId}')" class="icon-btn" title="${t('edit')}">
                         <i class="fas fa-edit"></i>
                     </button>
-                    <button onclick="deleteCategory('${catId}')" class="p-1.5 text-xs text-red-600 hover:bg-red-50 rounded" title="${t('delete')}">
+                    <button onclick="deleteCategory('${catId}')" class="icon-btn danger" title="${t('delete')}">
                         <i class="fas fa-trash-alt"></i>
                     </button>
                 </div>
@@ -2192,11 +2192,11 @@ function renderBanners() {
                 </div>
 
                 <div class="flex items-center justify-end gap-1.5 pt-3 mt-3 border-t border-slate-100">
-                    <button onclick="openEditBannerModal('${bannerId}')" class="btn-secondary text-xs py-1 px-2.5">
-                        <i class="fas fa-edit text-blue-600 me-1"></i> ${t('edit')}
+                    <button onclick="openEditBannerModal('${bannerId}')" class="btn-secondary text-xs">
+                        <i class="fas fa-edit"></i> ${t('edit')}
                     </button>
-                    <button onclick="deleteBanner('${bannerId}')" class="btn-secondary text-xs py-1 px-2.5 hover:text-red-600">
-                        <i class="fas fa-trash-alt text-red-600 me-1"></i> ${t('delete')}
+                    <button onclick="deleteBanner('${bannerId}')" class="btn-danger text-xs">
+                        <i class="fas fa-trash-alt"></i> ${t('delete')}
                     </button>
                 </div>
             </div>
@@ -2428,11 +2428,11 @@ function renderFlashSale(total) {
                     ` : ''}
                 </div>
                 <div class="flex items-center justify-end gap-1.5 pt-3 mt-3 border-t border-slate-100">
-                    <button onclick="openFlashSaleAd('${deal.id}')" class="btn-secondary text-xs py-1 px-2.5">
-                        <i class="fas fa-edit text-blue-600 me-1"></i> ${t('edit')}
+                    <button onclick="openFlashSaleAd('${deal.id}')" class="btn-secondary text-xs">
+                        <i class="fas fa-edit"></i> ${t('edit')}
                     </button>
-                    <button onclick="removeFlashSaleAd('${deal.id}')" class="btn-secondary text-xs py-1 px-2.5 hover:text-red-600">
-                        <i class="fas fa-times text-red-600 me-1"></i> إزالة
+                    <button onclick="removeFlashSaleAd('${deal.id}')" class="btn-danger text-xs">
+                        <i class="fas fa-times"></i> إزالة
                     </button>
                 </div>
             </div>
@@ -3223,18 +3223,18 @@ function renderCities() {
                         <span>عرض مناطق المدينة (${subRegions.length})</span>
                     </button>
                     <div class="flex items-center justify-end gap-1.5">
-                        <button type="button" onclick="openAddRegionModal('${cityId}')" class="p-1.5 text-xs text-[#2D4F2E] hover:bg-slate-100 rounded" title="إضافة منطقة داخل هذه المدينة">
-                            <i class="fas fa-plus-circle"></i>
+                        <button type="button" onclick="openAddRegionModal('${cityId}')" class="icon-btn" title="إضافة منطقة داخل هذه المدينة">
+                            <i class="fas fa-plus"></i>
                         </button>
                         ${hasZone ? `
-                            <button onclick="openZonePreviewModal('city', '${cityId}')" class="p-1.5 text-xs text-emerald-600 hover:bg-emerald-50 rounded" title="عرض النطاق على الخريطة">
+                            <button onclick="openZonePreviewModal('city', '${cityId}')" class="icon-btn" title="عرض النطاق على الخريطة">
                                 <i class="fas fa-map-marked-alt"></i>
                             </button>
                         ` : ''}
-                        <button onclick="openEditCityModal('${cityId}')" class="p-1.5 text-xs text-blue-600 hover:bg-blue-50 rounded" title="${t('edit')}">
+                        <button onclick="openEditCityModal('${cityId}')" class="icon-btn" title="${t('edit')}">
                             <i class="fas fa-edit"></i>
                         </button>
-                        <button onclick="deleteCity('${cityId}')" class="p-1.5 text-xs text-red-600 hover:bg-red-50 rounded" title="${t('delete')}">
+                        <button onclick="deleteCity('${cityId}')" class="icon-btn danger" title="${t('delete')}">
                             <i class="fas fa-trash-alt"></i>
                         </button>
                     </div>
@@ -3315,14 +3315,14 @@ function renderRegions() {
                 </div>
                 <div class="flex items-center justify-end gap-1.5 pt-3 mt-2 border-t border-slate-100">
                     ${hasZone ? `
-                        <button onclick="openZonePreviewModal('region', '${regId}')" class="p-1.5 text-xs text-emerald-600 hover:bg-emerald-50 rounded" title="عرض النطاق على الخريطة">
+                        <button onclick="openZonePreviewModal('region', '${regId}')" class="icon-btn" title="عرض النطاق على الخريطة">
                             <i class="fas fa-map-marked-alt"></i>
                         </button>
                     ` : ''}
-                    <button onclick="openEditRegionModal('${regId}')" class="p-1.5 text-xs text-blue-600 hover:bg-blue-50 rounded" title="${t('edit')}">
+                    <button onclick="openEditRegionModal('${regId}')" class="icon-btn" title="${t('edit')}">
                         <i class="fas fa-edit"></i>
                     </button>
-                    <button onclick="deleteRegion('${regId}')" class="p-1.5 text-xs text-red-600 hover:bg-red-50 rounded" title="${t('delete')}">
+                    <button onclick="deleteRegion('${regId}')" class="icon-btn danger" title="${t('delete')}">
                         <i class="fas fa-trash-alt"></i>
                     </button>
                 </div>
@@ -3962,11 +3962,11 @@ function renderUnitTypes() {
                         <span class="px-2 py-0.5 rounded-full text-[11px] bg-black/20 text-white font-mono font-bold">${attrCount}</span>
                     </button>
                     <div class="flex items-center justify-end gap-1.5">
-                        <button onclick="openEditUnitTypeModal('${utId}')" class="btn-secondary text-xs py-1 px-2.5">
-                            <i class="fas fa-edit text-blue-600 me-1"></i> تعديل
+                        <button onclick="openEditUnitTypeModal('${utId}')" class="btn-secondary text-xs">
+                            <i class="fas fa-edit"></i> تعديل
                         </button>
-                        <button onclick="deleteUnitType('${utId}')" class="btn-secondary text-xs py-1 px-2.5 hover:text-red-600">
-                            <i class="fas fa-trash-alt text-red-600 me-1"></i> حذف
+                        <button onclick="deleteUnitType('${utId}')" class="btn-danger text-xs">
+                            <i class="fas fa-trash-alt"></i> حذف
                         </button>
                     </div>
                 </div>
@@ -4770,7 +4770,7 @@ function renderAdvertisementsGrid() {
                     <div class="ad-card-meta">${escapeHtmlText(ownerName)}</div>
                     <div class="ad-card-actions">
                         <button type="button" onclick="openAdWorkspace('${adId}')" class="gold-btn">إدارة الإعلان</button>
-                        <button type="button" onclick="deleteAdvertisement('${adId}')" class="btn-secondary">${t('delete')}</button>
+                        <button type="button" onclick="deleteAdvertisement('${adId}')" class="btn-danger">${t('delete')}</button>
                     </div>
                 </div>
             </article>
@@ -5525,7 +5525,7 @@ function renderPaymentMethods() {
             ? `<button type="button" onclick="editPaymentMethod('${id}')" class="btn-secondary text-xs">تعديل الاسم</button>`
             : `<button type="button" onclick="editPaymentMethod('${id}')" class="btn-secondary text-xs">تعديل</button>
                <button type="button" onclick="togglePaymentMethod('${id}', ${method.active ? 'false' : 'true'})" class="btn-secondary text-xs">${method.active ? 'إخفاء' : 'إظهار'}</button>
-               <button type="button" onclick="deletePaymentMethod('${id}')" class="btn-secondary text-xs text-rose-600">حذف</button>`;
+               <button type="button" onclick="deletePaymentMethod('${id}')" class="btn-danger text-xs">حذف</button>`;
         return `
             <div class="card p-4 bg-white flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div>
