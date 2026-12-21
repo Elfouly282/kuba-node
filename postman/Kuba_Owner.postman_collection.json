@@ -102,6 +102,11 @@
       "value": "owner@example.com",
       "type": "string",
       "description": "Dashboard login email."
+    },
+    {
+      "key": "sectionId",
+      "value": "",
+      "type": "string"
     }
   ],
   "item": [
@@ -393,6 +398,41 @@
       "description": "بيانات للقوائم في نموذج الإعلان. قراءة عامة.",
       "item": [
         {
+          "name": "List Sections",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/admin/sections",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "sections"
+              ]
+            },
+            "description": "الأقسام الرئيسية مع تصنيفاتها. صاحب الإعلان يقرأها عشان يختار تصنيف تابع لقسم."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const res = pm.response.json();",
+                  "const list = res.data && res.data.sections;",
+                  "const first = Array.isArray(list) ? list[0] : null;",
+                  "if (first) {",
+                  "  const id = first.id || first._id;",
+                  "  if (id && !pm.collectionVariables.get(\"sectionId\")) pm.collectionVariables.set(\"sectionId\", String(id));",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
           "name": "List Categories",
           "request": {
             "method": "GET",
@@ -405,9 +445,16 @@
               "path": [
                 "admin",
                 "categories"
+              ],
+              "query": [
+                {
+                  "key": "section",
+                  "value": "{{sectionId}}",
+                  "disabled": true
+                }
               ]
             },
-            "description": ""
+            "description": "التصنيفات مع القسم المرتبط. يمكن التصفية بـ section."
           },
           "event": [
             {

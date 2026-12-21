@@ -4,6 +4,7 @@ const Advertisement = require('../advertisements/models/advertisementModel');
 const Booking = require('../bookings/models/bookingModel');
 const BlockedPeriod = require('../bookings/models/blockedPeriodModel');
 const Category = require('../categories/models/categoryModel');
+const Section = require('../sections/models/sectionModel');
 const City = require('../cities/models/cityModel');
 const Region = require('../regions/models/regionModel');
 const UnitType = require('../unit-types/models/unitTypeModel');
@@ -203,6 +204,7 @@ const readSearchParams = (query) => {
 
     return {
         categories: parseIdList(query.category, query.categories, query.categoryId),
+        sections: parseIdList(query.section, query.sections, query.sectionId),
         guests: guestsParsed ? guestsParsed.value : null,
         cities: parseIdList(query.city, query.cities, query.cityId),
         regions: parseIdList(query.region, query.regions, query.regionId),
@@ -297,12 +299,41 @@ const resolveRegions = async (ids, { strict, defaultPublic }) => {
     return combineOr(clauses);
 };
 
+const resolveSections = async (ids, { strict, defaultPublic }) => {
+    const validIds = assertIds(ids, 'errors.invalidSectionId', strict);
+    if (!validIds.length) return [];
+
+    const sectionQuery = { _id: { $in: validIds } };
+    if (defaultPublic) sectionQuery.active = { $ne: false };
+
+    if (strict) {
+        const found = await Section.countDocuments(sectionQuery);
+        if (found !== validIds.length) {
+            throw new APIError('errors.sectionNotFound', 400);
+        }
+    }
+
+    const sections = await Section.find(sectionQuery).select('_id');
+    if (!sections.length) return [];
+
+    const categoryQuery = { section: { $in: sections.map((section) => section._id) } };
+    if (defaultPublic) categoryQuery.active = { $ne: false };
+    const categories = await Category.find(categoryQuery).select('_id');
+    return categories.map((category) => String(category._id));
+};
+
 const resolveCategories = async (ids, { strict, defaultPublic }) => {
     const validIds = assertIds(ids, 'errors.invalidCategoryId', strict);
     if (!validIds.length) return null;
 
     const categoryQuery = { _id: { $in: validIds } };
-    if (defaultPublic) categoryQuery.active = { $ne: false };
+    if (defaultPublic) {
+        categoryQuery.active = { $ne: false };
+        const inactiveSectionIds = await Section.find({ active: false }).distinct('_id');
+        if (inactiveSectionIds.length) {
+            categoryQuery.section = { $nin: inactiveSectionIds };
+        }
+    }
 
     if (strict) {
         const found = await Category.countDocuments(categoryQuery);
@@ -340,7 +371,21 @@ const buildMongoFilter = async (query, params, options) => {
         }
     }
 
-    const categoryClause = await resolveCategories(params.categories, options);
+    let categoryIds = params.categories || [];
+    if (params.sections?.length) {
+        const sectionCategoryIds = await resolveSections(params.sections, options);
+        if (categoryIds.length) {
+            const allowed = new Set(sectionCategoryIds);
+            categoryIds = categoryIds.filter((id) => allowed.has(String(id)));
+            if (!categoryIds.length) andClauses.push({ _id: { $in: [] } });
+        } else if (!sectionCategoryIds.length) {
+            andClauses.push({ _id: { $in: [] } });
+        } else {
+            categoryIds = sectionCategoryIds;
+        }
+    }
+
+    const categoryClause = await resolveCategories(categoryIds, options);
     if (categoryClause) andClauses.push(categoryClause);
 
     const cityClause = await resolveCities(params.cities, options);
@@ -443,7 +488,11 @@ const compareAds = (a, b, sort) => {
 };
 
 const populateListing = (query) => query
-    .populate('category', 'name nameAr image')
+    .populate({
+        path: 'category',
+        select: 'name nameAr image section',
+        populate: { path: 'section', select: 'name nameAr image' },
+    })
     .populate('city', 'name nameAr image')
     .populate('region', 'name nameAr')
     .populate('unitType', 'name nameAr description descriptionAr slug icon pricingUnits defaultPricingUnit')
@@ -467,6 +516,7 @@ const readPaging = (query, options) => {
 
 const appliedFilters = (params) => ({
     categories: params.categories,
+    sections: params.sections,
     guests: params.guests,
     cities: params.cities,
     regions: params.regions,

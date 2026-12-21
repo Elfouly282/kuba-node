@@ -141,6 +141,12 @@
       "value": "Password123",
       "type": "string",
       "description": "Dashboard password for a listing owner."
+    },
+    {
+      "key": "sectionId",
+      "value": "",
+      "type": "string",
+      "description": "Section ID. Saved automatically after List Sections."
     }
   ],
   "item": [
@@ -1262,8 +1268,222 @@
       ]
     },
     {
+      "name": "Sections",
+      "description": "الأقسام الرئيسية مثل السكن والإقامة والترفيه والرحلات. الكتابة requireAdmin.",
+      "item": [
+        {
+          "name": "List Sections",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/admin/sections",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "sections"
+              ]
+            },
+            "description": "كل الأقسام مع التصنيفات التابعة لكل قسم."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const res = pm.response.json();",
+                  "const list = res.data && res.data.sections;",
+                  "const first = Array.isArray(list) ? list[0] : null;",
+                  "if (first) {",
+                  "  const id = first.id || first._id;",
+                  "  if (id) pm.collectionVariables.set(\"sectionId\", String(id));",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Get One Section",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/admin/sections/:id",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "sections",
+                ":id"
+              ],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "{{sectionId}}"
+                }
+              ]
+            },
+            "description": ""
+          }
+        },
+        {
+          "name": "Create Section (JSON)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/admin/sections",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "sections"
+              ]
+            },
+            "description": "الصورة اختيارية. الاسم مطلوب.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Stay & Accommodation\",\n  \"nameAr\": \"السكن والإقامة\",\n  \"order\": 1,\n  \"active\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const res = pm.response.json();",
+                  "const section = res.data && res.data.section;",
+                  "const id = section && (section.id || section._id);",
+                  "if (id) pm.collectionVariables.set(\"sectionId\", String(id));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Create Section (file)",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/admin/sections",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "sections"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "name",
+                  "value": "Entertainment & Trips",
+                  "type": "text"
+                },
+                {
+                  "key": "nameAr",
+                  "value": "الترفيه والرحلات",
+                  "type": "text"
+                },
+                {
+                  "key": "image",
+                  "type": "file",
+                  "src": []
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Update Section",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/admin/sections/:id",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "sections",
+                ":id"
+              ],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "{{sectionId}}"
+                }
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nameAr\": \"السكن والإقامة\",\n  \"active\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Delete Section",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/admin/sections/:id",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "sections",
+                ":id"
+              ],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "{{sectionId}}"
+                }
+              ]
+            },
+            "description": "الحذف يتم فقط لو القسم فاضي من التصنيفات."
+          }
+        }
+      ]
+    },
+    {
       "name": "Categories",
-      "description": "الأقسام. الكتابة requireAdmin.",
+      "description": "التصنيفات التابعة لقسم. الكتابة requireAdmin. لازم تبعت section عند الإنشاء.",
       "item": [
         {
           "name": "List Categories",
@@ -1278,9 +1498,17 @@
               "path": [
                 "admin",
                 "categories"
+              ],
+              "query": [
+                {
+                  "key": "section",
+                  "value": "{{sectionId}}",
+                  "disabled": true,
+                  "description": "Filter categories by section id"
+                }
               ]
             },
-            "description": ""
+            "description": "كل التصنيفات مع القسم المرتبط. يمكن التصفية بـ ?section={{sectionId}}"
           },
           "event": [
             {
@@ -1320,10 +1548,10 @@
                 "categories"
               ]
             },
-            "description": "",
+            "description": "section مطلوب: معرف القسم اللي التصنيف تابع له.",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"name\": \"شاليهات\",\n  \"image\": \"https://example.com/category.jpg\"\n}",
+              "raw": "{\n  \"name\": \"Chalets\",\n  \"nameAr\": \"شاليهات\",\n  \"section\": \"{{sectionId}}\",\n  \"image\": \"https://example.com/category.jpg\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -1354,6 +1582,11 @@
                 {
                   "key": "name",
                   "value": "شاليهات",
+                  "type": "text"
+                },
+                {
+                  "key": "section",
+                  "value": "{{sectionId}}",
                   "type": "text"
                 },
                 {
@@ -1395,7 +1628,7 @@
             "description": "",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"name\": \"فيلات\"\n}",
+              "raw": "{\n  \"name\": \"Villas\",\n  \"nameAr\": \"فيلات\",\n  \"section\": \"{{sectionId}}\"\n}",
               "options": {
                 "raw": {
                   "language": "json"

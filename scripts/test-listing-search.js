@@ -101,6 +101,7 @@ const expectError = async (query, key) => {
     await expectError({ startDate: '2026-11-01' }, 'validation.datesRequired');
     await expectError({ startDate: '2026-11-10', endDate: '2026-11-01' }, 'validation.invalidDateRange');
     await expectError({ category: 'not-an-id' }, 'errors.invalidCategoryId');
+    await expectError({ section: 'not-an-id' }, 'errors.invalidSectionId');
     await expectError({ city: 'not-an-id' }, 'errors.invalidCityId');
     await expectError({ regions: ['not-an-id'] }, 'errors.invalidRegionId');
 

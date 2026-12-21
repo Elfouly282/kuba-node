@@ -140,7 +140,8 @@ const I18N = {
         categoriesInfo: 'قسم إدارة التصنيفات والبانرات الإعلانية المرتبطة بإعلانات التطبيق.',
         addCategory: 'إضافة تصنيف جديد',
         addBanner: 'إضافة بانر جديد',
-        categoriesTitle: 'التصنيفات',
+        categoriesTitle: 'الأقسام والتصنيفات',
+        addSection: 'إضافة قسم',
         bannersTitle: 'البانرات الإعلانية',
         flashsaleTitle: 'عروض الفلاش',
         flashsaleSubtitle: 'اختر من الإعلانات الموجودة ما يظهر في عروض الفلاش',
@@ -156,6 +157,7 @@ const I18N = {
         positionBottom: 'أسفل الصفحة (Bottom)',
         linkedAd: 'الإعلان المرتبط',
         confirmDeleteCategory: 'هل أنت متأكد من رغبتك في حذف هذا التصنيف نهائياً؟',
+        confirmDeleteSection: 'هل أنت متأكد من رغبتك في حذف هذا القسم؟ لازم يكون فاضي من التصنيفات.',
         confirmDeleteBanner: 'هل أنت متأكد من رغبتك في حذف هذا البانر نهائياً؟',
         regions: 'المناطق',
         regionsSubtitle: 'إدارة المناطق والمدن المعتمدة بالتطبيق لتصفية الشاليهات والإعلانات',
@@ -340,7 +342,8 @@ const I18N = {
         categoriesInfo: 'Categories & Promotional Banners management linked to app advertisements.',
         addCategory: 'Add Category',
         addBanner: 'Add Banner',
-        categoriesTitle: 'Categories',
+        categoriesTitle: 'Sections & Categories',
+        addSection: 'Add section',
         bannersTitle: 'Promotional Banners',
         flashsaleTitle: 'Flash Sale',
         flashsaleSubtitle: 'Pick existing listings to show in the home flash sale',
@@ -356,6 +359,7 @@ const I18N = {
         positionBottom: 'Bottom',
         linkedAd: 'Linked Advertisement',
         confirmDeleteCategory: 'Are you sure you want to delete this category?',
+        confirmDeleteSection: 'Delete this section? It must have no categories.',
         confirmDeleteBanner: 'Are you sure you want to delete this banner?',
         regions: 'Regions',
         regionsSubtitle: 'Manage regions and cities for filtering chalets, ads and banners',
@@ -419,6 +423,7 @@ const state = {
     listingRequestsTotalPages: 1,
     onboardingScreens: [],
     categories: [],
+    sections: [],
     banners: [],
     flashsale: [],
     advertisements: [],
@@ -431,6 +436,7 @@ const state = {
     editingUserId: null,
     editingScreenId: null,
     editingCategoryId: null,
+    editingSectionId: null,
     editingBannerId: null,
     bannerPositionFilter: 'all',
     editingCityId: null,
@@ -1071,7 +1077,7 @@ function loadCurrentTab() {
 
 async function ensureListingMeta() {
     const jobs = [];
-    if (!state.categories?.length) jobs.push(loadCategories());
+    if (!state.categories?.length || !state.sections?.length) jobs.push(loadCategories());
     if (!state.cities?.length) jobs.push(loadCitiesAndRegions());
     if (!state.unitTypes?.length) jobs.push(loadUnitTypes());
     if (jobs.length) await Promise.allSettled(jobs);
@@ -2212,21 +2218,94 @@ async function loadCategoriesAndBanners() {
     await Promise.all([loadCategories(), loadBanners(), loadAdvertisements()]);
 }
 
+function bilingualRecord(item, other = {}) {
+    return {
+        ...item,
+        name: item.name || '',
+        nameAr: state.lang === 'ar' ? (item.name || '') : (other.name || ''),
+        nameEn: state.lang === 'en' ? (item.name || '') : (other.name || ''),
+    };
+}
+
+function sectionIdOf(value) {
+    if (!value) return '';
+    if (typeof value === 'object') return String(value.id || value._id || '');
+    return String(value);
+}
+
+function categorySectionId(cat) {
+    return sectionIdOf(cat?.section);
+}
+
+function populateCategorySectionSelect(selectedId = '') {
+    const select = document.getElementById('category-modal-section');
+    if (!select) return;
+    select.innerHTML = '<option value="">-- اختر القسم --</option>' +
+        (state.sections || []).map((section) => {
+            const id = section.id || section._id;
+            const selected = String(id) === String(selectedId) ? 'selected' : '';
+            return `<option value="${id}" ${selected}>${escapeHtmlText(fieldText(section) || section.name || 'قسم')}</option>`;
+        }).join('');
+}
+
+function categoryOptionLabel(cat) {
+    const sectionName = typeof cat.section === 'object' ? (fieldText(cat.section) || cat.section?.name || '') : '';
+    return sectionName ? `${cat.name} — ${sectionName}` : (cat.name || 'تصنيف');
+}
+
+function groupedCategoryOptionsHtml(selectedId = '') {
+    const groups = [];
+    const used = new Set();
+    (state.sections || []).forEach((section) => {
+        const sectionId = String(section.id || section._id);
+        const items = (state.categories || []).filter((cat) => categorySectionId(cat) === sectionId);
+        if (!items.length) return;
+        items.forEach((cat) => used.add(String(cat.id || cat._id)));
+        groups.push(`<optgroup label="${escapeHtmlText(fieldText(section) || section.name || 'قسم')}">${
+            items.map((cat) => {
+                const id = cat.id || cat._id;
+                const selected = String(id) === String(selectedId) ? 'selected' : '';
+                return `<option value="${id}" ${selected}>${escapeHtmlText(cat.name || 'تصنيف')}</option>`;
+            }).join('')
+        }</optgroup>`);
+    });
+    const leftover = (state.categories || []).filter((cat) => !used.has(String(cat.id || cat._id)));
+    if (leftover.length) {
+        groups.push(`<optgroup label="بدون قسم">${
+            leftover.map((cat) => {
+                const id = cat.id || cat._id;
+                const selected = String(id) === String(selectedId) ? 'selected' : '';
+                return `<option value="${id}" ${selected}>${escapeHtmlText(cat.name || 'تصنيف')}</option>`;
+            }).join('')
+        }</optgroup>`);
+    }
+    return groups.join('');
+}
+
+async function loadSections() {
+    const pair = await fetchLangPair('/api/v1/admin/sections', (res) => res.data?.sections || []);
+    const currentList = state.lang === 'ar' ? pair.ar : pair.en;
+    const otherList = state.lang === 'ar' ? pair.en : pair.ar;
+    const otherById = new Map((otherList || []).map((section) => [String(section.id || section._id), section]));
+    state.sections = (currentList || []).map((section) => bilingualRecord(section, otherById.get(String(section.id || section._id)) || {}));
+}
+
 // 1. Categories
 async function loadCategories() {
     try {
+        await loadSections();
         const pair = await fetchLangPair('/api/v1/admin/categories', (res) => res.data?.categories || []);
         const currentList = state.lang === 'ar' ? pair.ar : pair.en;
         const otherList = state.lang === 'ar' ? pair.en : pair.ar;
         const otherById = new Map((otherList || []).map((cat) => [String(cat.id || cat._id), cat]));
         state.categories = (currentList || []).map((cat) => {
             const other = otherById.get(String(cat.id || cat._id)) || {};
-            return {
-                ...cat,
-                name: cat.name || '',
-                nameAr: state.lang === 'ar' ? (cat.name || '') : (other.name || ''),
-                nameEn: state.lang === 'en' ? (cat.name || '') : (other.name || ''),
-            };
+            const merged = bilingualRecord(cat, other);
+            if (merged.section && typeof merged.section === 'object') {
+                const otherSection = other.section && typeof other.section === 'object' ? other.section : {};
+                merged.section = bilingualRecord(merged.section, otherSection);
+            }
+            return merged;
         });
         renderCategories();
     } catch (err) {
@@ -2234,48 +2313,102 @@ async function loadCategories() {
     }
 }
 
+function renderCategoryCard(cat) {
+    const catId = cat.id || cat._id;
+    const imgSrc = cat.image ? adImageSrc(cat.image) : 'https://placehold.co/400x300?text=No+Image';
+    const title = fieldText(cat) || cat.name || 'تصنيف';
+    const secondary = state.lang === 'ar' ? (cat.nameEn || '') : (cat.nameAr || '');
+    const showSecondary = secondary && secondary !== title;
+    const isActive = cat.active !== false;
+    return `
+        <article class="category-card${isActive ? '' : ' is-inactive'}" data-category-id="${escapeHtmlText(String(catId))}">
+            <div class="category-card-media">
+                <img src="${imgSrc}" alt="${escapeHtmlText(title)}" loading="lazy" onerror="this.src='https://placehold.co/400x300?text=No+Image'">
+            </div>
+            <div class="category-card-body">
+                <div class="category-card-title">${escapeHtmlText(title)}</div>
+                ${showSecondary ? `<div class="category-card-meta">${escapeHtmlText(secondary)}</div>` : ''}
+                <label class="ad-card-status-row" title="تفعيل أو إيقاف التصنيف">
+                    <span class="ad-card-status-label">${isActive ? 'نشط' : 'معطل'}</span>
+                    <span class="switch">
+                        <input type="checkbox" ${isActive ? 'checked' : ''} onchange="toggleCategoryActive('${catId}', this)">
+                        <span class="slider"></span>
+                    </span>
+                </label>
+                <div class="category-card-actions">
+                    <button type="button" onclick="openEditCategoryModal('${catId}')" class="btn-secondary">${t('edit')}</button>
+                    <button type="button" onclick="deleteCategory('${catId}')" class="btn-danger">${t('delete')}</button>
+                </div>
+            </div>
+        </article>
+    `;
+}
+
 function renderCategories() {
     const grid = document.getElementById('categories-grid');
     const badge = document.getElementById('badge-categories-count');
+    const sectionsBadge = document.getElementById('badge-sections-count');
     if (badge) badge.textContent = `${state.categories.length} تصنيف`;
+    if (sectionsBadge) sectionsBadge.textContent = `${state.sections.length} قسم`;
 
     if (!grid) return;
 
-    if (state.categories.length === 0) {
-        grid.innerHTML = `<div class="categories-grid-empty">لا توجد تصنيفات حالياً. اضغط "إضافة تصنيف" لإضافة أول تصنيف.</div>`;
+    if (!state.sections.length && !state.categories.length) {
+        grid.innerHTML = `<div class="categories-grid-empty">لا توجد أقسام حالياً. اضغط "إضافة قسم" لإضافة أول قسم.</div>`;
         return;
     }
 
-    grid.innerHTML = state.categories.map(cat => {
-        const catId = cat.id || cat._id;
-        const imgSrc = cat.image ? adImageSrc(cat.image) : 'https://placehold.co/400x300?text=No+Image';
-        const title = fieldText(cat) || cat.name || 'تصنيف';
-        const secondary = state.lang === 'ar' ? (cat.nameEn || '') : (cat.nameAr || '');
-        const showSecondary = secondary && secondary !== title;
-        const isActive = cat.active !== false;
+    const used = new Set();
+    const blocks = (state.sections || []).map((section) => {
+        const sectionId = String(section.id || section._id);
+        const items = (state.categories || []).filter((cat) => categorySectionId(cat) === sectionId);
+        items.forEach((cat) => used.add(String(cat.id || cat._id)));
+        const title = fieldText(section) || section.name || 'قسم';
+        const secondary = state.lang === 'ar' ? (section.nameEn || '') : (section.nameAr || '');
+        const isActive = section.active !== false;
         return `
-            <article class="category-card${isActive ? '' : ' is-inactive'}" data-category-id="${escapeHtmlText(String(catId))}">
-                <div class="category-card-media">
-                    <img src="${imgSrc}" alt="${escapeHtmlText(title)}" loading="lazy" onerror="this.src='https://placehold.co/400x300?text=No+Image'">
-                </div>
-                <div class="category-card-body">
-                    <div class="category-card-title">${escapeHtmlText(title)}</div>
-                    ${showSecondary ? `<div class="category-card-meta">${escapeHtmlText(secondary)}</div>` : ''}
-                    <label class="ad-card-status-row" title="تفعيل أو إيقاف التصنيف">
-                        <span class="ad-card-status-label">${isActive ? 'نشط' : 'معطل'}</span>
-                        <span class="switch">
-                            <input type="checkbox" ${isActive ? 'checked' : ''} onchange="toggleCategoryActive('${catId}', this)">
-                            <span class="slider"></span>
-                        </span>
-                    </label>
-                    <div class="category-card-actions">
-                        <button type="button" onclick="openEditCategoryModal('${catId}')" class="btn-secondary">${t('edit')}</button>
-                        <button type="button" onclick="deleteCategory('${catId}')" class="btn-danger">${t('delete')}</button>
+            <section class="category-section-block${isActive ? '' : ' is-inactive'}">
+                <div class="category-section-head">
+                    <div>
+                        <div class="category-section-title">${escapeHtmlText(title)}</div>
+                        <div class="category-section-meta">${items.length} تصنيف${secondary && secondary !== title ? ` · ${escapeHtmlText(secondary)}` : ''}</div>
+                    </div>
+                    <div class="category-section-actions">
+                        <label class="ad-card-status-row" title="تفعيل أو إيقاف القسم">
+                            <span class="ad-card-status-label">${isActive ? 'نشط' : 'معطل'}</span>
+                            <span class="switch">
+                                <input type="checkbox" ${isActive ? 'checked' : ''} onchange="toggleSectionActive('${sectionId}', this)">
+                                <span class="slider"></span>
+                            </span>
+                        </label>
+                        <button type="button" class="btn-secondary text-xs" onclick="openAddCategoryModal('${sectionId}')">إضافة تصنيف</button>
+                        <button type="button" class="btn-secondary text-xs" onclick="openEditSectionModal('${sectionId}')">${t('edit')}</button>
+                        <button type="button" class="btn-danger text-xs" onclick="deleteSection('${sectionId}')">${t('delete')}</button>
                     </div>
                 </div>
-            </article>
+                ${items.length
+                    ? `<div class="categories-grid">${items.map(renderCategoryCard).join('')}</div>`
+                    : `<div class="category-section-empty">لا توجد تصنيفات في القسم ده. اضغط "إضافة تصنيف".</div>`}
+            </section>
         `;
-    }).join('');
+    });
+
+    const leftover = (state.categories || []).filter((cat) => !used.has(String(cat.id || cat._id)));
+    if (leftover.length) {
+        blocks.push(`
+            <section class="category-section-block">
+                <div class="category-section-head">
+                    <div>
+                        <div class="category-section-title">بدون قسم</div>
+                        <div class="category-section-meta">${leftover.length} تصنيف</div>
+                    </div>
+                </div>
+                <div class="categories-grid">${leftover.map(renderCategoryCard).join('')}</div>
+            </section>
+        `);
+    }
+
+    grid.innerHTML = blocks.join('') || `<div class="categories-grid-empty">لا توجد أقسام حالياً. اضغط "إضافة قسم" لإضافة أول قسم.</div>`;
 }
 
 async function toggleCategoryActive(categoryId, input) {
@@ -2309,11 +2442,12 @@ async function toggleCategoryActive(categoryId, input) {
     }
 }
 
-function openAddCategoryModal() {
+function openAddCategoryModal(sectionId = '') {
     state.editingCategoryId = null;
     document.getElementById('category-modal-title').textContent = t('addCategory');
     document.getElementById('category-form').reset();
     document.getElementById('category-modal-preview').innerHTML = '';
+    populateCategorySectionSelect(sectionId);
     const activeInput = document.getElementById('category-modal-active');
     if (activeInput) activeInput.checked = true;
     document.getElementById('category-modal').classList.add('active');
@@ -2328,6 +2462,7 @@ async function openEditCategoryModal(categoryId) {
     document.getElementById('category-modal-title').textContent = `${t('edit')}: ${pair.ar.name || pair.en.name || cat.name}`;
     document.getElementById('category-modal-name').value = pair.en.name || '';
     document.getElementById('category-modal-name-ar').value = pair.ar.name || '';
+    populateCategorySectionSelect(categorySectionId(cat) || categorySectionId(pair.en) || categorySectionId(pair.ar));
     
     const urlInput = document.getElementById('category-modal-image-url');
     if (cat.image?.startsWith('http')) {
@@ -2354,6 +2489,11 @@ async function handleCategoryFormSubmit(e) {
     const imageFile = document.getElementById('category-modal-image-file').files[0];
     const imageUrl = document.getElementById('category-modal-image-url').value.trim();
     const active = document.getElementById('category-modal-active')?.checked !== false;
+    const section = document.getElementById('category-modal-section')?.value || '';
+    if (!section) {
+        showToast('اختَر القسم اللي التصنيف تابع له', 'error');
+        return;
+    }
 
     let payload;
     let isFormData = false;
@@ -2362,13 +2502,14 @@ async function handleCategoryFormSubmit(e) {
         payload = new FormData();
         payload.append('name', name);
         payload.append('nameAr', nameAr);
+        payload.append('section', section);
         payload.append('image', imageFile);
         payload.append('active', active);
         isFormData = true;
     } else if (imageUrl) {
-        payload = JSON.stringify({ name, nameAr, image: imageUrl, active });
+        payload = JSON.stringify({ name, nameAr, image: imageUrl, active, section });
     } else if (state.editingCategoryId) {
-        payload = JSON.stringify({ name, nameAr, active });
+        payload = JSON.stringify({ name, nameAr, active, section });
     } else {
         showToast('يرجى اختيار ملف صورة أو إدخال رابط الصورة للتصنيف', 'error');
         return;
@@ -2400,6 +2541,122 @@ async function deleteCategory(categoryId) {
     try {
         await apiFetch(`/api/v1/admin/categories/${categoryId}`, { method: 'DELETE' });
         showToast('تم حذف التصنيف بنجاح', 'success');
+        loadCategories();
+    } catch (err) {}
+}
+
+function openAddSectionModal() {
+    state.editingSectionId = null;
+    document.getElementById('section-modal-title').textContent = t('addSection');
+    document.getElementById('section-form').reset();
+    document.getElementById('section-modal-preview').innerHTML = '';
+    document.getElementById('section-modal-order').value = String((state.sections?.length || 0) + 1);
+    const activeInput = document.getElementById('section-modal-active');
+    if (activeInput) activeInput.checked = true;
+    document.getElementById('section-modal').classList.add('active');
+}
+
+async function openEditSectionModal(sectionId) {
+    const section = state.sections.find((item) => String(item.id || item._id) === String(sectionId));
+    if (!section) return;
+    const pair = await fetchLangPair('/api/v1/admin/sections', (res) => findRecord(res.data?.sections, sectionId));
+
+    state.editingSectionId = sectionId;
+    document.getElementById('section-modal-title').textContent = `${t('edit')}: ${pair.ar.name || pair.en.name || section.name}`;
+    document.getElementById('section-modal-name').value = pair.en.name || '';
+    document.getElementById('section-modal-name-ar').value = pair.ar.name || '';
+    document.getElementById('section-modal-order').value = section.order || 0;
+
+    const urlInput = document.getElementById('section-modal-image-url');
+    urlInput.value = section.image?.startsWith('http') ? section.image : '';
+
+    const preview = document.getElementById('section-modal-preview');
+    const imgSrc = section.image?.startsWith('http') ? section.image : (section.image ? `/uploads/${section.image}` : '');
+    preview.innerHTML = section.image ? `<img src="${imgSrc}" class="h-20 w-auto rounded border border-slate-300 object-cover mt-2">` : '';
+
+    const activeInput = document.getElementById('section-modal-active');
+    if (activeInput) activeInput.checked = section.active !== false;
+
+    document.getElementById('section-modal').classList.add('active');
+}
+
+async function handleSectionFormSubmit(e) {
+    e.preventDefault();
+    const nameAr = document.getElementById('section-modal-name-ar').value.trim();
+    const name = englishContent(document.getElementById('section-modal-name').value, { required: true });
+    if (name == null) return;
+    const imageFile = document.getElementById('section-modal-image-file').files[0];
+    const imageUrl = document.getElementById('section-modal-image-url').value.trim();
+    const active = document.getElementById('section-modal-active')?.checked !== false;
+    const order = Number(document.getElementById('section-modal-order')?.value || 0);
+
+    let payload;
+    if (imageFile) {
+        payload = new FormData();
+        payload.append('name', name);
+        payload.append('nameAr', nameAr);
+        payload.append('image', imageFile);
+        payload.append('active', active);
+        payload.append('order', order);
+    } else {
+        payload = JSON.stringify({
+            name,
+            nameAr,
+            active,
+            order,
+            ...(imageUrl ? { image: imageUrl } : {}),
+        });
+    }
+
+    try {
+        if (state.editingSectionId) {
+            await apiFetch(`/api/v1/admin/sections/${state.editingSectionId}`, {
+                method: 'PATCH',
+                body: payload,
+            });
+            showToast('تم تحديث القسم بنجاح', 'success');
+        } else {
+            await apiFetch('/api/v1/admin/sections', {
+                method: 'POST',
+                body: payload,
+            });
+            showToast('تمت إضافة القسم بنجاح', 'success');
+        }
+        closeModal('section-modal');
+        loadCategories();
+    } catch (err) {}
+}
+
+async function toggleSectionActive(sectionId, input) {
+    const section = state.sections.find((item) => String(item.id || item._id) === String(sectionId));
+    if (!section || !input) return;
+
+    const newActive = Boolean(input.checked);
+    const previous = section.active !== false;
+    if (newActive === previous) return;
+
+    input.disabled = true;
+    section.active = newActive;
+    try {
+        await apiFetch(`/api/v1/admin/sections/${sectionId}`, {
+            method: 'PATCH',
+            body: JSON.stringify({ active: newActive }),
+        });
+        showToast(newActive ? 'تم تفعيل القسم' : 'تم إيقاف القسم، ومش هيظهر في التطبيق', 'success');
+        renderCategories();
+    } catch (err) {
+        section.active = previous;
+        input.checked = previous;
+    } finally {
+        input.disabled = false;
+    }
+}
+
+async function deleteSection(sectionId) {
+    if (!confirm(t('confirmDeleteSection'))) return;
+    try {
+        await apiFetch(`/api/v1/admin/sections/${sectionId}`, { method: 'DELETE' });
+        showToast('تم حذف القسم بنجاح', 'success');
         loadCategories();
     } catch (err) {}
 }
@@ -4373,7 +4630,7 @@ function openAddUnitTypeModal() {
     if (catSelect) {
         catSelect.innerHTML = state.categories.map(c => {
             const id = c.id || c._id;
-            return `<option value="${id}">${c.name}</option>`;
+            return `<option value="${id}">${categoryOptionLabel(c)}</option>`;
         }).join('');
     }
 
@@ -4404,7 +4661,7 @@ async function openEditUnitTypeModal(utId) {
         catSelect.innerHTML = state.categories.map(c => {
             const id = c.id || c._id;
             const selected = assignedCats.includes(id) ? 'selected' : '';
-            return `<option value="${id}" ${selected}>${c.name}</option>`;
+            return `<option value="${id}" ${selected}>${categoryOptionLabel(c)}</option>`;
         }).join('');
     }
 
@@ -5250,11 +5507,7 @@ function populateAdCategorySelect() {
     if (!select) return;
 
     const currentVal = select.value;
-    select.innerHTML = '<option value="">-- اختر القسم --</option>' + 
-        state.categories.map(c => {
-            const id = c.id || c._id;
-            return `<option value="${id}">${c.name}</option>`;
-        }).join('');
+    select.innerHTML = '<option value="">-- اختر التصنيف --</option>' + groupedCategoryOptionsHtml(currentVal);
 
     if (currentVal) select.value = currentVal;
 }
@@ -8482,11 +8735,7 @@ async function loadOwnerListingTab() {
 function populateOwnerCategories(selectedId) {
     const select = document.getElementById('owner-form-category');
     if (!select) return;
-    select.innerHTML = '<option value="">-- اختر القسم --</option>' +
-        state.categories.map(c => {
-            const id = c.id || c._id;
-            return `<option value="${id}" ${String(id) === String(selectedId) ? 'selected' : ''}>${c.name}</option>`;
-        }).join('');
+    select.innerHTML = '<option value="">-- اختر التصنيف --</option>' + groupedCategoryOptionsHtml(selectedId);
 }
 
 function populateOwnerUnitTypes(selectedId) {
@@ -9769,6 +10018,7 @@ document.addEventListener('DOMContentLoaded', () => {
     document.getElementById('user-form')?.addEventListener('submit', handleUserFormSubmit);
     document.getElementById('onboarding-form')?.addEventListener('submit', handleOnboardingFormSubmit);
     document.getElementById('category-form')?.addEventListener('submit', handleCategoryFormSubmit);
+    document.getElementById('section-form')?.addEventListener('submit', handleSectionFormSubmit);
     document.getElementById('banner-form')?.addEventListener('submit', handleBannerFormSubmit);
     document.getElementById('city-form')?.addEventListener('submit', handleCityFormSubmit);
     document.getElementById('region-form')?.addEventListener('submit', handleRegionFormSubmit);

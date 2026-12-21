@@ -103,6 +103,9 @@ const bannerPositionConditions = (req) => {
 const formatCategories = (docs) => docs.map((c) => {
     const obj = c.toJSON();
     obj.image = getImageUrl(obj.image);
+    if (obj.section && typeof obj.section === 'object' && obj.section.image) {
+        obj.section.image = getImageUrl(obj.section.image);
+    }
     return obj;
 });
 
@@ -148,7 +151,11 @@ exports.getAllScreenData = async (req, res) => {
     const rawAdvertisements = await adPopulate(Advertisement.find({ active: true }));
     const categoryFilter = {};
     applyActiveListFilter(categoryFilter, req);
-    const rawCategories = await Category.find(categoryFilter).sort({ createdAt: -1 });
+    const { ensureDefaultSections } = require('../../sections/sectionService');
+    await ensureDefaultSections();
+    const rawCategories = await Category.find(categoryFilter)
+        .populate('section', 'name nameAr image active order')
+        .sort({ createdAt: -1 });
 
     const chalets = rawChalets.map(formatAdvertisement);
     const advertisements = rawAdvertisements.map(formatAdvertisement);
@@ -315,7 +322,11 @@ exports.getRegionData = async (req, res, next) => {
 
     const categoryFilter = {};
     applyActiveListFilter(categoryFilter, req);
-    const rawCategories = await Category.find(categoryFilter).sort({ createdAt: -1 });
+    const { ensureDefaultSections } = require('../../sections/sectionService');
+    await ensureDefaultSections();
+    const rawCategories = await Category.find(categoryFilter)
+        .populate('section', 'name nameAr image active order')
+        .sort({ createdAt: -1 });
     const chalets = rawChalets.map(formatAdvertisement);
     const advertisements = rawAdvertisements.map(formatAdvertisement);
     const listed = chalets.concat(advertisements);
@@ -328,11 +339,7 @@ exports.getRegionData = async (req, res, next) => {
             banners: rawBanners.map(formatBanner),
             chalets,
             advertisements,
-            categories: rawCategories.map((c) => {
-                const obj = c.toJSON();
-                obj.image = getImageUrl(obj.image);
-                return obj;
-            }),
+            categories: formatCategories(rawCategories),
         },
     });
 };

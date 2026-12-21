@@ -815,7 +815,8 @@
       <p style="margin-top: 10px;"><strong>البديل (طلبات منفصلة إذا رغبت في عزل الـ Caching):</strong></p>
       <ul style="margin-right: 20px; line-height: 1.8;">
         <li>البانرات: <span class="badge badge-get">GET</span> <code>/banners?city={cityId}&position=top</code></li>
-        <li>التصنيفات: <span class="badge badge-get">GET</span> <code>/categories</code></li>
+        <li>الأقسام: <span class="badge badge-get">GET</span> <code>/sections</code></li>
+        <li>التصنيفات: <span class="badge badge-get">GET</span> <code>/categories</code> أو <code>/categories?section={sectionId}</code></li>
         <li>المناطق: <span class="badge badge-get">GET</span> <code>/regions?city={cityId}</code></li>
         <li>أبرز العقارات: <span class="badge badge-get">GET</span> <code>/advertisements?city={cityId}&limit=10</code></li>
       </ul>
@@ -859,6 +860,11 @@
             <td><code>city</code></td>
             <td>String (ID)</td>
             <td>معرف المدينة (مهم لحصر النتائج في نفس المحافظة/الساحل)</td>
+          </tr>
+          <tr>
+            <td><code>section</code></td>
+            <td>String (ID)</td>
+            <td>قسم رئيسي مثل السكن والإقامة أو الترفيه والرحلات. يرجع إعلانات كل التصنيفات التابعة للقسم.</td>
           </tr>
           <tr>
             <td><code>category</code></td>
@@ -1289,9 +1295,15 @@
         </tr>
         <tr>
           <td><span class="badge badge-get">GET</span></td>
+          <td><code>/sections</code></td>
+          <td><span class="badge badge-public">No</span></td>
+          <td>الأقسام الرئيسية مع التصنيفات التابعة لكل قسم (السكن والإقامة، الترفيه والرحلات...)</td>
+        </tr>
+        <tr>
+          <td><span class="badge badge-get">GET</span></td>
           <td><code>/categories</code></td>
           <td><span class="badge badge-public">No</span></td>
-          <td>التصنيفات الرئيسية (فنادق، شاليهات، يخوت، عربات جولف)</td>
+          <td>التصنيفات. كل تصنيف مربوط بقسم. يمكن التصفية بـ <code>?section=</code></td>
         </tr>
         <tr>
           <td><span class="badge badge-get">GET</span></td>

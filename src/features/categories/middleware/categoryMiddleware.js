@@ -19,6 +19,11 @@ const validateCreateCategory = (req, _res, next) => {
         return next(new APIError('errors.imageRequired', 400));
     }
 
+    const sectionId = req.body.section || req.body.sectionId;
+    if (!sectionId) {
+        return next(new APIError('validation.sectionRequired', 400));
+    }
+
     req.body.name = name;
     next();
 };

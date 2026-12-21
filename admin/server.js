@@ -21,6 +21,8 @@ const authRoutes = require('./features/auth/routes/authRoutes');
 const onboardingRoutes = require('./features/onboarding/routes/onboardingRoutes');
 const userRoutes = require('./features/users/routes/userRoutes');
 const categoryRoutes = require('./features/categories/routes/categoryRoutes');
+const sectionRoutes = require('./features/sections/routes/sectionRoutes');
+const publicSectionRoutes = require('../src/features/sections/routes/sectionRoutes');
 const bannerRoutes = require('./features/banners/routes/bannerRoutes');
 const flashsaleRoutes = require('./features/flashsale/routes/flashsaleRoutes');
 const advertisementRoutes = require('./features/advertisements/routes/advertisementRoutes');
@@ -73,6 +75,7 @@ app.use('/api/v1/admin/auth', authRoutes);
 app.use('/api/v1/admin/onboarding', onboardingRoutes);
 app.use('/api/v1/admin/users', userRoutes);
 app.use('/api/v1/admin/categories', categoryRoutes);
+app.use('/api/v1/admin/sections', sectionRoutes);
 app.use('/api/v1/admin/banners', bannerRoutes);
 app.use('/api/v1/admin/flashsale', flashsaleRoutes);
 app.use('/api/v1/admin/advertisements', advertisementRoutes);
@@ -87,6 +90,7 @@ app.get(['/privacy-policy', '/privacy', '/policy'], renderPrivacyPage);
 
 // Mirror routes under client-style paths for dashboard convenience
 app.use('/api/v1/categories', categoryRoutes);
+app.use('/api/v1/sections', publicSectionRoutes);
 app.use('/api/v1/banners', bannerRoutes);
 app.use('/api/v1/flashsale', flashsaleRoutes);
 app.use('/api/v1/search', searchRoutes);

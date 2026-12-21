@@ -275,7 +275,11 @@ exports.getCityData = async (req, res, next) => {
 
     const categoryFilter = {};
     applyActiveListFilter(categoryFilter, req);
-    const rawCategories = await Category.find(categoryFilter).sort({ createdAt: -1 });
+    const { ensureDefaultSections } = require('../../sections/sectionService');
+    await ensureDefaultSections();
+    const rawCategories = await Category.find(categoryFilter)
+        .populate('section', 'name nameAr image active order')
+        .sort({ createdAt: -1 });
     const chalets = rawChalets.map(formatAdvertisement);
     const advertisements = rawAdvertisements.map(formatAdvertisement);
     const listed = chalets.concat(advertisements);
@@ -295,6 +299,9 @@ exports.getCityData = async (req, res, next) => {
             categories: rawCategories.map((c) => {
                 const obj = c.toJSON();
                 obj.image = getImageUrl(obj.image);
+                if (obj.section && typeof obj.section === 'object' && obj.section.image) {
+                    obj.section.image = getImageUrl(obj.section.image);
+                }
                 return obj;
             }),
         },

@@ -204,7 +204,7 @@ async function loadLookups() {
     state.unitTypes = utJson.data?.unitTypes || utJson.data?.data?.unitTypes || [];
     state.cities = cityJson.data?.cities || cityJson.data?.data?.cities || [];
 
-    fillSelect('field-category', state.categories, (c) => c.nameAr || c.name);
+    fillCategorySelect('field-category', state.categories);
     fillSelect('field-unit-type', state.unitTypes, (u) => u.nameAr || u.name);
     fillSelect('field-city', state.cities, (c) => c.nameAr || c.name);
     state.lookupsLoaded = true;
@@ -218,6 +218,32 @@ function fillSelect(id, items, labelFn) {
         const val = item.id || item._id;
         return `<option value="${val}">${labelFn(item)}</option>`;
     }).join('');
+}
+
+function fillCategorySelect(id, items) {
+    const sel = document.getElementById(id);
+    if (!sel) return;
+    const placeholder = state.lang === 'ar' ? '-- اختر --' : '-- Select --';
+    const groups = new Map();
+    (items || []).forEach((item) => {
+        const section = item.section && typeof item.section === 'object' ? item.section : null;
+        const key = section ? String(section.id || section._id || section.name || '') : '';
+        const label = section
+            ? (state.lang === 'ar' ? (section.nameAr || section.name) : (section.name || section.nameAr))
+            : (state.lang === 'ar' ? 'بدون قسم' : 'No section');
+        if (!groups.has(key)) groups.set(key, { label, items: [] });
+        groups.get(key).items.push(item);
+    });
+    const html = [`<option value="">${placeholder}</option>`];
+    groups.forEach((group) => {
+        html.push(`<optgroup label="${group.label}">`);
+        group.items.forEach((item) => {
+            const val = item.id || item._id;
+            html.push(`<option value="${val}">${item.nameAr || item.name}</option>`);
+        });
+        html.push('</optgroup>');
+    });
+    sel.innerHTML = html.join('');
 }
 
 async function onCityChange() {

@@ -112,6 +112,9 @@ const formatAdvertisement = (doc, req) => {
     if (obj.category && typeof obj.category === 'object' && obj.category.image) {
         obj.category.image = getImageUrl(obj.category.image);
     }
+    if (obj.category?.section && typeof obj.category.section === 'object' && obj.category.section.image) {
+        obj.category.section.image = getImageUrl(obj.category.section.image);
+    }
     if (obj.city && typeof obj.city === 'object' && obj.city.image) {
         obj.city.image = getImageUrl(obj.city.image);
     }

@@ -59,6 +59,18 @@
       "value": "",
       "type": "string",
       "description": "OTP from email"
+    },
+    {
+      "key": "sectionId",
+      "value": "",
+      "type": "string",
+      "description": "Section ID. Saved automatically after Get All Sections."
+    },
+    {
+      "key": "categoryId",
+      "value": "",
+      "type": "string",
+      "description": "Category ID. Saved automatically after Get All Categories."
     }
   ],
   "item": [
@@ -66,6 +78,115 @@
       "name": "Home",
       "description": "Public home screen endpoints — no authentication required.",
       "item": [
+        {
+          "name": "Get All Sections",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/sections",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "sections"
+              ]
+            },
+            "description": "Returns the main sections such as Stay & Accommodation and Entertainment & Trips. Each section includes its nested categories."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const res = pm.response.json();",
+                  "const list = res.data && res.data.sections;",
+                  "pm.test(\"sections array\", () => pm.expect(Array.isArray(list)).to.eql(true));",
+                  "const first = Array.isArray(list) ? list[0] : null;",
+                  "if (first) {",
+                  "  const id = first.id || first._id;",
+                  "  if (id) pm.collectionVariables.set(\"sectionId\", String(id));",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Get One Section",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/sections/:id",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "sections",
+                ":id"
+              ],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "{{sectionId}}",
+                  "description": "Section ObjectId"
+                }
+              ]
+            },
+            "description": "Returns one section with the categories that belong to it."
+          }
+        },
+        {
+          "name": "Get Categories By Section",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/categories?section={{sectionId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "categories"
+              ],
+              "query": [
+                {
+                  "key": "section",
+                  "value": "{{sectionId}}",
+                  "description": "Return only categories that belong to this section."
+                }
+              ]
+            },
+            "description": "Returns categories filtered by section. Each category includes its section object."
+          }
+        },
+        {
+          "name": "Get One Category",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/categories/:id",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "categories",
+                ":id"
+              ],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "{{categoryId}}",
+                  "description": "Category ObjectId"
+                }
+              ]
+            },
+            "description": "Returns one category with its linked section."
+          }
+        },
         {
           "name": "Get All Categories",
           "request": {
@@ -78,10 +199,37 @@
               ],
               "path": [
                 "categories"
+              ],
+              "query": [
+                {
+                  "key": "section",
+                  "value": "{{sectionId}}",
+                  "description": "Optional. Filter categories by section id.",
+                  "disabled": true
+                }
               ]
             },
-            "description": "Returns all categories with full image URLs."
-          }
+            "description": "Returns all active categories with full image URLs. Each category includes its parent section. Optional query: section."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const res = pm.response.json();",
+                  "const list = res.data && res.data.categories;",
+                  "const first = Array.isArray(list) ? list[0] : null;",
+                  "if (first) {",
+                  "  const id = first.id || first._id;",
+                  "  if (id) pm.collectionVariables.set(\"categoryId\", String(id));",
+                  "  const sectionId = first.section && (first.section.id || first.section._id || first.section);",
+                  "  if (sectionId && !pm.collectionVariables.get(\"sectionId\")) pm.collectionVariables.set(\"sectionId\", String(sectionId));",
+                  "}"
+                ]
+              }
+            }
+          ]
         },
         {
           "name": "Get All Banners",
@@ -1218,6 +1366,12 @@
               ],
               "query": [
                 {
+                  "key": "section",
+                  "value": "{{sectionId}}",
+                  "description": "Optional. One section id, or several separated by commas. Returns listings in any category that belongs to those sections.",
+                  "disabled": true
+                },
+                {
                   "key": "category",
                   "value": "<CATEGORY_ID>",
                   "description": "Optional. One category id, or several separated by commas. Matched listings must be in one of them."
@@ -1346,6 +1500,12 @@
                   "key": "search",
                   "value": "",
                   "description": "Search in title, location, and address",
+                  "disabled": true
+                },
+                {
+                  "key": "section",
+                  "value": "{{sectionId}}",
+                  "description": "Optional. One section id, or several separated by commas. Returns listings in any category that belongs to those sections.",
                   "disabled": true
                 },
                 {

@@ -17,7 +17,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="css/style.css?v=20261220m">
+    <link rel="stylesheet" href="css/style.css?v=20261221a">
     <link rel="icon" type="image/jpeg" href="images/kuba-logo.jpeg">
 </head>
 <body class="bg-[#f8faf9] text-slate-900">
@@ -199,7 +199,7 @@
                             <span class="nav-group-label" data-i18n="navGroupApp">واجهة التطبيق</span>
                             <a href="#" class="nav-link" data-tab="categories">
                                 <i class="fas fa-layer-group w-5 text-center"></i>
-                                <span data-i18n="categoriesTitle">التصنيفات</span>
+                                <span data-i18n="categoriesTitle">الأقسام والتصنيفات</span>
                             </a>
                             <a href="#" class="nav-link" data-tab="banners">
                                 <i class="fas fa-images w-5 text-center"></i>
@@ -515,7 +515,7 @@
                                     <i class="fas fa-layer-group"></i>
                                 </div>
                                 <div class="min-w-0">
-                                    <div class="text-xs text-slate-500 font-bold truncate" data-i18n="categoriesTitle">التصنيفات</div>
+                                    <div class="text-xs text-slate-500 font-bold truncate" data-i18n="categoriesTitle">الأقسام والتصنيفات</div>
                                     <div class="text-lg font-black text-slate-900" id="stat-categories">0</div>
                                 </div>
                             </div>
@@ -1019,11 +1019,15 @@
                     <section id="view-categories" class="tab-view hidden space-y-4">
                         <div class="page-head">
                             <div>
-                                <h2 class="text-lg font-bold text-slate-900" data-i18n="categoriesTitle">إدارة التصنيفات</h2>
-                                <p class="text-xs text-slate-500">التصنيفات اللي بتظهر في التطبيق: فنادق، شاليهات، يخوت، وأنشطة.</p>
+                                <h2 class="text-lg font-bold text-slate-900" data-i18n="categoriesTitle">الأقسام والتصنيفات</h2>
+                                <p class="text-xs text-slate-500">أضف قسماً مثل السكن والإقامة أو الترفيه والرحلات، وبعدين حط التصنيفات تحته.</p>
                             </div>
                             <div class="page-actions">
-                                <button onclick="openAddCategoryModal()" class="gold-btn text-xs">
+                                <button onclick="openAddSectionModal()" class="gold-btn text-xs">
+                                    <i class="fas fa-plus"></i>
+                                    <span data-i18n="addSection">إضافة قسم</span>
+                                </button>
+                                <button onclick="openAddCategoryModal()" class="btn-secondary text-xs">
                                     <i class="fas fa-plus"></i>
                                     <span data-i18n="addCategory">إضافة تصنيف</span>
                                 </button>
@@ -1035,11 +1039,12 @@
                         </div>
 
                         <div class="categories-toolbar">
+                            <span class="badge badge-brand text-xs" id="badge-sections-count">0 قسم</span>
                             <span class="badge badge-brand text-xs" id="badge-categories-count">0 تصنيف</span>
                         </div>
 
-                        <div id="categories-grid" class="categories-grid">
-                            <div class="categories-grid-empty">جاري تحميل التصنيفات...</div>
+                        <div id="categories-grid" class="category-sections">
+                            <div class="categories-grid-empty">جاري تحميل الأقسام والتصنيفات...</div>
                         </div>
                     </section>
 
@@ -1602,9 +1607,9 @@
 
                                 <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
                                     <div>
-                                        <label class="block text-xs font-semibold text-slate-700 mb-1">القسم (Category)</label>
+                                        <label class="block text-xs font-semibold text-slate-700 mb-1">التصنيف (Category)</label>
                                         <select id="owner-form-category" class="form-select text-xs">
-                                            <option value="">-- اختر القسم --</option>
+                                            <option value="">-- اختر التصنيف --</option>
                                         </select>
                                     </div>
                                     <div>
@@ -2378,6 +2383,13 @@
             </div>
 
             <form id="category-form" class="space-y-4">
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">القسم *</label>
+                    <select id="category-modal-section" required class="form-select text-xs">
+                        <option value="">-- اختر القسم --</option>
+                    </select>
+                </div>
+
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
                         <label class="block text-xs font-semibold text-slate-700 mb-1">الاسم (English) *</label>
@@ -2410,6 +2422,53 @@
                 <div class="flex justify-end gap-2 pt-4 border-t border-slate-100">
                     <button type="button" onclick="closeModal('category-modal')" class="btn-secondary text-xs" data-i18n="cancel">إلغاء</button>
                     <button type="submit" class="gold-btn text-xs" data-i18n="save">حفظ التصنيف</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ─── SECTION MODAL (ADD / EDIT) ───────────────────────────────────── -->
+    <div id="section-modal" class="modal-overlay">
+        <div class="modal-content p-6 bg-white max-w-md">
+            <div class="flex items-center justify-between pb-4 mb-4 border-b border-slate-100">
+                <h3 id="section-modal-title" class="font-bold text-slate-900 text-base" data-i18n="addSection">إضافة قسم جديد</h3>
+                <button onclick="closeModal('section-modal')" class="text-slate-400 hover:text-slate-700 text-xl font-bold">&times;</button>
+            </div>
+
+            <form id="section-form" class="space-y-4">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">الاسم (English) *</label>
+                        <input type="text" id="section-modal-name" required class="form-input text-xs" dir="ltr" placeholder="Stay & Accommodation">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">الاسم (عربي)</label>
+                        <input type="text" id="section-modal-name-ar" class="form-input text-xs" placeholder="السكن والإقامة">
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">صورة القسم (اختياري)</label>
+                    <div class="space-y-2">
+                        <input type="file" id="section-modal-image-file" accept="image/*" class="form-input text-xs p-2">
+                        <input type="url" id="section-modal-image-url" class="form-input text-xs" placeholder="https://example.com/section-image.jpg">
+                    </div>
+                    <div id="section-modal-preview" class="mt-2"></div>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">الترتيب</label>
+                    <input type="number" id="section-modal-order" class="form-input text-xs" value="0" min="0">
+                </div>
+
+                <label class="flex items-center gap-2 cursor-pointer text-xs text-slate-700 font-medium">
+                    <input type="checkbox" id="section-modal-active" checked class="rounded border-slate-300 text-[#2D4F2E] focus:ring-[#2D4F2E]">
+                    <span>القسم نشط ومعروض للمستخدمين</span>
+                </label>
+
+                <div class="flex justify-end gap-2 pt-4 border-t border-slate-100">
+                    <button type="button" onclick="closeModal('section-modal')" class="btn-secondary text-xs" data-i18n="cancel">إلغاء</button>
+                    <button type="submit" class="gold-btn text-xs">حفظ القسم</button>
                 </div>
             </form>
         </div>
@@ -3153,9 +3212,9 @@
 
                 <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
                     <div>
-                        <label class="block text-xs font-semibold text-slate-700 mb-1">القسم (Category) *</label>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">التصنيف (Category) *</label>
                         <select id="ad-modal-category" required class="form-select text-xs">
-                            <option value="">-- اختر القسم --</option>
+                            <option value="">-- اختر التصنيف --</option>
                         </select>
                     </div>
 
@@ -3930,7 +3989,7 @@
         </div>
     </div>
 
-    <script src="js/ui-phrases.js?v=20261220q" defer></script>
-    <script src="js/app.js?v=20261220q" defer></script>
+    <script src="js/ui-phrases.js?v=20261221a" defer></script>
+    <script src="js/app.js?v=20261221a" defer></script>
 </body>
 </html>

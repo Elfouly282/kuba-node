@@ -47,10 +47,19 @@
       "name": "Reference (public)",
       "item": [
         {
+          "name": "Get Sections",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/sections",
+            "description": "الأقسام الرئيسية مع التصنيفات التابعة لكل قسم."
+          }
+        },
+        {
           "name": "Get Categories",
           "request": {
             "method": "GET",
-            "url": "{{baseUrl}}/categories"
+            "url": "{{baseUrl}}/categories",
+            "description": "التصنيفات. كل تصنيف فيه القسم التابع له."
           }
         },
         {

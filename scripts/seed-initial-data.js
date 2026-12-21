@@ -9,6 +9,7 @@ dotenv.config({ path: path.join(__dirname, '..', 'config.env') });
 
 const mongoose = require('mongoose');
 const Category = require('../src/features/categories/models/categoryModel');
+const { ensureDefaultSections } = require('../src/features/sections/sectionService');
 const Advertisement = require('../src/features/advertisements/models/advertisementModel');
 const Banner = require('../src/features/banners/models/bannerModel');
 
@@ -36,6 +37,8 @@ const seedData = async () => {
             categories = await Category.find();
             console.log(`Found ${categories.length} existing categories.`);
         }
+        await ensureDefaultSections();
+        categories = await Category.find();
 
         // 2. Seed Advertisements if empty
         const adCount = await Advertisement.countDocuments();

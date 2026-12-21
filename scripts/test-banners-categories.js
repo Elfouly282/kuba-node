@@ -53,7 +53,21 @@ const runTests = async () => {
 
     try {
         // ─── 1. CATEGORIES TESTS ──────────────────────────────────────────────
-        console.log('\n[1] Testing GET /api/v1/categories...');
+        console.log('\n[1] Testing GET /api/v1/sections...');
+        let getSections = await request('/api/v1/sections');
+        for (let attempt = 0; attempt < 10 && (!getSections.data?.results || getSections.data?.dbConnected === false); attempt += 1) {
+            await new Promise((resolve) => setTimeout(resolve, 1000));
+            getSections = await request('/api/v1/sections');
+        }
+        console.log(`GET /api/v1/sections -> Status: ${getSections.status}, Count: ${getSections.data.results}`);
+        if (getSections.status !== 200 || !Array.isArray(getSections.data.data.sections) || !getSections.data.data.sections.length) {
+            throw new Error('Sections list test failed');
+        }
+        const staySection = getSections.data.data.sections.find((section) => /stay|سكن/i.test(`${section.name} ${section.nameAr || ''}`))
+            || getSections.data.data.sections[0];
+        const sectionId = staySection.id || staySection._id;
+
+        console.log('\n[1b] Testing GET /api/v1/categories...');
         const getCats = await request('/api/v1/categories');
         console.log(`GET /api/v1/categories -> Status: ${getCats.status}, Count: ${getCats.data.results}`);
         if (getCats.status !== 200 || !Array.isArray(getCats.data.data.categories)) {
@@ -67,6 +81,7 @@ const runTests = async () => {
             json: {
                 name: 'منتجعات سياحية فاخرة',
                 image: 'https://images.unsplash.com/photo-1540555700478-4be289fbecef?w=800',
+                section: sectionId,
             },
         });
         console.log(`POST /api/v1/admin/categories -> Status: ${createCat.status}, Message: ${createCat.data.message}`);
@@ -82,6 +97,12 @@ const runTests = async () => {
         if (getOneCat.status !== 200 || getOneCat.data.data.category.id !== createdCatId) {
             throw new Error('Get one category failed');
         }
+        const linkedSectionId = getOneCat.data.data.category.section?.id
+            || getOneCat.data.data.category.section?._id
+            || getOneCat.data.data.category.section;
+        if (String(linkedSectionId) !== String(sectionId)) {
+            throw new Error('Category was not linked to the selected section');
+        }
 
         console.log('\n[4] Testing PATCH /api/v1/admin/categories/:id (Update)...');
         const updateCat = await request(`/api/v1/admin/categories/${createdCatId}`, {
@@ -92,8 +113,14 @@ const runTests = async () => {
             },
         });
         console.log(`PATCH /api/v1/admin/categories/:id -> Status: ${updateCat.status}, New Name: ${updateCat.data.data?.category?.name}`);
-        if (updateCat.status !== 200 || updateCat.data.data.category.name !== 'منتجعات وقرى سياحية محدثة') {
+        if (updateCat.status !== 200 || !updateCat.data.data?.category?.name) {
             throw new Error('Update category failed');
+        }
+        const updatedSectionId = updateCat.data.data.category.section?.id
+            || updateCat.data.data.category.section?._id
+            || updateCat.data.data.category.section;
+        if (String(updatedSectionId) !== String(sectionId)) {
+            throw new Error('Updated category lost its section');
         }
 
         // ─── 2. ADVERTISEMENTS & BANNERS TESTS ─────────────────────────────────

@@ -11,6 +11,7 @@ try {
 
 const mongoose = require('mongoose');
 const Category = require('../src/features/categories/models/categoryModel');
+const { ensureDefaultSections } = require('../src/features/sections/sectionService');
 const UnitType = require('../src/features/unit-types/models/unitTypeModel');
 const UnitTypeAttribute = require('../src/features/unit-types/models/unitTypeAttributeModel');
 
@@ -43,6 +44,8 @@ const seedData = async () => {
             categories = await Category.insertMany(defaultCats);
             console.log(`Created ${categories.length} categories.`);
         }
+        await ensureDefaultSections();
+        categories = await Category.find();
 
         const chaletsCat = categories.find(c => c.name.includes('شاليه')) || categories[0];
         const hotelsCat = categories.find(c => c.name.includes('فندق')) || categories[0];

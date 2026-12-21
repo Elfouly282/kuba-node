@@ -21,6 +21,12 @@ const categorySchema = new mongoose.Schema(
             required: [true, 'validation.imageRequired'],
             trim: true,
         },
+        section: {
+            type: mongoose.Schema.Types.ObjectId,
+            ref: 'Section',
+            default: null,
+            index: true,
+        },
         active: {
             type: Boolean,
             default: true,
