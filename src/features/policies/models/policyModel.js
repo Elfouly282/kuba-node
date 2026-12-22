@@ -37,6 +37,27 @@ const policySchema = new mongoose.Schema(
             default: 'KUBA.tours@gmail.com',
             maxlength: 200,
         },
+        rules: {
+            type: [
+                {
+                    daysBefore: { type: Number, required: true, min: 0 },
+                    deductPercent: { type: Number, required: true, min: 0, max: 100 },
+                },
+            ],
+            default: undefined,
+        },
+        notesEn: {
+            type: String,
+            trim: true,
+            default: '',
+            maxlength: 5000,
+        },
+        notesAr: {
+            type: String,
+            trim: true,
+            default: '',
+            maxlength: 5000,
+        },
     },
     { timestamps: true }
 );

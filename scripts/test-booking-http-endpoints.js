@@ -32,6 +32,8 @@ const { protect } = require('../src/features/auth/middleware/authMiddleware');
 const { protectAdmin } = require('../admin/middleware/authMiddleware');
 const BlockedPeriod = require('../src/features/bookings/models/blockedPeriodModel');
 const PaymentMethod = require('../src/features/payments/models/paymentMethodModel');
+const Policy = require('../src/features/policies/models/policyModel');
+const { generateCancellationContent } = require('../src/features/policies/policyService');
 
 const app = express();
 app.use(express.json());
@@ -103,6 +105,29 @@ const createAd = async (fields) => {
 
 const run = async () => {
     await mongoose.connect(process.env.DB_URI || 'mongodb://127.0.0.1:27017/kuba');
+
+    const previousCancellationPolicy = await Policy.findOne({ slug: 'cancellation-policy' }).lean();
+    const testCancellationRules = [
+        { daysBefore: 5, deductPercent: 0 },
+        { daysBefore: 0, deductPercent: 100 },
+    ];
+    const testCancellationText = generateCancellationContent(testCancellationRules);
+    await Policy.findOneAndUpdate(
+        { slug: 'cancellation-policy' },
+        {
+            $set: {
+                slug: 'cancellation-policy',
+                titleEn: 'Cancellation and refund policy',
+                titleAr: 'سياسة الإلغاء والاسترجاع',
+                rules: testCancellationRules,
+                notesEn: '',
+                notesAr: '',
+                contentEn: testCancellationText.contentEn,
+                contentAr: testCancellationText.contentAr,
+            },
+        },
+        { upsert: true }
+    );
 
     const server = http.createServer(app);
     await new Promise((resolve) => server.listen(0, resolve));
@@ -185,34 +210,34 @@ const run = async () => {
         res = await request('GET', `/api/v1/bookings/booked-dates/${golf._id}`);
         expect(res.status === 200 && res.body.data.booking.mode === 'hourly' && res.body.data.booking.sameDay === true, 'Booked dates: hourly booking is same-day', res);
 
-        res = await request('GET', `/api/v1/bookings/check?advertisement=${golf._id}&startDate=2026-12-20&endDate=2026-12-20`);
+        res = await request('GET', `/api/v1/bookings/check?advertisement=${golf._id}&startDate=2027-12-20&endDate=2027-12-20`);
         expect(res.status === 400, 'Check: same day without hours is rejected', res);
 
         res = await request('POST', '/api/v1/bookings', {
             token: customer.token,
             body: {
                 advertisement: golf._id,
-                date: '2026-12-20',
+                date: '2027-12-20',
                 startTime: '17:00',
                 endTime: '19:00',
             },
         });
         expect(res.status === 201 && res.body.data.booking.totalPrice === 1000, 'Create: same day 17:00-19:00 is 2 hours x 500', res);
         expect(res.body.data.booking.rentalType === 'hourly' && res.body.data.booking.duration === 2, 'Create: saved as a 2 hour same-day rental', res);
-        expect(new Date(res.body.data.booking.startDate).toISOString() === '2026-12-20T15:00:00.000Z', 'Create: 17:00 Cairo is 15:00 UTC', res);
-        expect(new Date(res.body.data.booking.endDate).toISOString() === '2026-12-20T17:00:00.000Z', 'Create: 19:00 Cairo is 17:00 UTC, same day', res);
+        expect(new Date(res.body.data.booking.startDate).toISOString() === '2027-12-20T15:00:00.000Z', 'Create: 17:00 Cairo is 15:00 UTC', res);
+        expect(new Date(res.body.data.booking.endDate).toISOString() === '2027-12-20T17:00:00.000Z', 'Create: 19:00 Cairo is 17:00 UTC, same day', res);
         expect(res.body.data.booking.confirmation.stay.checkInTime === '17:00' && res.body.data.booking.confirmation.stay.checkOutTime === '19:00', 'Create: confirmation shows 17:00 to 19:00', res);
 
-        res = await request('GET', `/api/v1/bookings/check?advertisement=${golf._id}&date=2026-12-20&startTime=6:00%20PM&endTime=8:00%20PM`);
+        res = await request('GET', `/api/v1/bookings/check?advertisement=${golf._id}&date=2027-12-20&startTime=6:00%20PM&endTime=8:00%20PM`);
         expect(res.status === 200 && res.body.data.available === false && res.body.data.duration === 2, 'Check: 6pm-8pm overlaps the same-day booking', res);
 
-        res = await request('GET', `/api/v1/bookings/check?advertisement=${golf._id}&date=2026-12-20&startTime=19:00&endTime=21:00`);
+        res = await request('GET', `/api/v1/bookings/check?advertisement=${golf._id}&date=2027-12-20&startTime=19:00&endTime=21:00`);
         expect(res.status === 200 && res.body.data.available === true && res.body.data.totalPrice === 1000, 'Check: 19:00-21:00 the same day is free', res);
 
-        res = await request('GET', `/api/v1/bookings/check?advertisement=${golf._id}&date=2026-12-21&startTime=19:00&endTime=17:00`);
+        res = await request('GET', `/api/v1/bookings/check?advertisement=${golf._id}&date=2027-12-21&startTime=19:00&endTime=17:00`);
         expect(res.status === 400, 'Check: end time before start time on the same day is rejected', res);
 
-        res = await request('GET', `/api/v1/bookings/check?advertisement=${golf._id}&date=2026-12-21&startTime=22:00&durationHours=4`);
+        res = await request('GET', `/api/v1/bookings/check?advertisement=${golf._id}&date=2027-12-21&startTime=22:00&durationHours=4`);
         expect(res.status === 400, 'Check: hours that run into the next day are rejected', res);
 
         console.log('\n--- Hotel (room per night) ---');
@@ -264,16 +289,6 @@ const run = async () => {
                     category: 'meal',
                 }],
             },
-            policies: {
-                booking: {
-                    content: 'Full payment is due when the booking is confirmed.',
-                    contentAr: 'يُدفع المبلغ كاملًا عند تأكيد الحجز.',
-                },
-                cancellation: {
-                    content: 'Free cancellation until 5 days before check-in.',
-                    contentAr: 'إلغاء مجاني حتى 5 أيام قبل الوصول.',
-                },
-            },
         });
         const seaView = await Room.create({
             hotel: resort._id,
@@ -293,10 +308,15 @@ const run = async () => {
         const arrivalMethod = (res.body.data.paymentMethods || []).find((method) => method.key === 'on_arrival');
         expect(res.status === 200 && res.body.data.totalPrice === 27510, 'Review: 7800 x 3 + cleaning 600 + 5% + VAT 10% = 27510', res);
         expect(arrivalMethod && arrivalMethod.requiresTerms === false && arrivalMethod.label === 'Pay on arrival', 'Payment: pay on arrival is offered before checkout', res);
-        expect(res.body.data.policies.booking.content === '<p>Full payment is due when the booking is confirmed.</p>', 'Check: owner booking policy is HTML', res);
-        expect(res.body.data.policies.cancellation.contentAr === '<p>إلغاء مجاني حتى 5 أيام قبل الوصول.</p>', 'Check: owner cancellation policy is HTML in Arabic too', res);
-        expect(res.body.data.policies.html.includes('Booking policy') && res.body.data.policies.html.includes('<article'), 'Check: policies.html is one organized article', res);
-        expect(res.body.data.policies.htmlAr.includes('سياسة الإلغاء'), 'Check: Arabic policies.html keeps the cancellation section', res);
+        expect(res.body.data.policies === undefined, 'Check: listing policies are no longer attached to the booking review', res);
+        expect(
+            res.body.data.cancellationPolicy
+                && res.body.data.cancellationPolicy.contentEn.includes('5 days or more before arrival')
+                && res.body.data.cancellationPolicy.contentAr.includes('قبل 5 أيام أو أكثر')
+                && res.body.data.cancellationPolicy.freeCancellationDays === 5,
+            'Check: the app-wide cancellation policy is returned as text',
+            res
+        );
         expect(res.body.data.quote.total === 27510 && res.body.data.quote.summary.beforeAddOns === 27510, 'Review: footer total matches the breakdown before meals', res);
 
         res = await request('GET', `/api/v1/bookings/check?room=${seaView._id}&startDate=${stayStart}&endDate=${stayEnd}&adults=2&addOns=${breakfastId}`);
@@ -397,7 +417,13 @@ const run = async () => {
         expectedFreeUntil.setUTCDate(expectedFreeUntil.getUTCDate() - 5);
         expectedFreeUntil.setUTCHours(21, 59, 0, 0);
         expect(new Date(confirmation.cancellation.freeUntil).getTime() === expectedFreeUntil.getTime(), 'Confirmation: free cancellation is 5 days before check-in at 11:59 PM', res);
-        expect(confirmation.policies.booking.content === '<p>Full payment is due when the booking is confirmed.</p>' && confirmation.policies.html.includes('Booking policy') && !confirmation.policies.extras, 'Confirmation: owner policies are saved as organized HTML', res);
+        expect(
+            confirmation.cancellationPolicy
+                && confirmation.cancellationPolicy.contentEn.includes('5 days or more before arrival')
+                && confirmation.cancellationPolicy.contentAr.includes('استرجاع كامل بدون خصم'),
+            'Confirmation: the app-wide cancellation policy is saved as text with the booking',
+            res
+        );
 
         res = await request('GET', `/api/v1/bookings/${stayed.id}`, { token: customer.token });
         expect(res.status === 200 && res.body.data.booking.confirmation.price.total === 27930, 'Get booking: confirmation total is unchanged', res);
@@ -428,7 +454,8 @@ const run = async () => {
                 && stayedReceipt.stay.title === 'Deluxe Sea-View'
                 && stayedReceipt.property.title === 'Azure Bay Resort'
                 && stayedReceipt.lines.some((line) => line.label && line.amount !== undefined)
-                && stayedReceipt.policies.cancellation.content === '<p>Free cancellation until 5 days before check-in.</p>'
+                && stayedReceipt.cancellationPolicy
+                && stayedReceipt.cancellationPolicy.contentEn.includes('5 days or more before arrival')
                 && stayedReceipt.priceBreakdown === undefined
                 && stayedReceipt.user === undefined
                 && stayedReceipt.confirmation === undefined
@@ -557,6 +584,11 @@ const run = async () => {
         await Room.deleteMany({ _id: { $in: created.rooms } });
         await Advertisement.deleteMany({ _id: { $in: created.ads } });
         await User.deleteMany({ _id: { $in: created.users } });
+        if (previousCancellationPolicy) {
+            await Policy.replaceOne({ slug: 'cancellation-policy' }, previousCancellationPolicy, { upsert: true });
+        } else {
+            await Policy.deleteOne({ slug: 'cancellation-policy' });
+        }
         server.close();
         await mongoose.disconnect();
     }

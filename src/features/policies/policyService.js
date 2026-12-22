@@ -1,6 +1,7 @@
 const mongoose = require('mongoose');
 const Policy = require('./models/policyModel');
 const defaultPrivacyPolicy = require('./defaultPrivacyPolicy');
+const defaultCancellationPolicy = require('./defaultCancellationPolicy');
 const { lookupSync, translateText } = require('../../../utils/translationService');
 
 const publicBase = () => (process.env.BASE_URL || 'https://kuba-app.com').replace(/\/$/, '');
@@ -124,10 +125,157 @@ const renderPrivacyHtml = async (policy, lang) => {
 </html>`;
 };
 
+const daysWordAr = (days) => (days === 1 ? 'يوم' : (days === 2 ? 'يومين' : 'أيام'));
+const daysWordEn = (days) => (days === 1 ? 'day' : 'days');
+
+const normalizeRules = (input) => {
+    if (!Array.isArray(input) || !input.length) return null;
+    const seen = new Set();
+    const rules = [];
+    for (const item of input) {
+        const daysBefore = Math.round(Number(item?.daysBefore));
+        const deductPercent = Number(item?.deductPercent);
+        if (!Number.isFinite(daysBefore) || daysBefore < 0) return null;
+        if (!Number.isFinite(deductPercent) || deductPercent < 0 || deductPercent > 100) return null;
+        if (seen.has(daysBefore)) return null;
+        seen.add(daysBefore);
+        rules.push({ daysBefore, deductPercent: Math.round(deductPercent * 100) / 100 });
+    }
+    return rules.sort((a, b) => b.daysBefore - a.daysBefore);
+};
+
+const refundLineAr = (rule) => {
+    if (rule.deductPercent <= 0) return 'استرجاع كامل بدون خصم.';
+    if (rule.deductPercent >= 100) return 'خصم 100% من قيمة الحجز، من غير استرجاع.';
+    return `خصم ${rule.deductPercent}% من قيمة الحجز.`;
+};
+
+const refundLineEn = (rule) => {
+    if (rule.deductPercent <= 0) return 'full refund with no deduction.';
+    if (rule.deductPercent >= 100) return '100% of the booking amount is deducted, with no refund.';
+    return `${rule.deductPercent}% of the booking amount is deducted.`;
+};
+
+const windowAr = (rule, higher) => {
+    if (!higher) {
+        if (rule.daysBefore === 0) return 'في أي وقت';
+        return `قبل ${rule.daysBefore} ${daysWordAr(rule.daysBefore)} أو أكثر من موعد الوصول`;
+    }
+    if (rule.daysBefore === 0) {
+        return `قبل أقل من ${higher.daysBefore} ${daysWordAr(higher.daysBefore)} من موعد الوصول، أو في يوم الوصول، أو عند عدم الحضور`;
+    }
+    return `قبل ${rule.daysBefore} ${daysWordAr(rule.daysBefore)} وحتى أقل من ${higher.daysBefore} ${daysWordAr(higher.daysBefore)} من موعد الوصول`;
+};
+
+const windowEn = (rule, higher) => {
+    if (!higher) {
+        if (rule.daysBefore === 0) return 'At any time';
+        return `${rule.daysBefore} ${daysWordEn(rule.daysBefore)} or more before arrival`;
+    }
+    if (rule.daysBefore === 0) {
+        return `Less than ${higher.daysBefore} ${daysWordEn(higher.daysBefore)} before arrival, on the arrival day, or if the guest does not show up`;
+    }
+    return `${rule.daysBefore} ${daysWordEn(rule.daysBefore)} before arrival and less than ${higher.daysBefore} ${daysWordEn(higher.daysBefore)}`;
+};
+
+const generateCancellationContent = (rules, notesAr = '', notesEn = '') => {
+    const sorted = normalizeRules(rules) || defaultCancellationPolicy.rules;
+    const linesAr = sorted.map((rule, index) => `- ${windowAr(rule, sorted[index - 1])}: ${refundLineAr(rule)}`);
+    const linesEn = sorted.map((rule, index) => `- ${windowEn(rule, sorted[index - 1])}: ${refundLineEn(rule)}`);
+    const extraAr = String(notesAr || '').trim();
+    const extraEn = String(notesEn || '').trim();
+    return {
+        contentAr: [
+            'سياسة الإلغاء والاسترجاع سارية على كل حجوزات التطبيق.',
+            '',
+            ...linesAr,
+            ...(extraAr ? ['', extraAr] : []),
+        ].join('\n'),
+        contentEn: [
+            'This cancellation and refund policy applies to every booking in the app.',
+            '',
+            ...linesEn,
+            ...(extraEn ? ['', extraEn] : []),
+        ].join('\n'),
+    };
+};
+
+const freeCancellationDaysFromRules = (rules) => {
+    const sorted = normalizeRules(rules) || [];
+    const free = sorted.find((rule) => rule.deductPercent <= 0);
+    return free ? free.daysBefore : null;
+};
+
+const presentCancellationPolicy = (policy) => {
+    const rules = normalizeRules(policy.rules) || defaultCancellationPolicy.rules;
+    const generated = generateCancellationContent(rules, policy.notesAr, policy.notesEn);
+    return {
+        slug: policy.slug || defaultCancellationPolicy.slug,
+        titleEn: policy.titleEn || defaultCancellationPolicy.titleEn,
+        titleAr: policy.titleAr || defaultCancellationPolicy.titleAr,
+        contentEn: generated.contentEn,
+        contentAr: generated.contentAr,
+        notesEn: policy.notesEn || '',
+        notesAr: policy.notesAr || '',
+        rules,
+        freeCancellationDays: freeCancellationDaysFromRules(rules),
+        updatedAt: policy.updatedAt || policy.createdAt || new Date(),
+    };
+};
+
+const seedCancellationPolicy = () => {
+    const generated = generateCancellationContent(
+        defaultCancellationPolicy.rules,
+        defaultCancellationPolicy.notesAr,
+        defaultCancellationPolicy.notesEn
+    );
+    return {
+        ...defaultCancellationPolicy,
+        ...generated,
+    };
+};
+
+const loadCancellationPolicy = async () => {
+    const fallback = { ...seedCancellationPolicy(), updatedAt: new Date() };
+    if (mongoose.connection.readyState !== 1) return fallback;
+
+    try {
+        const policy = await Policy.findOneAndUpdate(
+            { slug: defaultCancellationPolicy.slug },
+            { $setOnInsert: seedCancellationPolicy() },
+            { upsert: true, new: true, setDefaultsOnInsert: true }
+        );
+        return policy || fallback;
+    } catch (err) {
+        console.error('[cancellation-policy] load failed:', err.message);
+        return fallback;
+    }
+};
+
+const snapshotCancellationPolicy = async () => {
+    const presented = presentCancellationPolicy(await loadCancellationPolicy());
+    return {
+        titleEn: presented.titleEn,
+        titleAr: presented.titleAr,
+        contentEn: presented.contentEn,
+        contentAr: presented.contentAr,
+        rules: presented.rules,
+        freeCancellationDays: presented.freeCancellationDays,
+        updatedAt: presented.updatedAt,
+    };
+};
+
 module.exports = {
     presentPolicy,
     loadPrivacyPolicy,
     pickLang,
     renderPrivacyHtml,
     defaultPrivacyPolicy,
+    defaultCancellationPolicy,
+    normalizeRules,
+    generateCancellationContent,
+    freeCancellationDaysFromRules,
+    presentCancellationPolicy,
+    loadCancellationPolicy,
+    snapshotCancellationPolicy,
 };

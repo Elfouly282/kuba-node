@@ -53,6 +53,17 @@ const I18N = {
         notificationHistory: 'الإشعارات السابقة',
         onboarding: 'شاشات الترحيب',
         privacyPolicy: 'سياسة الخصوصية',
+        cancellationPolicy: 'سياسة الإلغاء والاسترجاع',
+        cancellationPolicySubtitle: 'سياسة واحدة لكل التطبيق. حدّد قبل كام يوم يتم الخصم ونسبة الخصم، والتطبيق يستلم النص جاهز.',
+        cancellationRules: 'قواعد الخصم',
+        cancellationRulesHint: 'كل صف: لو العميل لغى قبل العدد ده من الأيام، يتخصم النسبة دي من قيمة الحجز.',
+        addRule: 'إضافة قاعدة',
+        cancellationNotesAr: 'ملاحظات إضافية (عربي)',
+        cancellationNotesEn: 'ملاحظات إضافية (English)',
+        cancellationPreviewAr: 'النص اللي هيوصل للتطبيق (عربي)',
+        cancellationPreviewEn: 'النص اللي هيوصل للتطبيق (English)',
+        cancellationDaysBefore: 'قبل كام يوم',
+        cancellationDeductPercent: 'نسبة الخصم %',
         privacyPolicySubtitle: 'الرابط العام المطلوب في Google Play و App Store. الصفحة مفتوحة بدون تسجيل دخول.',
         privacyStoreLink: 'رابط المتاجر',
         privacyStoreHint: 'الصق هذا الرابط في Google Play Console و App Store Connect.',
@@ -255,6 +266,17 @@ const I18N = {
         notificationHistory: 'Sent notifications',
         onboarding: 'Onboarding Screens',
         privacyPolicy: 'Privacy Policy',
+        cancellationPolicy: 'Cancellation and refund policy',
+        cancellationPolicySubtitle: 'One policy for the whole app. Set how many days before arrival and what percent is deducted. The app receives the text.',
+        cancellationRules: 'Deduction rules',
+        cancellationRulesHint: 'Each row: if the guest cancels this many days before arrival, deduct this percent of the booking amount.',
+        addRule: 'Add rule',
+        cancellationNotesAr: 'Extra notes (Arabic)',
+        cancellationNotesEn: 'Extra notes (English)',
+        cancellationPreviewAr: 'Text the app will receive (Arabic)',
+        cancellationPreviewEn: 'Text the app will receive (English)',
+        cancellationDaysBefore: 'Days before arrival',
+        cancellationDeductPercent: 'Deduction %',
         privacyPolicySubtitle: 'Public URL required by Google Play and the App Store. The page is open without login.',
         privacyStoreLink: 'Store URL',
         privacyStoreHint: 'Paste this URL in Google Play Console and App Store Connect.',
@@ -605,25 +627,6 @@ async function fetchLangPair(endpoint, pick) {
         en: (pick ? pick(enRes) : enRes) || {},
         ar: (pick ? pick(arRes) : arRes) || {},
     };
-}
-
-const POLICY_FIELDS = [
-    { key: 'booking', id: 'booking' },
-    { key: 'cancellation', id: 'cancellation' },
-    { key: 'houseRules', id: 'house-rules' },
-    { key: 'checkIn', id: 'check-in' },
-    { key: 'payment', id: 'payment' },
-];
-
-function mergePoliciesForForm(enPolicies = {}, arPolicies = {}) {
-    const merged = {};
-    POLICY_FIELDS.forEach((field) => {
-        merged[field.key] = {
-            content: enPolicies[field.key]?.content || '',
-            contentAr: arPolicies[field.key]?.content || '',
-        };
-    });
-    return merged;
 }
 
 function mergeStayForForm(enStay = {}, arStay = {}) {
@@ -982,6 +985,7 @@ const PAGE_TITLES = {
     'unit-types': 'unitTypes',
     onboarding: 'onboarding',
     privacy: 'privacyPolicy',
+    'cancellation-policy': 'cancellationPolicy',
     'payment-methods': 'paymentMethodsTitle',
     categories: 'categoriesTitle',
     banners: 'bannersTitle',
@@ -1052,6 +1056,8 @@ function loadCurrentTab() {
         loadOnboarding();
     } else if (state.currentTab === 'privacy') {
         loadPrivacyPolicy();
+    } else if (state.currentTab === 'cancellation-policy') {
+        loadCancellationPolicy();
     } else if (state.currentTab === 'payment-methods') {
         loadPaymentMethods();
     } else if (state.currentTab === 'categories') {
@@ -1227,6 +1233,127 @@ async function copyPrivacyLink() {
     } catch (_) {
         showToast(url, 'warning');
     }
+}
+
+function cancellationRuleRowHtml(rule = {}) {
+    return `
+        <div class="cancellation-rule-row grid grid-cols-1 sm:grid-cols-[1fr_1fr_auto] gap-2 items-end">
+            <div>
+                <label class="block text-[11px] font-semibold text-slate-600 mb-1">${t('cancellationDaysBefore')}</label>
+                <input type="number" min="0" step="1" class="form-input text-sm cancellation-days" value="${rule.daysBefore ?? ''}" oninput="previewCancellationPolicy()">
+            </div>
+            <div>
+                <label class="block text-[11px] font-semibold text-slate-600 mb-1">${t('cancellationDeductPercent')}</label>
+                <input type="number" min="0" max="100" step="any" class="form-input text-sm cancellation-percent" value="${rule.deductPercent ?? ''}" oninput="previewCancellationPolicy()">
+            </div>
+            <button type="button" onclick="this.closest('.cancellation-rule-row').remove(); previewCancellationPolicy();" class="btn-secondary text-xs py-2 px-3">${t('cancel')}</button>
+        </div>`;
+}
+
+function addCancellationRuleRow(rule = {}) {
+    const box = document.getElementById('cancellation-rules');
+    if (!box) return;
+    box.insertAdjacentHTML('beforeend', cancellationRuleRowHtml(rule));
+    previewCancellationPolicy();
+}
+
+function readCancellationRules() {
+    return [...document.querySelectorAll('#cancellation-rules .cancellation-rule-row')].map((row) => ({
+        daysBefore: Number(row.querySelector('.cancellation-days')?.value),
+        deductPercent: Number(row.querySelector('.cancellation-percent')?.value),
+    }));
+}
+
+function daysWordAr(days) {
+    if (days === 1) return 'يوم';
+    if (days === 2) return 'يومين';
+    return 'أيام';
+}
+
+function previewCancellationPolicy() {
+    const rules = readCancellationRules()
+        .filter((rule) => Number.isFinite(rule.daysBefore) && Number.isFinite(rule.deductPercent))
+        .sort((a, b) => b.daysBefore - a.daysBefore);
+    const notesAr = document.getElementById('cancellation-notes-ar')?.value.trim() || '';
+    const notesEn = document.getElementById('cancellation-notes-en')?.value.trim() || '';
+    const linesAr = rules.map((rule, index) => {
+        const higher = rules[index - 1];
+        let windowText = '';
+        if (!higher) windowText = rule.daysBefore === 0 ? 'في أي وقت' : `قبل ${rule.daysBefore} ${daysWordAr(rule.daysBefore)} أو أكثر من موعد الوصول`;
+        else if (rule.daysBefore === 0) windowText = `قبل أقل من ${higher.daysBefore} ${daysWordAr(higher.daysBefore)} من موعد الوصول، أو في يوم الوصول، أو عند عدم الحضور`;
+        else windowText = `قبل ${rule.daysBefore} ${daysWordAr(rule.daysBefore)} وحتى أقل من ${higher.daysBefore} ${daysWordAr(higher.daysBefore)} من موعد الوصول`;
+        const refund = rule.deductPercent <= 0
+            ? 'استرجاع كامل بدون خصم.'
+            : (rule.deductPercent >= 100 ? 'خصم 100% من قيمة الحجز، من غير استرجاع.' : `خصم ${rule.deductPercent}% من قيمة الحجز.`);
+        return `- ${windowText}: ${refund}`;
+    });
+    const linesEn = rules.map((rule, index) => {
+        const higher = rules[index - 1];
+        const dayWord = (days) => (days === 1 ? 'day' : 'days');
+        let windowText = '';
+        if (!higher) windowText = rule.daysBefore === 0 ? 'At any time' : `${rule.daysBefore} ${dayWord(rule.daysBefore)} or more before arrival`;
+        else if (rule.daysBefore === 0) windowText = `Less than ${higher.daysBefore} ${dayWord(higher.daysBefore)} before arrival, on the arrival day, or if the guest does not show up`;
+        else windowText = `${rule.daysBefore} ${dayWord(rule.daysBefore)} before arrival and less than ${higher.daysBefore} ${dayWord(higher.daysBefore)}`;
+        const refund = rule.deductPercent <= 0
+            ? 'full refund with no deduction.'
+            : (rule.deductPercent >= 100 ? '100% of the booking amount is deducted, with no refund.' : `${rule.deductPercent}% of the booking amount is deducted.`);
+        return `- ${windowText}: ${refund}`;
+    });
+    const previewAr = document.getElementById('cancellation-preview-ar');
+    const previewEn = document.getElementById('cancellation-preview-en');
+    if (previewAr) {
+        previewAr.value = ['سياسة الإلغاء والاسترجاع سارية على كل حجوزات التطبيق.', '', ...linesAr, notesAr ? `\n${notesAr}` : ''].filter(Boolean).join('\n');
+    }
+    if (previewEn) {
+        previewEn.value = ['This cancellation and refund policy applies to every booking in the app.', '', ...linesEn, notesEn ? `\n${notesEn}` : ''].filter(Boolean).join('\n');
+    }
+}
+
+async function loadCancellationPolicy() {
+    const pair = await fetchLangPair('/api/v1/admin/cancellation-policy', (res) => res.data?.policy);
+    const policy = pair.en.rules ? pair.en : (pair.ar || {});
+    const setValue = (id, value) => {
+        const el = document.getElementById(id);
+        if (el) el.value = value || '';
+    };
+    setValue('cancellation-title-ar', pair.ar.title);
+    setValue('cancellation-title-en', pair.en.title);
+    setValue('cancellation-notes-ar', pair.ar.notes);
+    setValue('cancellation-notes-en', pair.en.notes);
+    const box = document.getElementById('cancellation-rules');
+    if (box) {
+        box.innerHTML = '';
+        (policy.rules || []).forEach((rule) => addCancellationRuleRow(rule));
+        if (!(policy.rules || []).length) addCancellationRuleRow({ daysBefore: 7, deductPercent: 0 });
+    }
+    const notesAr = document.getElementById('cancellation-notes-ar');
+    const notesEn = document.getElementById('cancellation-notes-en');
+    if (notesAr) notesAr.oninput = previewCancellationPolicy;
+    if (notesEn) notesEn.oninput = previewCancellationPolicy;
+    previewCancellationPolicy();
+    const updatedEl = document.getElementById('cancellation-updated');
+    if (updatedEl) {
+        updatedEl.textContent = policy.updatedAt
+            ? `${t('privacyUpdatedAt')}: ${new Date(policy.updatedAt).toLocaleString(state.lang === 'ar' ? 'ar-EG' : 'en-GB')}`
+            : '';
+    }
+}
+
+async function saveCancellationPolicy(e) {
+    e.preventDefault();
+    const rules = readCancellationRules();
+    const data = await apiFetch('/api/v1/admin/cancellation-policy', {
+        method: 'PUT',
+        body: JSON.stringify({
+            titleAr: document.getElementById('cancellation-title-ar').value,
+            titleEn: document.getElementById('cancellation-title-en').value || document.getElementById('cancellation-title-ar').value,
+            notesAr: document.getElementById('cancellation-notes-ar').value,
+            notesEn: document.getElementById('cancellation-notes-en').value || document.getElementById('cancellation-notes-ar').value,
+            rules,
+        }),
+    });
+    showToast(data.message || (state.lang === 'ar' ? 'تم حفظ سياسة الإلغاء' : 'Cancellation policy saved'), 'success');
+    loadCancellationPolicy();
 }
 
 // ─── OVERVIEW / STATS ─────────────────────────────────────────────────────────
@@ -6547,38 +6674,20 @@ function readStayFields(prefix) {
     return stay;
 }
 
-function fillPolicyFields(prefix, policies = {}) {
-    POLICY_FIELDS.forEach((field) => {
-        const text = policies[field.key] || {};
-        setHtmlEditor(`${prefix}-policy-${field.id}`, text.content || '');
-        setHtmlEditor(`${prefix}-policy-${field.id}-ar`, text.contentAr || '');
-    });
-}
-
-function readPolicyFields(prefix) {
-    const policies = {};
-    for (const field of POLICY_FIELDS) {
-        const content = englishContent(readHtmlEditor(`${prefix}-policy-${field.id}`));
-        if (content == null) return null;
-        policies[field.key] = {
-            content,
-            contentAr: readHtmlEditor(`${prefix}-policy-${field.id}-ar`),
-        };
-    }
-    return policies;
-}
-
-function bookingPoliciesHtml(policies) {
-    if (!policies || typeof policies !== 'object') return '';
-    const article = policies.html || '';
-    if (!article) return '';
+function bookingPoliciesHtml(policy) {
+    if (!policy) return '';
+    const text = typeof policy === 'string'
+        ? policy
+        : (policy.content || policy.contentAr || policy.contentEn || '');
+    if (!text) return '';
+    const title = typeof policy === 'object' ? (policy.title || policy.titleAr || policy.titleEn || 'سياسة الإلغاء والاسترجاع') : 'سياسة الإلغاء والاسترجاع';
     return `
         <div class="p-4 bg-white border border-slate-200 rounded-xl space-y-2">
             <div class="text-[11px] font-bold text-slate-400 uppercase tracking-wider flex items-center gap-1.5">
                 <i class="fas fa-file-contract text-[#2D4F2E]"></i>
-                <span>سياسات صاحب الإعلان</span>
+                <span>${escapeHtmlText(title)}</span>
             </div>
-            <div class="text-xs">${article}</div>
+            <div class="text-xs whitespace-pre-line">${escapeHtmlText(text)}</div>
         </div>`;
 }
 
@@ -6751,7 +6860,6 @@ function openAddAdvertisementModal() {
     document.getElementById('ad-attributes-wrapper')?.classList.add('hidden');
     document.getElementById('ad-dynamic-attributes-container').innerHTML = '';
     fillStayFields('ad-modal', {});
-    fillPolicyFields('ad-modal', {});
     calculateAdFinalPrice();
 
     // Reset coordinates and map picker
@@ -6870,7 +6978,6 @@ async function openEditAdvertisementModal(adId) {
     document.getElementById('ad-modal-pricing-unit').value = p.pricingUnit || 'per_night';
     document.getElementById('ad-modal-min-duration').value = p.minDuration || 1;
     fillStayFields('ad-modal', mergeStayForForm(ad.stay || {}, ar.stay || {}));
-    fillPolicyFields('ad-modal', mergePoliciesForForm(ad.policies || {}, ar.policies || {}));
     calculateAdFinalPrice();
 
     // Trigger dynamic attributes with existing values
@@ -7042,8 +7149,6 @@ async function handleAdvertisementFormSubmit(e) {
     };
     const stay = readStayFields('ad-modal');
     if (!stay) return;
-    const policies = readPolicyFields('ad-modal');
-    if (!policies) return;
 
     let payload;
     const galleryPayload = JSON.stringify(galleryKeep);
@@ -7062,7 +7167,6 @@ async function handleAdvertisementFormSubmit(e) {
         payload.append('pricing[pricingUnit]', pricingUnit);
         payload.append('pricing[minDuration]', minDuration);
         payload.append('stay', JSON.stringify(stay));
-        payload.append('policies', JSON.stringify(policies));
         payload.append('location', location);
         payload.append('locationAr', locationAr);
         payload.append('address', address);
@@ -7091,7 +7195,6 @@ async function handleAdvertisementFormSubmit(e) {
             region: region || null,
             pricing,
             stay,
-            policies,
             location,
             locationAr,
             address,
@@ -8014,7 +8117,7 @@ async function openBookingDetailsModal(bookingId) {
             ${cancelText ? `<div class="text-[11px] text-slate-500 mt-2">إلغاء مجاني حتى ${escapeHtmlText(cancelText)}</div>` : ''}
         </div>
 
-        ${bookingPoliciesHtml(confirmation.policies || booking.staySnapshot?.policies)}
+        ${bookingPoliciesHtml(confirmation.cancellationPolicy || booking.staySnapshot?.cancellationPolicy || confirmation.policies || booking.staySnapshot?.policies)}
 
         ${booking.notes || booking.cancellationReason ? `
             <div class="p-3 bg-amber-50/70 border border-amber-200 rounded-xl text-xs space-y-1">
@@ -8679,7 +8782,6 @@ async function loadOwnerListingTab() {
     if (discountType) discountType.value = p.discountType || 'none';
     if (discountValue) discountValue.value = p.discountValue || 0;
     fillStayFields('owner-form', mergeStayForForm(ad.stay || {}, ar.stay || {}));
-    fillPolicyFields('owner-form', mergePoliciesForForm(ad.policies || {}, ar.policies || {}));
 
     calcOwnerFinalPrice();
 
@@ -9053,8 +9155,6 @@ async function handleOwnerListingSubmit(e) {
 
     const stay = readStayFields('owner-form');
     if (!stay) return;
-    const policies = readPolicyFields('owner-form');
-    if (!policies) return;
 
     const payload = {
         title,
@@ -9078,7 +9178,6 @@ async function handleOwnerListingSubmit(e) {
         discountValue,
         attributes,
         stay,
-        policies,
     };
 
     if (lat !== '' && lng !== '' && !isNaN(Number(lat)) && !isNaN(Number(lng))) {

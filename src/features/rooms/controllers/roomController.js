@@ -317,9 +317,9 @@ exports.getAvailableRoomsForHotel = async (req, res, next) => {
         }
 
         // Format and enrich rooms with calculated pricing for this specific stay
-        const enrichedRooms = availableRooms.map((room) => {
+        const enrichedRooms = await Promise.all(availableRooms.map(async (room) => {
             const formatted = formatRoom(room, req.locale, req.localeExact);
-            const price = priceStay({ ad: hotel, room, start, end });
+            const price = await priceStay({ ad: hotel, room, start, end });
 
             return {
                 ...formatted,
@@ -332,7 +332,7 @@ exports.getAvailableRoomsForHotel = async (req, res, next) => {
                     quote: price.quote,
                 },
             };
-        });
+        }));
 
         SuccessResponse.ok(res, {
             results: enrichedRooms.length,

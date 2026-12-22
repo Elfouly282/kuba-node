@@ -47,8 +47,10 @@ const bookingRoutes = require('./features/bookings/routes/bookingRoutes');
 const wishlistRoutes = require('./features/wishlist/routes/wishlistRoutes');
 const roomRoutes = require('./features/rooms/routes/roomRoutes');
 const policyRoutes = require('./features/policies/routes/policyRoutes');
+const cancellationPolicyRoutes = require('./features/policies/routes/cancellationPolicyRoutes');
 const ownerRequestRoutes = require('./features/owner-requests/routes/ownerRequestRoutes');
 const adminPolicyRoutes = require('../admin/features/policies/routes/policyRoutes');
+const adminCancellationPolicyRoutes = require('../admin/features/policies/routes/cancellationPolicyRoutes');
 const { renderPrivacyPage } = require('./features/policies/controllers/policyController');
 
 const adminAuthRoutes = require('../admin/features/auth/routes/authRoutes');
@@ -131,6 +133,7 @@ app.use('/api/v1/bookings', bookingRoutes);
 app.use('/api/v1/wishlist', wishlistRoutes);
 app.use('/api/v1/rooms', roomRoutes);
 app.use('/api/v1/privacy-policy', policyRoutes);
+app.use('/api/v1/cancellation-policy', cancellationPolicyRoutes);
 app.use('/api/v1/register-as-owner', ownerRequestRoutes);
 
 // Admin APIs
@@ -149,6 +152,7 @@ app.use('/api/v1/admin/bookings', adminBookingRoutes);
 app.use('/api/v1/admin/payment-methods', adminPaymentMethodRoutes);
 app.use('/api/v1/admin/notifications', adminNotificationRoutes);
 app.use('/api/v1/admin/privacy-policy', adminPolicyRoutes);
+app.use('/api/v1/admin/cancellation-policy', adminCancellationPolicyRoutes);
 app.use('/api/v1/admin/register-as-owner', adminOwnerRequestRoutes);
 
 app.get(['/add-advertise', '/add-advertise/'], (_req, res) => {

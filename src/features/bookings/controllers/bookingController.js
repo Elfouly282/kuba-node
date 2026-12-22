@@ -21,7 +21,7 @@ const {
 const { resolveBooking } = require('../bookingMode');
 const { normalizeGuest } = require('../quote');
 const { listActive, resolvePayment } = require('../../payments/paymentMethods');
-const { publicPolicies } = require('../../advertisements/listingPolicies');
+const { presentCancellationPolicy, loadCancellationPolicy, snapshotCancellationPolicy } = require('../../policies/policyService');
 const { deliverBookingInvoice } = require('../bookingInvoice');
 
 const findMyBooking = async (req) => {
@@ -75,7 +75,7 @@ exports.getBookedDates = async (req, res) => {
  */
 exports.checkBooking = async (req, res) => {
     const { ad, room, start, end, price, available, unavailableReason } = await prepareBooking(req.query);
-    const policies = publicPolicies(ad.policies);
+    const cancellationPolicy = presentCancellationPolicy(await loadCancellationPolicy());
 
     SuccessResponse.ok(res, {
         data: {
@@ -86,7 +86,7 @@ exports.checkBooking = async (req, res) => {
             startDate: start,
             endDate: end,
             ...price,
-            ...(policies ? { policies } : {}),
+            cancellationPolicy,
             paymentMethods: await listActive(req.locale),
         },
     });
@@ -127,7 +127,7 @@ const savePlan = async (req) => {
     }
 
     const quote = planQuote(plan);
-    const items = planItemsForSave(plan);
+    const items = await planItemsForSave(plan);
     const first = plan.prepared[0];
     const booking = await Booking.create({
         reference: await nextReference(),
@@ -143,7 +143,7 @@ const savePlan = async (req) => {
         unitPrice: plan.totalPrice,
         totalPrice: plan.totalPrice,
         priceBreakdown: quote,
-        staySnapshot: planStaySnapshot(plan),
+        staySnapshot: await planStaySnapshot(plan),
         addOns: items.flatMap((item) => item.addOns),
         items,
         guestDetails,
@@ -168,6 +168,7 @@ exports.checkPlan = async (req, res) => {
     SuccessResponse.ok(res, {
         data: {
             ...planPreview(plan),
+            cancellationPolicy: presentCancellationPolicy(await loadCancellationPolicy()),
             paymentMethods: await listActive(req.locale),
         },
     });
@@ -224,7 +225,7 @@ exports.createBooking = async (req, res) => {
         unitPrice: price.unitPrice,
         totalPrice: price.totalPrice,
         priceBreakdown: price.quote,
-        staySnapshot: staySnapshotFor({ ad, room, quote: price.quote }),
+        staySnapshot: staySnapshotFor({ ad, room, quote: price.quote, cancellationPolicy: await snapshotCancellationPolicy() }),
         addOns: price.quote.selectedAddOns.map((item) => ({
             addOn: item.id,
             title: item.title,

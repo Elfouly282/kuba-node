@@ -14,7 +14,11 @@ const {
     presentConfirmation,
 } = require('../quote');
 const { presentReceiptLine } = require('../../../../utils/localize');
-const { snapshotPolicies } = require('../../advertisements/listingPolicies');
+const {
+    loadCancellationPolicy,
+    snapshotCancellationPolicy,
+    freeCancellationDaysFromRules,
+} = require('../../policies/policyService');
 const { DATE_ONLY, cairoDay, zonedDate } = require('../cairoTime');
 const {
     findOverlappingClosure,
@@ -207,7 +211,7 @@ const chargedRate = (source, pricingUnit) => {
     return finalPrice;
 };
 
-const calculatePrice = ({ ad, room, start, end, addOnIds = [], guests = { adults: 1, children: 0, rooms: 1 } }) => {
+const calculatePrice = async ({ ad, room, start, end, addOnIds = [], guests = { adults: 1, children: 0, rooms: 1 }, freeCancellationDays }) => {
     const source = room || ad;
     const pricingUnit = source.pricing?.pricingUnit || 'per_night';
     const unitPrice = chargedRate(source, pricingUnit);
@@ -219,6 +223,12 @@ const calculatePrice = ({ ad, room, start, end, addOnIds = [], guests = { adults
     let duration = 1;
     if (pricingUnit === 'per_hour') duration = Math.ceil(diffMs / HOUR_MS);
     if (pricingUnit === 'per_day' || pricingUnit === 'per_night') duration = Math.ceil(diffMs / DAY_MS);
+
+    let daysBefore = freeCancellationDays;
+    if (daysBefore === undefined) {
+        const policy = await loadCancellationPolicy();
+        daysBefore = freeCancellationDaysFromRules(policy.rules);
+    }
 
     const quote = buildQuote({
         ad,
@@ -232,6 +242,7 @@ const calculatePrice = ({ ad, room, start, end, addOnIds = [], guests = { adults
         guests,
         start,
         end,
+        freeCancellationDays: daysBefore,
     });
 
     return {
@@ -377,7 +388,7 @@ const planQuote = (plan) => {
     };
 };
 
-const planStaySnapshot = (plan) => {
+const planStaySnapshot = async (plan) => {
     const titles = plan.prepared.map((item) => item.ad.title || '').filter(Boolean);
     const titlesAr = plan.prepared.map((item) => item.ad.titleAr || item.ad.title || '').filter(Boolean);
     const first = plan.prepared[0];
@@ -396,34 +407,37 @@ const planStaySnapshot = (plan) => {
         breakfastIncluded: false,
         checkInTime: '',
         checkOutTime: '',
-        policies: undefined,
+        cancellationPolicy: await snapshotCancellationPolicy(),
     };
 };
 
-const planItemsForSave = (plan) => plan.prepared.map((item) => ({
-    advertisement: item.ad._id,
-    room: item.room ? item.room._id : null,
-    bookingType: item.price.bookingType,
-    typeKey: item.typeKey,
-    rentalType: item.price.rentalType,
-    pricingUnit: item.price.pricingUnit,
-    startDate: item.start,
-    endDate: item.end,
-    duration: item.price.duration,
-    unitPrice: item.price.unitPrice,
-    totalPrice: item.price.totalPrice,
-    priceBreakdown: item.price.quote,
-    staySnapshot: staySnapshotFor({ ad: item.ad, room: item.room, quote: item.price.quote }),
-    addOns: (item.price.quote.selectedAddOns || []).map((addOn) => ({
-        addOn: addOn.id,
-        title: addOn.title,
-        titleAr: addOn.titleAr || '',
-        description: addOn.description,
-        descriptionAr: addOn.descriptionAr || '',
-        price: addOn.price,
-        category: addOn.category,
-    })),
-}));
+const planItemsForSave = async (plan) => {
+    const cancellationPolicy = await snapshotCancellationPolicy();
+    return plan.prepared.map((item) => ({
+        advertisement: item.ad._id,
+        room: item.room ? item.room._id : null,
+        bookingType: item.price.bookingType,
+        typeKey: item.typeKey,
+        rentalType: item.price.rentalType,
+        pricingUnit: item.price.pricingUnit,
+        startDate: item.start,
+        endDate: item.end,
+        duration: item.price.duration,
+        unitPrice: item.price.unitPrice,
+        totalPrice: item.price.totalPrice,
+        priceBreakdown: item.price.quote,
+        staySnapshot: staySnapshotFor({ ad: item.ad, room: item.room, quote: item.price.quote, cancellationPolicy }),
+        addOns: (item.price.quote.selectedAddOns || []).map((addOn) => ({
+            addOn: addOn.id,
+            title: addOn.title,
+            titleAr: addOn.titleAr || '',
+            description: addOn.description,
+            descriptionAr: addOn.descriptionAr || '',
+            price: addOn.price,
+            category: addOn.category,
+        })),
+    }));
+};
 
 /**
  * Runs every check a booking needs and returns the computed price.
@@ -435,7 +449,7 @@ const prepareBooking = async (input) => {
     const { start, end } = parseDates(input, pricingUnit);
     const guests = readGuests(input);
     assertCapacity(room, guests);
-    const price = calculatePrice({
+    const price = await calculatePrice({
         ad,
         room,
         start,
@@ -669,7 +683,7 @@ const formatBookingReceipt = (doc, locale = 'en') => {
         cancellation: confirmation.cancellation?.freeUntil
             ? { freeUntil: confirmation.cancellation.freeUntil }
             : null,
-        policies: confirmation.policies || undefined,
+        cancellationPolicy: confirmation.cancellationPolicy || undefined,
     };
 
     if (Array.isArray(obj.items) && obj.items.length) {
@@ -710,7 +724,7 @@ const nextReference = async () => {
     throw new APIError('errors.somethingWentWrong', 500);
 };
 
-const staySnapshotFor = ({ ad, room, quote }) => ({
+const staySnapshotFor = ({ ad, room, quote, cancellationPolicy }) => ({
     propertyTitle: ad.title || '',
     propertyTitleAr: ad.titleAr || '',
     title: room?.title || ad.title || '',
@@ -725,7 +739,7 @@ const staySnapshotFor = ({ ad, room, quote }) => ({
     breakfastIncluded: Boolean(quote.breakfastIncluded),
     checkInTime: quote.schedule?.checkInTime || '',
     checkOutTime: quote.schedule?.checkOutTime || '',
-    policies: snapshotPolicies(ad.policies),
+    cancellationPolicy: cancellationPolicy || undefined,
 });
 
 module.exports = {

@@ -1546,7 +1546,7 @@
                 }
               ]
             },
-            "description": "Returns the listing. `booking` tells the app which screen to open: mode stay | hourly | trip, requiresRoom (true only for a hotel), pricingUnit, minDuration. Same field is on list, search, and each room. `stay` is the checkout setup used by the booking quote: cleaningFee, serviceFeePercent, taxPercent, taxLabel, checkInTime, checkOutTime, freeCancellationDays, breakfastIncluded, and addOns (meals and extras). A room without its own stay inherits the hotel stay. `policies` is the owner's HTML for this listing: booking, cancellation, houseRules, checkIn, and payment. `content` is sanitized HTML in the requested language. `html` is one organized article with a heading for each section. Empty sections are omitted."
+            "description": "Returns the listing. `booking` tells the app which screen to open: mode stay | hourly | trip, requiresRoom (true only for a hotel), pricingUnit, minDuration. Same field is on list, search, and each room. `stay` is the checkout setup used by the booking quote: cleaningFee, serviceFeePercent, taxPercent, taxLabel, checkInTime, checkOutTime, freeCancellationDays, breakfastIncluded, and addOns (meals and extras). A room without its own stay inherits the hotel stay. `cancellationPolicy` is the app-wide cancellation and refund policy as text."
           }
         },
         {
@@ -1958,7 +1958,7 @@
                 }
               ]
             },
-            "description": "Public. Same pricing as Create Booking, without saving. `totalPrice` and `quote.total` are the amount every step must show (review, meals, payment, confirmation). `quote.lines` is the breakdown: room, discount, cleaning, service fee, VAT, selected add-ons. Pass `adults` and `addOns` (comma-separated ids) to preview the meals step. `paymentMethods` lists the active methods. Pay on arrival (`on_arrival`) is always included. A platform appears only after an admin adds it. `policies` is the listing owner's booking, cancellation, house rules, check-in, and payment. `content` is sanitized HTML and `html` is one organized article, both in the requested language."
+            "description": "Public. Same pricing as Create Booking, without saving. `totalPrice` and `quote.total` are the amount every step must show (review, meals, payment, confirmation). `quote.lines` is the breakdown: room, discount, cleaning, service fee, VAT, selected add-ons. Pass `adults` and `addOns` (comma-separated ids) to preview the meals step. `paymentMethods` lists the active methods. Pay on arrival (`on_arrival`) is always included. A platform appears only after an admin adds it. `cancellationPolicy` is the app-wide cancellation and refund text."
           }
         },
         {
@@ -2005,7 +2005,7 @@
                 }
               }
             },
-            "description": "Requires login. For a hotel send `room` instead of `advertisement`. The server recalculates the quote, so the saved `totalPrice`, `priceBreakdown.total` and `confirmation.price.total` match Check for the same dates, guests and add-ons. `confirmation` is the confirmation screen: reference, guest, stay, payment amount, the same lines, and `policies` copied from the listing at booking time. `policies.content` is sanitized HTML and `policies.html` is the organized article saved with the booking. paymentMethod: `on_arrival` (pay on arrival; `cash` is accepted as the same method) or the `key` of a platform added in the dashboard. A platform with `requiresTerms` needs `acceptedTerms`. Saved as pending / unpaid until the owner confirms. Sending `items` with two or more listings creates one trip plan instead (same rules as Create Trip Plan)."
+            "description": "Requires login. For a hotel send `room` instead of `advertisement`. The server recalculates the quote, so the saved `totalPrice`, `priceBreakdown.total` and `confirmation.price.total` match Check for the same dates, guests and add-ons. `confirmation` is the confirmation screen: reference, guest, stay, payment amount, the same lines, and `cancellationPolicy` saved with this booking as text. paymentMethod: `on_arrival` (pay on arrival; `cash` is accepted as the same method) or the `key` of a platform added in the dashboard. A platform with `requiresTerms` needs `acceptedTerms`. Saved as pending / unpaid until the owner confirms. Sending `items` with two or more listings creates one trip plan instead (same rules as Create Trip Plan)."
           }
         },
         {
@@ -2140,7 +2140,7 @@
                 "{{bookingId}}"
               ]
             },
-            "description": "Requires login. Only the user who made the booking can see it. confirmation is the confirmation screen: reference, guest, stay, cancellation, price.lines, and policies. confirmation.policies is the owner's booking and cancellation HTML saved with this booking. confirmation.policies.html is the organized article and does not change if the listing policies change later. confirmation.payment.amount equals totalPrice and does not change if the listing price or policies change later."
+            "description": "Requires login. Only the user who made the booking can see it. confirmation is the confirmation screen: reference, guest, stay, cancellation, price.lines, and policies. confirmation.cancellationPolicy is the app-wide cancellation text saved with this booking. confirmation.payment.amount equals totalPrice and does not change if the listing price changes later."
           }
         },
         {
@@ -2201,6 +2201,32 @@
               ]
             },
             "description": "No authentication required.",
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Cancellation Policy",
+      "description": "Public app-wide cancellation and refund policy. The app receives title and content as text. Admin edits rules in the dashboard; the text is generated from those rules.",
+      "item": [
+        {
+          "name": "Get Cancellation Policy",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/cancellation-policy",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "cancellation-policy"
+              ]
+            },
+            "description": "No authentication required. Returns title, content, notes, rules, and freeCancellationDays. content is the text the app should display.",
             "auth": {
               "type": "noauth"
             }

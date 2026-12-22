@@ -8,6 +8,11 @@ const {
     pickLang,
     renderPrivacyHtml,
     defaultPrivacyPolicy,
+    presentCancellationPolicy,
+    loadCancellationPolicy,
+    normalizeRules,
+    generateCancellationContent,
+    defaultCancellationPolicy,
 } = require('../policyService');
 
 exports.getPrivacyPolicy = async (req, res, next) => {
@@ -62,6 +67,57 @@ exports.updatePrivacyPolicy = async (req, res, next) => {
         SuccessResponse.ok(res, {
             message: req.t('messages.privacyPolicyUpdated'),
             data: { policy: presentPolicy(policy) },
+        });
+    } catch (err) {
+        next(err);
+    }
+};
+
+exports.getCancellationPolicy = async (req, res, next) => {
+    try {
+        const policy = await loadCancellationPolicy();
+        SuccessResponse.ok(res, { data: { policy: presentCancellationPolicy(policy) } });
+    } catch (err) {
+        next(err);
+    }
+};
+
+exports.updateCancellationPolicy = async (req, res, next) => {
+    try {
+        if (mongoose.connection.readyState !== 1) {
+            return next(new APIError('errors.somethingWentWrong', 503));
+        }
+
+        const titleAr = String(req.body.titleAr || '').trim();
+        const titleEn = String(req.body.titleEn || '').trim() || titleAr;
+        const notesAr = String(req.body.notesAr || '').trim();
+        const notesEn = String(req.body.notesEn || '').trim() || notesAr;
+        const rules = normalizeRules(req.body.rules);
+
+        if (!titleEn || !titleAr) {
+            return next(new APIError('errors.missingFields', 400));
+        }
+        if (!rules) {
+            return next(new APIError('errors.invalidCancellationRules', 400));
+        }
+
+        const generated = generateCancellationContent(rules, notesAr, notesEn);
+        await loadCancellationPolicy();
+        const policy = await Policy.findOne({ slug: defaultCancellationPolicy.slug });
+        if (!policy) return next(new APIError('errors.somethingWentWrong', 404));
+
+        policy.titleEn = titleEn;
+        policy.titleAr = titleAr;
+        policy.notesEn = notesEn;
+        policy.notesAr = notesAr;
+        policy.rules = rules;
+        policy.contentEn = generated.contentEn;
+        policy.contentAr = generated.contentAr;
+        await policy.save();
+
+        SuccessResponse.ok(res, {
+            message: req.t('messages.cancellationPolicyUpdated'),
+            data: { policy: presentCancellationPolicy(policy) },
         });
     } catch (err) {
         next(err);

@@ -317,8 +317,6 @@ advertisementSchema.index({ region: 1, active: 1 });
 advertisementSchema.index({ city: 1, active: 1 });
 advertisementSchema.index({ title: 'text', description: 'text', location: 'text', address: 'text' });
 
-const POLICY_KEYS = ['booking', 'cancellation', 'houseRules', 'checkIn', 'payment'];
-
 advertisementSchema.pre('save', async function translateAdvertisementCopy() {
     const sources = await fillPairs(this, ['title', 'description', 'location', 'address']);
     if (this.stay) {
@@ -327,12 +325,6 @@ advertisementSchema.pre('save', async function translateAdvertisementCopy() {
             sources.push(...await fillPairs(addon, ['title', 'description']));
         }
         this.markModified('stay');
-    }
-    if (this.policies) {
-        for (const key of POLICY_KEYS) {
-            if (this.policies[key]) sources.push(...await fillPairs(this.policies[key], ['content']));
-        }
-        this.markModified('policies');
     }
     queueTranslations(sources);
 });

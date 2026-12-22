@@ -8,7 +8,6 @@ const { findRegionForCoordinates } = require('../../../utils/geospatial');
 const { normalizeMapUrl, fillCoordinatesFromMapUrl } = require('../../../utils/googleMapsUrl');
 const { normalizeDescriptionHtml } = require('../../../utils/descriptionHtml');
 const { normalizeStay } = require('../../advertisements/stayOptions');
-const { normalizeListingPolicies, mergeListingPolicies } = require('../../advertisements/listingPolicies');
 
 const GALLERY_MAX = 4;
 
@@ -182,7 +181,6 @@ const createPendingAdvertisement = async (req) => {
         active: false,
         isFlashSale: false,
         stay: normalizeStay(req.body.stay),
-        policies: mergeListingPolicies(undefined, normalizeListingPolicies(req.body.policies)),
     });
 };
 

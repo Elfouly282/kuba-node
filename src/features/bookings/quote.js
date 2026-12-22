@@ -230,8 +230,10 @@ const buildQuote = ({
     guests = { adults: 1, children: 0, rooms: 1 },
     start,
     end,
+    freeCancellationDays,
 }) => {
     const stay = mergeStay(ad, room);
+    if (freeCancellationDays !== undefined) stay.freeCancellationDays = freeCancellationDays;
     const roomSubtotal = money(chargedUnit * duration);
     const listAmount = money(Math.max(chargedUnit, listUnit) * duration);
     const discountAmount = money(Math.max(0, listAmount - roomSubtotal));
@@ -468,7 +470,7 @@ const presentConfirmation = (booking) => {
         },
         price: quote,
         cancellation: quote.cancellation || null,
-        policies: stay.policies || undefined,
+        cancellationPolicy: stay.cancellationPolicy || stay.policies || undefined,
     };
 };
 
