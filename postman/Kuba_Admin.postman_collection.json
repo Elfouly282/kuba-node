@@ -4170,7 +4170,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"titleEn\": \"Cancellation and refund policy\",\n  \"titleAr\": \"سياسة الإلغاء والاسترجاع\",\n  \"notesEn\": \"\",\n  \"notesAr\": \"\",\n  \"rules\": [\n    {\n      \"daysBefore\": 7,\n      \"deductPercent\": 0\n    },\n    {\n      \"daysBefore\": 3,\n      \"deductPercent\": 50\n    },\n    {\n      \"daysBefore\": 0,\n      \"deductPercent\": 100\n    }\n  ]\n}"
+              "raw": "{\n  \"titleEn\": \"Cancellation and refund policy\",\n  \"titleAr\": \"سياسة الإلغاء والاسترجاع\",\n  \"notesEn\": \"\",\n  \"notesAr\": \"\",\n  \"rules\": [\n    {\n      \"daysBefore\": 7,\n      \"deductPercent\": 0\n    },\n    {\n      \"daysBefore\": 3,\n      \"deductPercent\": 50\n    },\n    {\n      \"daysBefore\": 0,\n      \"deductPercent\": 100\n    }\n  ],\n  \"terms\": {\n    \"noShowDeductPercent\": 100,\n    \"unusedNightsRefund\": false,\n    \"dateChangeAllowed\": true,\n    \"dateChangeDaysBefore\": 3,\n    \"weatherFullRefund\": true,\n    \"refundWithinDays\": 14,\n    \"feesRefundableInFreeWindow\": true,\n    \"hostCancelFullRefund\": true,\n    \"lateArrivalKeepsBooking\": true\n  }\n}"
             },
             "url": {
               "raw": "{{baseUrl}}/admin/cancellation-policy",

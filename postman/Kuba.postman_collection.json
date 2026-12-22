@@ -2226,7 +2226,7 @@
                 "cancellation-policy"
               ]
             },
-            "description": "No authentication required. Returns title, content, notes, rules, and freeCancellationDays. content is the text the app should display.",
+            "description": "No authentication required. Returns title, content, notes, rules, terms, and freeCancellationDays. content is the text the app should display.",
             "auth": {
               "type": "noauth"
             }

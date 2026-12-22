@@ -58,6 +58,10 @@ const policySchema = new mongoose.Schema(
             default: '',
             maxlength: 5000,
         },
+        terms: {
+            type: mongoose.Schema.Types.Mixed,
+            default: undefined,
+        },
     },
     { timestamps: true }
 );

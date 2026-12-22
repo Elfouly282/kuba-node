@@ -4,6 +4,18 @@ const defaultRules = [
     { daysBefore: 0, deductPercent: 100 },
 ];
 
+const defaultTerms = {
+    noShowDeductPercent: 100,
+    unusedNightsRefund: false,
+    dateChangeAllowed: true,
+    dateChangeDaysBefore: 3,
+    weatherFullRefund: true,
+    refundWithinDays: 14,
+    feesRefundableInFreeWindow: true,
+    hostCancelFullRefund: true,
+    lateArrivalKeepsBooking: true,
+};
+
 module.exports = {
     slug: 'cancellation-policy',
     titleEn: 'Cancellation and refund policy',
@@ -11,6 +23,7 @@ module.exports = {
     notesEn: '',
     notesAr: '',
     rules: defaultRules,
+    terms: defaultTerms,
     contentEn: '',
     contentAr: '',
 };

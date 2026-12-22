@@ -54,16 +54,32 @@ const I18N = {
         onboarding: 'شاشات الترحيب',
         privacyPolicy: 'سياسة الخصوصية',
         cancellationPolicy: 'سياسة الإلغاء والاسترجاع',
-        cancellationPolicySubtitle: 'سياسة واحدة لكل التطبيق. حدّد قبل كام يوم يتم الخصم ونسبة الخصم، والتطبيق يستلم النص جاهز.',
-        cancellationRules: 'قواعد الخصم',
-        cancellationRulesHint: 'كل صف: لو العميل لغى قبل العدد ده من الأيام، يتخصم النسبة دي من قيمة الحجز.',
-        addRule: 'إضافة قاعدة',
-        cancellationNotesAr: 'ملاحظات إضافية (عربي)',
-        cancellationNotesEn: 'ملاحظات إضافية (English)',
-        cancellationPreviewAr: 'النص اللي هيوصل للتطبيق (عربي)',
-        cancellationPreviewEn: 'النص اللي هيوصل للتطبيق (English)',
-        cancellationDaysBefore: 'قبل كام يوم',
-        cancellationDeductPercent: 'نسبة الخصم %',
+        cancellationPolicySubtitle: 'سياسة واحدة لكل التطبيق. عدّل الأرقام والمفاتيح، والتطبيق يستلم النص جاهز.',
+        cancellationTitles: 'عنوان السياسة',
+        cancellationRules: 'جدول الخصم حسب موعد الإلغاء',
+        cancellationRulesHint: 'كل صف معناه: لو العميل لغى قبل العدد ده من الأيام، يتخصم النسبة دي.',
+        addRule: 'إضافة صف',
+        cancellationTourismTerms: 'أحكام الحجز السياحي',
+        cancellationTourismHint: 'البنود دي بتدخل تلقائي في النص اللي هيظهر للعميل.',
+        termNoShow: 'عدم الحضور يخصم',
+        termUnusedNights: 'استرجاع الليالي غير المستخدمة عند المغادرة المبكرة',
+        termDateChange: 'تعديل التاريخ مسموح',
+        termDateChangeDays: 'آخر موعد لتعديل التاريخ قبل الوصول',
+        termWeather: 'إلغاء الرحلة بسبب الطقس أو البحر: استرجاع كامل أو إعادة جدولة',
+        termFees: 'رسوم النظافة والخدمة تُسترجع في فترة الإلغاء المجاني فقط',
+        termHostCancel: 'لو مقدم الخدمة ألغى: استرجاع كامل للعميل',
+        termLateArrival: 'التأخير في الوصول لا يلغي الحجز تلقائياً',
+        termRefundDays: 'الاسترجاع يتم خلال',
+        termDaysUnit: 'يوم',
+        cancellationNotes: 'ملاحظات إضافية تظهر تحت السياسة',
+        cancellationNotesAr: 'عربي',
+        cancellationNotesEn: 'English',
+        cancellationPreviewTitle: 'النص اللي هيوصل للتطبيق',
+        cancellationPreviewHint: 'ده الكلام اللي العميل هيقراه. بيتحدث لوحده وأنت بتعدّل.',
+        cancellationDaysBefore: 'لو ألغى قبل',
+        cancellationDeductPercent: 'يتخصم',
+        cancellationDaysUnit: 'يوم',
+        removeRule: 'حذف',
         privacyPolicySubtitle: 'الرابط العام المطلوب في Google Play و App Store. الصفحة مفتوحة بدون تسجيل دخول.',
         privacyStoreLink: 'رابط المتاجر',
         privacyStoreHint: 'الصق هذا الرابط في Google Play Console و App Store Connect.',
@@ -267,16 +283,32 @@ const I18N = {
         onboarding: 'Onboarding Screens',
         privacyPolicy: 'Privacy Policy',
         cancellationPolicy: 'Cancellation and refund policy',
-        cancellationPolicySubtitle: 'One policy for the whole app. Set how many days before arrival and what percent is deducted. The app receives the text.',
-        cancellationRules: 'Deduction rules',
-        cancellationRulesHint: 'Each row: if the guest cancels this many days before arrival, deduct this percent of the booking amount.',
-        addRule: 'Add rule',
-        cancellationNotesAr: 'Extra notes (Arabic)',
-        cancellationNotesEn: 'Extra notes (English)',
-        cancellationPreviewAr: 'Text the app will receive (Arabic)',
-        cancellationPreviewEn: 'Text the app will receive (English)',
-        cancellationDaysBefore: 'Days before arrival',
-        cancellationDeductPercent: 'Deduction %',
+        cancellationPolicySubtitle: 'One policy for the whole app. Change the numbers and switches. The app receives the generated text.',
+        cancellationTitles: 'Policy title',
+        cancellationRules: 'Deduction table by cancellation date',
+        cancellationRulesHint: 'Each row means: if the guest cancels this many days before arrival, this percent is deducted.',
+        addRule: 'Add row',
+        cancellationTourismTerms: 'Tourism booking terms',
+        cancellationTourismHint: 'These terms are added automatically to the text guests will see.',
+        termNoShow: 'No-show deduction',
+        termUnusedNights: 'Refund unused nights if the guest leaves early',
+        termDateChange: 'Date changes allowed',
+        termDateChangeDays: 'Last day to change the date before arrival',
+        termWeather: 'Trip cancelled for weather or sea: full refund or reschedule',
+        termFees: 'Cleaning and service fees refunded only in the free-cancel window',
+        termHostCancel: 'If the host cancels: full refund to the guest',
+        termLateArrival: 'Late arrival does not cancel the booking automatically',
+        termRefundDays: 'Refund is processed within',
+        termDaysUnit: 'days',
+        cancellationNotes: 'Extra notes shown under the policy',
+        cancellationNotesAr: 'Arabic',
+        cancellationNotesEn: 'English',
+        cancellationPreviewTitle: 'Text the app will receive',
+        cancellationPreviewHint: 'This is what the guest will read. It updates as you edit.',
+        cancellationDaysBefore: 'If cancelled before',
+        cancellationDeductPercent: 'Deduct',
+        cancellationDaysUnit: 'days',
+        removeRule: 'Remove',
         privacyPolicySubtitle: 'Public URL required by Google Play and the App Store. The page is open without login.',
         privacyStoreLink: 'Store URL',
         privacyStoreHint: 'Paste this URL in Google Play Console and App Store Connect.',
@@ -1237,17 +1269,144 @@ async function copyPrivacyLink() {
 
 function cancellationRuleRowHtml(rule = {}) {
     return `
-        <div class="cancellation-rule-row grid grid-cols-1 sm:grid-cols-[1fr_1fr_auto] gap-2 items-end">
-            <div>
-                <label class="block text-[11px] font-semibold text-slate-600 mb-1">${t('cancellationDaysBefore')}</label>
+        <div class="cancellation-rule-row">
+            <div class="policy-rule-unit">
                 <input type="number" min="0" step="1" class="form-input text-sm cancellation-days" value="${rule.daysBefore ?? ''}" oninput="previewCancellationPolicy()">
+                <em>${t('cancellationDaysUnit')}</em>
             </div>
-            <div>
-                <label class="block text-[11px] font-semibold text-slate-600 mb-1">${t('cancellationDeductPercent')}</label>
+            <div class="policy-rule-unit">
                 <input type="number" min="0" max="100" step="any" class="form-input text-sm cancellation-percent" value="${rule.deductPercent ?? ''}" oninput="previewCancellationPolicy()">
+                <em>%</em>
             </div>
-            <button type="button" onclick="this.closest('.cancellation-rule-row').remove(); previewCancellationPolicy();" class="btn-secondary text-xs py-2 px-3">${t('cancel')}</button>
+            <button type="button" onclick="this.closest('.cancellation-rule-row').remove(); previewCancellationPolicy();" class="btn-secondary text-[11px] py-1 px-2">${t('removeRule')}</button>
         </div>`;
+}
+
+function defaultCancellationTerms() {
+    return {
+        noShowDeductPercent: 100,
+        unusedNightsRefund: false,
+        dateChangeAllowed: true,
+        dateChangeDaysBefore: 3,
+        weatherFullRefund: true,
+        refundWithinDays: 14,
+        feesRefundableInFreeWindow: true,
+        hostCancelFullRefund: true,
+        lateArrivalKeepsBooking: true,
+    };
+}
+
+function readCancellationTerms() {
+    const fallback = defaultCancellationTerms();
+    const numberOr = (id, fallbackValue) => {
+        const value = Number(document.getElementById(id)?.value);
+        return Number.isFinite(value) ? value : fallbackValue;
+    };
+    const checked = (id, fallbackValue) => {
+        const el = document.getElementById(id);
+        return el ? el.checked : fallbackValue;
+    };
+    return {
+        noShowDeductPercent: numberOr('term-noshow-percent', fallback.noShowDeductPercent),
+        unusedNightsRefund: checked('term-unused-nights', fallback.unusedNightsRefund),
+        dateChangeAllowed: checked('term-date-change', fallback.dateChangeAllowed),
+        dateChangeDaysBefore: numberOr('term-date-change-days', fallback.dateChangeDaysBefore),
+        weatherFullRefund: checked('term-weather', fallback.weatherFullRefund),
+        refundWithinDays: numberOr('term-refund-days', fallback.refundWithinDays),
+        feesRefundableInFreeWindow: checked('term-fees', fallback.feesRefundableInFreeWindow),
+        hostCancelFullRefund: checked('term-host-cancel', fallback.hostCancelFullRefund),
+        lateArrivalKeepsBooking: checked('term-late-arrival', fallback.lateArrivalKeepsBooking),
+    };
+}
+
+function fillCancellationTerms(terms = {}) {
+    const merged = { ...defaultCancellationTerms(), ...terms };
+    const setNumber = (id, value) => {
+        const el = document.getElementById(id);
+        if (el) el.value = value;
+    };
+    const setCheck = (id, value) => {
+        const el = document.getElementById(id);
+        if (el) el.checked = Boolean(value);
+    };
+    setNumber('term-noshow-percent', merged.noShowDeductPercent);
+    setCheck('term-unused-nights', merged.unusedNightsRefund);
+    setCheck('term-date-change', merged.dateChangeAllowed);
+    setNumber('term-date-change-days', merged.dateChangeDaysBefore);
+    setCheck('term-weather', merged.weatherFullRefund);
+    setCheck('term-fees', merged.feesRefundableInFreeWindow);
+    setCheck('term-host-cancel', merged.hostCancelFullRefund);
+    setCheck('term-late-arrival', merged.lateArrivalKeepsBooking);
+    setNumber('term-refund-days', merged.refundWithinDays);
+    const dateDays = document.getElementById('term-date-change-days');
+    if (dateDays) dateDays.disabled = !merged.dateChangeAllowed;
+}
+
+function showCancellationPreview(lang) {
+    const ar = document.getElementById('cancellation-preview-ar');
+    const en = document.getElementById('cancellation-preview-en');
+    document.querySelectorAll('.policy-preview-tab').forEach((tab) => {
+        tab.classList.toggle('is-active', tab.getAttribute('data-preview-lang') === lang);
+    });
+    if (ar) ar.classList.toggle('hidden', lang !== 'ar');
+    if (en) en.classList.toggle('hidden', lang !== 'en');
+}
+
+function cancellationTermsLines(terms, lang) {
+    const daysWord = (days) => {
+        if (lang === 'ar') {
+            if (days === 1) return 'يوم';
+            if (days === 2) return 'يومين';
+            return 'أيام';
+        }
+        return days === 1 ? 'day' : 'days';
+    };
+    if (lang === 'ar') {
+        return [
+            `عدم الحضور من غير إلغاء مسبق: خصم ${terms.noShowDeductPercent}% من قيمة الحجز.`,
+            terms.unusedNightsRefund
+                ? 'المغادرة قبل موعد الخروج: تُراجع الليالي غير المستخدمة للاسترجاع حسب قواعد الإلغاء.'
+                : 'المغادرة قبل موعد الخروج: الليالي غير المستخدمة لا تُسترجع.',
+            terms.dateChangeAllowed
+                ? `تعديل تاريخ الحجز مسموح حتى ${terms.dateChangeDaysBefore} ${daysWord(terms.dateChangeDaysBefore)} قبل الوصول، حسب التوفر وفرق السعر إن وجد.`
+                : 'تعديل تاريخ الحجز غير متاح. أي تغيير يتم بإلغاء الحجز الحالي وإنشاء حجز جديد.',
+            terms.weatherFullRefund
+                ? 'إذا أُلغيت الرحلة أو اليخت أو الجولف كار بسبب الطقس أو حالة البحر غير الآمنة: استرجاع كامل أو إعادة جدولة حسب اختيار العميل.'
+                : 'إذا أُلغيت الرحلة بسبب الطقس: يُطبَّق جدول الإلغاء حسب تاريخ الإلغاء.',
+            terms.feesRefundableInFreeWindow
+                ? 'رسوم النظافة والخدمة تُسترجع فقط إذا تم الإلغاء خلال فترة الاسترجاع الكامل.'
+                : 'رسوم النظافة والخدمة غير قابلة للاسترجاع بعد تأكيد الحجز.',
+            terms.hostCancelFullRefund
+                ? 'إذا ألغى مقدم الخدمة الحجز: يسترد العميل كامل المبلغ المدفوع.'
+                : 'إذا ألغى مقدم الخدمة الحجز: يتم التنسيق مع العميل على الاسترجاع أو بديل مناسب.',
+            terms.lateArrivalKeepsBooking
+                ? 'التأخير في الوصول لا يلغي الحجز تلقائياً، ويظل الحجز قائماً حتى نهاية المدة المحجوزة.'
+                : 'التأخير الكبير في الوصول من غير إبلاغ قد يُعامل كعدم حضور.',
+            `الاسترجاع المعتمد يتم خلال ${terms.refundWithinDays} ${daysWord(terms.refundWithinDays)} من تأكيد الإلغاء.`,
+        ];
+    }
+    return [
+        `If the guest does not show up and did not cancel in advance, ${terms.noShowDeductPercent}% of the booking amount is deducted.`,
+        terms.unusedNightsRefund
+            ? 'If the guest leaves before check-out, unused nights are reviewed for a refund under the cancellation rules.'
+            : 'If the guest leaves before check-out, unused nights are not refunded.',
+        terms.dateChangeAllowed
+            ? `Date changes are allowed until ${terms.dateChangeDaysBefore} ${daysWord(terms.dateChangeDaysBefore)} before arrival, subject to availability and any price difference.`
+            : 'Date changes are not available. A change requires cancelling the current booking and making a new one.',
+        terms.weatherFullRefund
+            ? 'If a trip, yacht, or golf car is cancelled because of unsafe weather or sea conditions, the guest receives a full refund or a reschedule.'
+            : 'If a trip is cancelled because of weather, the cancellation table applies based on the cancellation date.',
+        terms.feesRefundableInFreeWindow
+            ? 'Cleaning and service fees are refunded only when the booking is cancelled during the full-refund window.'
+            : 'Cleaning and service fees are not refundable after the booking is confirmed.',
+        terms.hostCancelFullRefund
+            ? 'If the host cancels the booking, the guest receives a full refund of the amount paid.'
+            : 'If the host cancels the booking, a refund or a suitable alternative is arranged with the guest.',
+        terms.lateArrivalKeepsBooking
+            ? 'Late arrival does not cancel the booking automatically. The booking stays active until the end of the reserved period.'
+            : 'A long late arrival without notice may be treated as a no-show.',
+        `Approved refunds are processed within ${terms.refundWithinDays} ${daysWord(terms.refundWithinDays)} after the cancellation is confirmed.`,
+    ];
 }
 
 function addCancellationRuleRow(rule = {}) {
@@ -1276,11 +1435,14 @@ function previewCancellationPolicy() {
         .sort((a, b) => b.daysBefore - a.daysBefore);
     const notesAr = document.getElementById('cancellation-notes-ar')?.value.trim() || '';
     const notesEn = document.getElementById('cancellation-notes-en')?.value.trim() || '';
+    const terms = readCancellationTerms();
+    const dateDays = document.getElementById('term-date-change-days');
+    if (dateDays) dateDays.disabled = !terms.dateChangeAllowed;
     const linesAr = rules.map((rule, index) => {
         const higher = rules[index - 1];
         let windowText = '';
         if (!higher) windowText = rule.daysBefore === 0 ? 'في أي وقت' : `قبل ${rule.daysBefore} ${daysWordAr(rule.daysBefore)} أو أكثر من موعد الوصول`;
-        else if (rule.daysBefore === 0) windowText = `قبل أقل من ${higher.daysBefore} ${daysWordAr(higher.daysBefore)} من موعد الوصول، أو في يوم الوصول، أو عند عدم الحضور`;
+        else if (rule.daysBefore === 0) windowText = `قبل أقل من ${higher.daysBefore} ${daysWordAr(higher.daysBefore)} من موعد الوصول، أو في يوم الوصول`;
         else windowText = `قبل ${rule.daysBefore} ${daysWordAr(rule.daysBefore)} وحتى أقل من ${higher.daysBefore} ${daysWordAr(higher.daysBefore)} من موعد الوصول`;
         const refund = rule.deductPercent <= 0
             ? 'استرجاع كامل بدون خصم.'
@@ -1292,7 +1454,7 @@ function previewCancellationPolicy() {
         const dayWord = (days) => (days === 1 ? 'day' : 'days');
         let windowText = '';
         if (!higher) windowText = rule.daysBefore === 0 ? 'At any time' : `${rule.daysBefore} ${dayWord(rule.daysBefore)} or more before arrival`;
-        else if (rule.daysBefore === 0) windowText = `Less than ${higher.daysBefore} ${dayWord(higher.daysBefore)} before arrival, on the arrival day, or if the guest does not show up`;
+        else if (rule.daysBefore === 0) windowText = `Less than ${higher.daysBefore} ${dayWord(higher.daysBefore)} before arrival, or on the arrival day`;
         else windowText = `${rule.daysBefore} ${dayWord(rule.daysBefore)} before arrival and less than ${higher.daysBefore} ${dayWord(higher.daysBefore)}`;
         const refund = rule.deductPercent <= 0
             ? 'full refund with no deduction.'
@@ -1302,10 +1464,28 @@ function previewCancellationPolicy() {
     const previewAr = document.getElementById('cancellation-preview-ar');
     const previewEn = document.getElementById('cancellation-preview-en');
     if (previewAr) {
-        previewAr.value = ['سياسة الإلغاء والاسترجاع سارية على كل حجوزات التطبيق.', '', ...linesAr, notesAr ? `\n${notesAr}` : ''].filter(Boolean).join('\n');
+        previewAr.textContent = [
+            'سياسة الإلغاء والاسترجاع سارية على كل حجوزات التطبيق.',
+            '',
+            'مواعيد الإلغاء:',
+            ...linesAr,
+            '',
+            'أحكام الحجز السياحي:',
+            ...cancellationTermsLines(terms, 'ar').map((line) => `- ${line}`),
+            ...(notesAr ? ['', notesAr] : []),
+        ].join('\n');
     }
     if (previewEn) {
-        previewEn.value = ['This cancellation and refund policy applies to every booking in the app.', '', ...linesEn, notesEn ? `\n${notesEn}` : ''].filter(Boolean).join('\n');
+        previewEn.textContent = [
+            'This cancellation and refund policy applies to every booking in the app.',
+            '',
+            'Cancellation windows:',
+            ...linesEn,
+            '',
+            'Tourism booking terms:',
+            ...cancellationTermsLines(terms, 'en').map((line) => `- ${line}`),
+            ...(notesEn ? ['', notesEn] : []),
+        ].join('\n');
     }
 }
 
@@ -1326,11 +1506,13 @@ async function loadCancellationPolicy() {
         (policy.rules || []).forEach((rule) => addCancellationRuleRow(rule));
         if (!(policy.rules || []).length) addCancellationRuleRow({ daysBefore: 7, deductPercent: 0 });
     }
+    fillCancellationTerms(policy.terms || pair.ar.terms || {});
     const notesAr = document.getElementById('cancellation-notes-ar');
     const notesEn = document.getElementById('cancellation-notes-en');
     if (notesAr) notesAr.oninput = previewCancellationPolicy;
     if (notesEn) notesEn.oninput = previewCancellationPolicy;
     previewCancellationPolicy();
+    showCancellationPreview(state.lang === 'en' ? 'en' : 'ar');
     const updatedEl = document.getElementById('cancellation-updated');
     if (updatedEl) {
         updatedEl.textContent = policy.updatedAt
@@ -1350,6 +1532,7 @@ async function saveCancellationPolicy(e) {
             notesAr: document.getElementById('cancellation-notes-ar').value,
             notesEn: document.getElementById('cancellation-notes-en').value || document.getElementById('cancellation-notes-ar').value,
             rules,
+            terms: readCancellationTerms(),
         }),
     });
     showToast(data.message || (state.lang === 'ar' ? 'تم حفظ سياسة الإلغاء' : 'Cancellation policy saved'), 'success');

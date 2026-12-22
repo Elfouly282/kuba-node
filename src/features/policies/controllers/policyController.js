@@ -11,6 +11,7 @@ const {
     presentCancellationPolicy,
     loadCancellationPolicy,
     normalizeRules,
+    normalizeTerms,
     generateCancellationContent,
     defaultCancellationPolicy,
 } = require('../policyService');
@@ -93,6 +94,7 @@ exports.updateCancellationPolicy = async (req, res, next) => {
         const notesAr = String(req.body.notesAr || '').trim();
         const notesEn = String(req.body.notesEn || '').trim() || notesAr;
         const rules = normalizeRules(req.body.rules);
+        const terms = normalizeTerms(req.body.terms);
 
         if (!titleEn || !titleAr) {
             return next(new APIError('errors.missingFields', 400));
@@ -101,7 +103,7 @@ exports.updateCancellationPolicy = async (req, res, next) => {
             return next(new APIError('errors.invalidCancellationRules', 400));
         }
 
-        const generated = generateCancellationContent(rules, notesAr, notesEn);
+        const generated = generateCancellationContent(rules, notesAr, notesEn, terms);
         await loadCancellationPolicy();
         const policy = await Policy.findOne({ slug: defaultCancellationPolicy.slug });
         if (!policy) return next(new APIError('errors.somethingWentWrong', 404));
@@ -111,8 +113,10 @@ exports.updateCancellationPolicy = async (req, res, next) => {
         policy.notesEn = notesEn;
         policy.notesAr = notesAr;
         policy.rules = rules;
+        policy.terms = terms;
         policy.contentEn = generated.contentEn;
         policy.contentAr = generated.contentAr;
+        policy.markModified('terms');
         await policy.save();
 
         SuccessResponse.ok(res, {
