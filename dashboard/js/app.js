@@ -6516,103 +6516,141 @@ function addMapPulseEffect(map, lat, lng) {
     }, 3500);
 }
 
-function toggleMapFullscreen(type) {
-    const boxId = type === 'ad' ? 'ad-map-box' : (type === 'city' ? 'city-map-box' : (type === 'region' ? 'region-map-box' : 'preview-map-box'));
-    const btnId = type === 'ad' ? 'ad-map-fullscreen-btn' : (type === 'city' ? 'city-map-fullscreen-btn' : (type === 'region' ? 'region-map-fullscreen-btn' : 'preview-map-fullscreen-btn'));
-    const textId = type === 'ad' ? 'ad-map-fullscreen-text' : (type === 'city' ? 'city-map-fullscreen-text' : (type === 'region' ? 'region-map-fullscreen-text' : 'preview-map-fullscreen-text'));
+let fullscreenMapPlaceholder = null;
+let fullscreenMapParent = null;
 
-    const box = document.getElementById(boxId);
-    const btn = document.getElementById(btnId);
-    const text = document.getElementById(textId);
+function getMapUi(type) {
+    if (type === 'ad') {
+        return {
+            boxId: 'ad-map-box',
+            btnId: 'ad-map-fullscreen-btn',
+            textId: 'ad-map-fullscreen-text',
+            openBtnId: 'ad-map-open-full-btn',
+            init: () => initAdMapPicker(),
+            getMap: () => adMapInstance,
+        };
+    }
+    if (type === 'city') {
+        return {
+            boxId: 'city-map-box',
+            btnId: 'city-map-fullscreen-btn',
+            textId: 'city-map-fullscreen-text',
+            openBtnId: 'city-map-open-full-btn',
+            init: () => initCityZoneMap(),
+            getMap: () => cityZoneMap,
+        };
+    }
+    if (type === 'region') {
+        return {
+            boxId: 'region-map-box',
+            btnId: 'region-map-fullscreen-btn',
+            textId: 'region-map-fullscreen-text',
+            openBtnId: 'region-map-open-full-btn',
+            init: () => initRegionZoneMap(),
+            getMap: () => regionZoneMap,
+        };
+    }
+    if (type === 'owner') {
+        return {
+            boxId: 'owner-map-box',
+            btnId: 'owner-map-fullscreen-btn',
+            textId: 'owner-map-fullscreen-text',
+            openBtnId: 'owner-map-open-full-btn',
+            init: () => initOwnerMapPicker(),
+            getMap: () => state.ownerMapInstance,
+        };
+    }
+    return {
+        boxId: 'preview-map-box',
+        btnId: 'preview-map-fullscreen-btn',
+        textId: 'preview-map-fullscreen-text',
+        openBtnId: 'preview-map-open-full-btn',
+        init: () => {},
+        getMap: () => regionPreviewMapInstance,
+    };
+}
+
+function setMapFullscreenLabels(type, isFullscreen) {
+    const ui = getMapUi(type);
+    const btn = document.getElementById(ui.btnId);
+    const text = document.getElementById(ui.textId);
+    const openBtn = document.getElementById(ui.openBtnId);
+    const openText = openBtn?.querySelector('span');
+    const openIcon = openBtn?.querySelector('i');
+
+    if (btn) {
+        const icon = btn.querySelector('i');
+        if (isFullscreen) {
+            btn.classList.add('bg-slate-800', 'text-white');
+            btn.classList.remove('bg-white', 'text-slate-700');
+            if (icon) icon.className = 'fas fa-compress';
+        } else {
+            btn.classList.remove('bg-slate-800');
+            if (type === 'preview') btn.classList.add('bg-white', 'text-slate-700');
+            else btn.classList.add('bg-[#2D4F2E]', 'text-white');
+            if (icon) icon.className = 'fas fa-expand';
+        }
+    }
+    if (text) text.textContent = isFullscreen ? 'تصغير الخريطة (Esc)' : 'ملء الشاشة';
+    if (openText) openText.textContent = isFullscreen ? 'إغلاق الخريطة الكاملة' : 'فتح الخريطة كاملة';
+    if (openIcon) openIcon.className = isFullscreen ? 'fas fa-compress' : 'fas fa-expand';
+}
+
+function resizeMapSoon(map) {
+    setTimeout(() => { if (map) map.invalidateSize(); }, 80);
+    setTimeout(() => { if (map) map.invalidateSize(); }, 250);
+    setTimeout(() => { if (map) map.invalidateSize(); }, 450);
+}
+
+function toggleMapFullscreen(type) {
+    const ui = getMapUi(type);
+    const box = document.getElementById(ui.boxId);
     if (!box) return;
 
-    let targetMap = null;
-    if (type === 'ad') {
-        initAdMapPicker();
-        targetMap = adMapInstance;
-    } else if (type === 'city') {
-        initCityZoneMap();
-        targetMap = cityZoneMap;
-    } else if (type === 'region') {
-        initRegionZoneMap();
-        targetMap = regionZoneMap;
-    } else if (type === 'preview') {
-        targetMap = regionPreviewMapInstance;
-    }
-
+    ui.init();
+    const targetMap = ui.getMap();
     const isFullscreen = box.classList.contains('kuba-map-fullscreen');
 
     if (isFullscreen) {
         exitMapFullscreen();
-    } else {
-        if (currentFullscreenMapType) {
-            exitMapFullscreen();
-        }
-
-        box.classList.add('kuba-map-fullscreen');
-        currentFullscreenMapType = type;
-
-        if (btn) {
-            btn.classList.add('bg-slate-800', 'text-white');
-            btn.classList.remove('bg-white', 'text-slate-700');
-            const icon = btn.querySelector('i');
-            if (icon) icon.className = 'fas fa-compress';
-        }
-        if (text) text.textContent = 'تصغير الخريطة (Esc)';
-
-        document.body.style.overflow = 'hidden';
-
-        setTimeout(() => {
-            if (targetMap) targetMap.invalidateSize();
-        }, 80);
-        setTimeout(() => {
-            if (targetMap) targetMap.invalidateSize();
-        }, 250);
-
-        showToast('اضغط Esc أو زر التصغير للرجوع للحجم الطبيعي', 'info');
+        return;
     }
+
+    if (currentFullscreenMapType) exitMapFullscreen();
+
+    fullscreenMapParent = box.parentNode;
+    fullscreenMapPlaceholder = document.createComment('kuba-map-fullscreen');
+    fullscreenMapParent.insertBefore(fullscreenMapPlaceholder, box);
+    document.body.appendChild(box);
+
+    box.classList.add('kuba-map-fullscreen');
+    currentFullscreenMapType = type;
+    setMapFullscreenLabels(type, true);
+    document.body.style.overflow = 'hidden';
+    resizeMapSoon(targetMap);
+    showToast('الخريطة مفتوحة على الشاشة كاملة. اضغط Esc أو زر الإغلاق للرجوع.', 'info');
 }
 
 function exitMapFullscreen() {
     if (!currentFullscreenMapType) return;
     const type = currentFullscreenMapType;
-    const boxId = type === 'ad' ? 'ad-map-box' : (type === 'city' ? 'city-map-box' : (type === 'region' ? 'region-map-box' : 'preview-map-box'));
-    const btnId = type === 'ad' ? 'ad-map-fullscreen-btn' : (type === 'city' ? 'city-map-fullscreen-btn' : (type === 'region' ? 'region-map-fullscreen-btn' : 'preview-map-fullscreen-btn'));
-    const textId = type === 'ad' ? 'ad-map-fullscreen-text' : (type === 'city' ? 'city-map-fullscreen-text' : (type === 'region' ? 'region-map-fullscreen-text' : 'preview-map-fullscreen-text'));
+    const ui = getMapUi(type);
+    const box = document.getElementById(ui.boxId);
 
-    const box = document.getElementById(boxId);
-    const btn = document.getElementById(btnId);
-    const text = document.getElementById(textId);
-
-    if (box) box.classList.remove('kuba-map-fullscreen');
-
-    if (btn) {
-        btn.classList.remove('bg-slate-800');
-        if (type === 'ad' || type === 'city' || type === 'region') {
-            btn.classList.add('bg-[#2D4F2E]', 'text-white');
-        } else {
-            btn.classList.add('bg-white', 'text-slate-700');
+    if (box) {
+        box.classList.remove('kuba-map-fullscreen');
+        if (fullscreenMapParent && fullscreenMapPlaceholder) {
+            fullscreenMapParent.insertBefore(box, fullscreenMapPlaceholder);
+            fullscreenMapPlaceholder.remove();
         }
-        const icon = btn.querySelector('i');
-        if (icon) icon.className = 'fas fa-expand';
     }
-    if (text) text.textContent = 'ملء الشاشة';
 
+    fullscreenMapParent = null;
+    fullscreenMapPlaceholder = null;
+    setMapFullscreenLabels(type, false);
     document.body.style.overflow = '';
     currentFullscreenMapType = null;
-
-    let targetMap = null;
-    if (type === 'ad') targetMap = adMapInstance;
-    else if (type === 'city') targetMap = cityZoneMap;
-    else if (type === 'region') targetMap = regionZoneMap;
-    else if (type === 'preview') targetMap = regionPreviewMapInstance;
-
-    setTimeout(() => {
-        if (targetMap) targetMap.invalidateSize();
-    }, 80);
-    setTimeout(() => {
-        if (targetMap) targetMap.invalidateSize();
-    }, 250);
+    resizeMapSoon(ui.getMap());
 }
 
 function toggleMapHeight(type) {

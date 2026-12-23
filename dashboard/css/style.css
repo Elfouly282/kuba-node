@@ -721,20 +721,56 @@ textarea.form-input {
     height: 100vh !important;
     z-index: 100000 !important;
     background: #ffffff !important;
-    padding: 1rem !important;
+    padding: 0.75rem !important;
     display: flex !important;
     flex-direction: column !important;
     gap: 0.75rem !important;
     box-sizing: border-box !important;
     border-radius: 0 !important;
     box-shadow: none !important;
+    overflow: hidden !important;
 }
 
-.kuba-map-fullscreen .kuba-map-canvas {
-    flex: 1 1 0% !important;
+.kuba-map-fullscreen .kuba-map-canvas,
+.kuba-map-fullscreen #owner-map-picker {
+    flex: 1 1 auto !important;
     height: 100% !important;
-    min-height: 0 !important;
+    min-height: 280px !important;
     border-radius: 0.75rem !important;
+}
+
+.kuba-map-fullscreen .relative.rounded-lg.overflow-hidden {
+    flex: 1 1 auto !important;
+    min-height: 0 !important;
+    display: flex !important;
+    flex-direction: column !important;
+}
+
+.kuba-map-open-full {
+    position: absolute;
+    top: 10px;
+    inset-inline-start: 10px;
+    z-index: 6;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    background: #2D4F2E;
+    color: #fff;
+    border: 0;
+    border-radius: 0.6rem;
+    padding: 0.4rem 0.7rem;
+    font-size: 11px;
+    font-weight: 700;
+    box-shadow: 0 6px 16px rgba(15, 23, 42, 0.22);
+    cursor: pointer;
+}
+
+.kuba-map-open-full:hover {
+    background: #223e23;
+}
+
+.kuba-map-fullscreen .kuba-map-open-full {
+    background: #0f172a;
 }
 
 .kuba-map-tall {
