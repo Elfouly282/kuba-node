@@ -1078,6 +1078,7 @@ function switchTab(tab) {
     document.querySelectorAll('.tab-view').forEach(view => {
         view.classList.toggle('hidden', view.id !== `view-${tab}`);
     });
+    if (tab !== 'owner-listing') switchFormMapTab('owner', 'details');
 
     updatePageTitle();
     syncListingWorkspace();
@@ -4308,6 +4309,7 @@ function renderRegions() {
 // ─── CITY MODAL (ADD / EDIT) ──────────────────────────────────────────────────
 function openAddCityModal() {
     exitMapFullscreen();
+    switchFormMapTab('city', 'details');
     const navLat = document.getElementById('city-nav-latitude');
     const navLng = document.getElementById('city-nav-longitude');
     if (navLat) navLat.value = '';
@@ -4335,6 +4337,7 @@ function openAddCityModal() {
 
 async function openEditCityModal(cityId) {
     exitMapFullscreen();
+    switchFormMapTab('city', 'details');
     const navLat = document.getElementById('city-nav-latitude');
     const navLng = document.getElementById('city-nav-longitude');
     if (navLat) navLat.value = '';
@@ -4463,6 +4466,7 @@ async function deleteCity(cityId) {
 // ─── REGION (AREA) MODAL (ADD / EDIT) ─────────────────────────────────────────
 function openAddRegionModal(preselectedCityId) {
     exitMapFullscreen();
+    switchFormMapTab('region', 'details');
     const navLat = document.getElementById('region-nav-latitude');
     const navLng = document.getElementById('region-nav-longitude');
     if (navLat) navLat.value = '';
@@ -4505,6 +4509,7 @@ function openAddRegionModal(preselectedCityId) {
 
 async function openEditRegionModal(regionId) {
     exitMapFullscreen();
+    switchFormMapTab('region', 'details');
     const navLat = document.getElementById('region-nav-latitude');
     const navLng = document.getElementById('region-nav-longitude');
     if (navLat) navLat.value = '';
@@ -6602,6 +6607,103 @@ function resizeMapSoon(map) {
     setTimeout(() => { if (map) map.invalidateSize(); }, 450);
 }
 
+const FORM_MAP_TABS = {
+    ad: {
+        modalId: 'advertisement-modal',
+        detailsPane: 'ad-details-pane',
+        mapPane: 'ad-map-pane',
+        detailsTab: 'ad-tab-details',
+        mapTab: 'ad-tab-map',
+        init: () => initAdMapPicker(),
+        getMap: () => adMapInstance,
+    },
+    city: {
+        modalId: 'city-modal',
+        detailsPane: 'city-details-pane',
+        mapPane: 'city-map-pane',
+        detailsTab: 'city-tab-details',
+        mapTab: 'city-tab-map',
+        init: () => initCityZoneMap(),
+        getMap: () => cityZoneMap,
+    },
+    region: {
+        modalId: 'region-modal',
+        detailsPane: 'region-details-pane',
+        mapPane: 'region-map-pane',
+        detailsTab: 'region-tab-details',
+        mapTab: 'region-tab-map',
+        init: () => initRegionZoneMap(),
+        getMap: () => regionZoneMap,
+    },
+    owner: {
+        modalId: null,
+        detailsPane: 'owner-details-pane',
+        mapPane: 'owner-map-pane',
+        detailsTab: 'owner-tab-details',
+        mapTab: 'owner-tab-map',
+        init: () => initOwnerMapPicker(),
+        getMap: () => state.ownerMapInstance,
+    },
+};
+
+function refreshMapTabStatus(scope) {
+    if (scope === 'ad') {
+        const lat = document.getElementById('ad-modal-latitude')?.value;
+        const lng = document.getElementById('ad-modal-longitude')?.value;
+        const el = document.getElementById('ad-map-status-text');
+        if (el) el.textContent = lat && lng ? `الموقع محدد: ${lat} ، ${lng}` : 'لم يتم تحديد موقع بعد';
+    }
+    if (scope === 'owner') {
+        const lat = document.getElementById('owner-form-latitude')?.value;
+        const lng = document.getElementById('owner-form-longitude')?.value;
+        const el = document.getElementById('owner-map-status-text');
+        if (el) el.textContent = lat && lng ? `الموقع محدد: ${lat} ، ${lng}` : 'لم يتم تحديد موقع بعد';
+    }
+    if (scope === 'city') {
+        const count = document.getElementById('city-zone-points-count')?.textContent || '0 نقاط';
+        const el = document.getElementById('city-map-status-text');
+        if (el) el.textContent = `نطاق المدينة: ${count}`;
+    }
+    if (scope === 'region') {
+        const count = document.getElementById('region-zone-points-count')?.textContent || '0 نقاط';
+        const el = document.getElementById('region-map-status-text');
+        if (el) el.textContent = `نطاق المنطقة: ${count}`;
+    }
+}
+
+function switchFormMapTab(scope, tab) {
+    const cfg = FORM_MAP_TABS[scope];
+    if (!cfg) return;
+
+    exitMapFullscreen();
+    const isMap = tab === 'map';
+    document.getElementById(cfg.detailsPane)?.classList.toggle('hidden', isMap);
+    document.getElementById(cfg.mapPane)?.classList.toggle('hidden', !isMap);
+    document.getElementById(cfg.detailsTab)?.classList.toggle('active', !isMap);
+    document.getElementById(cfg.mapTab)?.classList.toggle('active', isMap);
+
+    if (cfg.modalId) {
+        document.querySelector(`#${cfg.modalId} .modal-content`)?.classList.toggle('kuba-map-page', isMap);
+    }
+    if (scope === 'owner') {
+        document.getElementById('view-owner-listing')?.classList.toggle('kuba-map-page', isMap);
+    }
+
+    refreshMapTabStatus(scope);
+
+    if (isMap) {
+        cfg.init();
+        resizeMapSoon(cfg.getMap());
+    }
+}
+
+function resetFormMapTabs() {
+    switchFormMapTab('ad', 'details');
+    switchFormMapTab('city', 'details');
+    switchFormMapTab('region', 'details');
+    switchFormMapTab('owner', 'details');
+}
+
 function toggleMapFullscreen(type) {
     const ui = getMapUi(type);
     const box = document.getElementById(ui.boxId);
@@ -7200,6 +7302,7 @@ function openAdDetailsPreview(adId) {
 
 function openAddAdvertisementModal() {
     exitMapFullscreen();
+    switchFormMapTab('ad', 'details');
     state.editingAdvertisementId = null;
     document.getElementById('advertisement-modal-title').textContent = t('addAdvertisement');
     document.getElementById('advertisement-form').reset();
@@ -7245,6 +7348,7 @@ function openAddAdvertisementModal() {
 
 async function openEditAdvertisementModal(adId) {
     exitMapFullscreen();
+    switchFormMapTab('ad', 'details');
     let listed = state.advertisements.find(a => (a.id || a._id) === adId);
     if (!listed) {
         try {
@@ -7788,6 +7892,9 @@ function applyLanguage() {
 
 function closeModal(modalId) {
     exitMapFullscreen();
+    if (modalId === 'advertisement-modal') switchFormMapTab('ad', 'details');
+    if (modalId === 'city-modal') switchFormMapTab('city', 'details');
+    if (modalId === 'region-modal') switchFormMapTab('region', 'details');
     document.getElementById(modalId)?.classList.remove('active');
 }
 
@@ -10500,6 +10607,10 @@ document.addEventListener('DOMContentLoaded', () => {
     document.getElementById('city-form')?.addEventListener('submit', handleCityFormSubmit);
     document.getElementById('region-form')?.addEventListener('submit', handleRegionFormSubmit);
     document.getElementById('advertisement-form')?.addEventListener('submit', handleAdvertisementFormSubmit);
+    document.getElementById('city-form')?.addEventListener('invalid', () => switchFormMapTab('city', 'details'), true);
+    document.getElementById('region-form')?.addEventListener('invalid', () => switchFormMapTab('region', 'details'), true);
+    document.getElementById('advertisement-form')?.addEventListener('invalid', () => switchFormMapTab('ad', 'details'), true);
+    document.getElementById('owner-listing-form')?.addEventListener('invalid', () => switchFormMapTab('owner', 'details'), true);
     document.getElementById('unit-type-form')?.addEventListener('submit', handleUnitTypeFormSubmit);
     document.getElementById('attribute-form')?.addEventListener('submit', handleAttributeFormSubmit);
 
@@ -10526,7 +10637,7 @@ document.addEventListener('DOMContentLoaded', () => {
     document.querySelectorAll('.modal-overlay').forEach(overlay => {
         overlay.addEventListener('click', (e) => {
             if (e.target === overlay) {
-                overlay.classList.remove('active');
+                closeModal(overlay.id);
             }
         });
     });
@@ -10537,6 +10648,10 @@ document.addEventListener('DOMContentLoaded', () => {
                 exitMapFullscreen();
                 return;
             }
+            if (document.querySelector('.modal-content.kuba-map-page, #view-owner-listing.kuba-map-page')) {
+                resetFormMapTabs();
+                return;
+            }
             const attrModal = document.getElementById('attribute-modal');
             if (attrModal && attrModal.classList.contains('active')) {
                 attrModal.classList.remove('active');
@@ -10544,7 +10659,7 @@ document.addEventListener('DOMContentLoaded', () => {
             }
             const activeOverlays = Array.from(document.querySelectorAll('.modal-overlay.active'));
             if (activeOverlays.length > 0) {
-                activeOverlays[activeOverlays.length - 1].classList.remove('active');
+                closeModal(activeOverlays[activeOverlays.length - 1].id);
             }
         }
     });

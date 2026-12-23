@@ -2796,3 +2796,135 @@ textarea.policy-compact-area {
     }
 }
 
+.kuba-form-tabs {
+    display: flex;
+    justify-content: flex-start;
+    gap: 0.4rem;
+    margin: 0 0 0.7rem;
+}
+
+.kuba-form-tab {
+    border: 1px solid #dbe4dc;
+    background: #f8faf9;
+    color: #334155;
+    border-radius: 0.65rem;
+    padding: 0.4rem 0.85rem;
+    font-size: 0.75rem;
+    font-weight: 800;
+    cursor: pointer;
+}
+
+.kuba-form-tab.active {
+    background: #2D4F2E;
+    border-color: #2D4F2E;
+    color: #fff;
+}
+
+.kuba-details-pane {
+    display: flex;
+    flex-direction: column;
+    gap: 0.65rem;
+}
+
+.kuba-details-pane.hidden,
+.kuba-map-pane.hidden {
+    display: none !important;
+}
+
+.kuba-map-shortcut {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.6rem;
+    background: #f8faf9;
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+    padding: 0.55rem 0.75rem;
+    font-size: 0.75rem;
+    font-weight: 700;
+    color: #0f172a;
+}
+
+.kuba-map-pane {
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 auto;
+    min-height: 0;
+    gap: 0.55rem;
+}
+
+.modal-content.kuba-map-page,
+#view-owner-listing.kuba-map-page {
+    position: fixed !important;
+    inset: 0 !important;
+    width: 100vw !important;
+    max-width: 100vw !important;
+    height: 100vh !important;
+    max-height: 100vh !important;
+    margin: 0 !important;
+    border-radius: 0 !important;
+    transform: none !important;
+    overflow: hidden !important;
+    display: flex !important;
+    flex-direction: column !important;
+    z-index: 80;
+}
+
+#view-owner-listing.kuba-map-page {
+    background: #f8faf9;
+    padding: 0.85rem 1rem 1rem;
+    z-index: 40;
+}
+
+.modal-content.kuba-map-page form,
+#view-owner-listing.kuba-map-page .listing-editor-form {
+    flex: 1 1 auto;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+}
+
+.modal-content.kuba-map-page .kuba-map-pane,
+#view-owner-listing.kuba-map-page .kuba-map-pane,
+.modal-content.kuba-map-page .kuba-section,
+#view-owner-listing.kuba-map-page .listing-section,
+.modal-content.kuba-map-page #ad-map-box,
+.modal-content.kuba-map-page #city-map-box,
+.modal-content.kuba-map-page #region-map-box,
+#view-owner-listing.kuba-map-page #owner-map-box {
+    flex: 1 1 auto;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+}
+
+.modal-content.kuba-map-page .kuba-map-canvas-wrap,
+.modal-content.kuba-map-page .kuba-map-pane .relative.rounded-lg.overflow-hidden,
+#view-owner-listing.kuba-map-page .kuba-map-pane .relative.rounded-lg.overflow-hidden {
+    flex: 1 1 auto;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+}
+
+.modal-content.kuba-map-page .kuba-map-canvas,
+#view-owner-listing.kuba-map-page .kuba-map-canvas,
+.modal-content.kuba-map-page #owner-map-picker,
+#view-owner-listing.kuba-map-page #owner-map-picker {
+    flex: 1 1 auto !important;
+    height: 100% !important;
+    min-height: 280px !important;
+}
+
+.modal-content.kuba-map-page #ad-map-height-btn,
+.modal-content.kuba-map-page #city-map-height-btn,
+.modal-content.kuba-map-page #region-map-height-btn,
+.modal-content.kuba-map-page #ad-map-fullscreen-btn,
+.modal-content.kuba-map-page #city-map-fullscreen-btn,
+.modal-content.kuba-map-page #region-map-fullscreen-btn,
+.modal-content.kuba-map-page .kuba-map-open-full,
+#view-owner-listing.kuba-map-page #owner-map-fullscreen-btn,
+#view-owner-listing.kuba-map-page .kuba-map-open-full {
+    display: none !important;
+}
+

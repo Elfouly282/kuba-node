@@ -17,7 +17,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="css/style.css?v=20261223e">
+    <link rel="stylesheet" href="css/style.css?v=20261223g">
     <link rel="icon" type="image/jpeg" href="images/kuba-logo.jpeg">
 </head>
 <body class="bg-[#f8faf9] text-slate-900">
@@ -1725,7 +1725,13 @@
                             </div>
                         </div>
 
+                        <div class="kuba-form-tabs" id="owner-form-tabs">
+                            <button type="button" id="owner-tab-details" class="kuba-form-tab active" onclick="switchFormMapTab('owner','details')">بيانات الإعلان</button>
+                            <button type="button" id="owner-tab-map" class="kuba-form-tab" onclick="switchFormMapTab('owner','map')">الخريطة</button>
+                        </div>
+
                         <form id="owner-listing-form" onsubmit="return handleOwnerListingSubmit(event)" class="listing-editor-form kuba-compact-form">
+                            <div id="owner-details-pane" class="kuba-details-pane">
                             <!-- Card 1: Main Info -->
                             <div class="card listing-section">
                                 <h3 class="listing-section-title"><i class="fas fa-circle-info"></i> المعلومات الأساسية</h3>
@@ -1903,7 +1909,14 @@
                                 </div>
                             </div>
 
+                            <div class="kuba-map-shortcut">
+                                <span id="owner-map-status-text">الموقع على الخريطة</span>
+                                <button type="button" class="gold-btn text-xs" onclick="switchFormMapTab('owner','map')">فتح تاب الخريطة</button>
+                            </div>
+                            </div>
+
                             <!-- Card 4: Location & Interactive Map -->
+                            <div id="owner-map-pane" class="kuba-map-pane hidden">
                             <div class="card listing-section">
                                 <div class="listing-section-head">
                                     <h3 class="listing-section-title"><i class="fas fa-map-location-dot"></i> الموقع على الخريطة</h3>
@@ -1962,6 +1975,7 @@
                                         </button>
                                     </div>
                                 </div>
+                            </div>
                             </div>
 
                             <!-- Card 5: Listing Status & Submit -->
@@ -2539,7 +2553,13 @@
                 <button onclick="closeModal('city-modal')" class="text-slate-400 hover:text-slate-700 text-xl font-bold">&times;</button>
             </div>
 
+            <div class="kuba-form-tabs">
+                <button type="button" id="city-tab-details" class="kuba-form-tab active" onclick="switchFormMapTab('city','details')">بيانات المدينة</button>
+                <button type="button" id="city-tab-map" class="kuba-form-tab" onclick="switchFormMapTab('city','map')">الخريطة</button>
+            </div>
+
             <form id="city-form" class="kuba-form-stack">
+                <div id="city-details-pane" class="kuba-details-pane kuba-form-stack">
                 <div class="kuba-form-grid kuba-form-grid-4">
                     <div>
                         <label class="block text-xs font-semibold text-slate-700 mb-1">اسم المدينة (English) *</label>
@@ -2561,6 +2581,22 @@
                     </div>
                 </div>
 
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">صورة المدينة / الوجهة</label>
+                    <div class="kuba-form-grid kuba-form-grid-2">
+                        <input type="file" id="city-modal-image-file" accept="image/*" class="form-input text-xs p-1.5">
+                        <input type="url" id="city-modal-image-url" class="form-input text-xs" placeholder="أو رابط صورة مباشر">
+                    </div>
+                    <div id="city-modal-preview" class="mt-2"></div>
+                </div>
+
+                <div class="kuba-map-shortcut">
+                    <span id="city-map-status-text">نطاق المدينة على الخريطة</span>
+                    <button type="button" class="gold-btn text-xs" onclick="switchFormMapTab('city','map')">فتح تاب الخريطة</button>
+                </div>
+                </div>
+
+                <div id="city-map-pane" class="kuba-map-pane hidden">
                 <div class="kuba-section" id="city-map-section">
                     <div class="kuba-section-head">
                         <div class="kuba-section-title">
@@ -2622,14 +2658,6 @@
 
                     <input type="hidden" id="city-modal-points" value="[]">
                 </div>
-
-                <div>
-                    <label class="block text-xs font-semibold text-slate-700 mb-1">صورة المدينة / الوجهة</label>
-                    <div class="kuba-form-grid kuba-form-grid-2">
-                        <input type="file" id="city-modal-image-file" accept="image/*" class="form-input text-xs p-1.5">
-                        <input type="url" id="city-modal-image-url" class="form-input text-xs" placeholder="أو رابط صورة مباشر">
-                    </div>
-                    <div id="city-modal-preview" class="mt-2"></div>
                 </div>
 
                 <div class="flex justify-end gap-2 pt-2 border-t border-slate-100">
@@ -2648,7 +2676,13 @@
                 <button onclick="closeModal('region-modal')" class="text-slate-400 hover:text-slate-700 text-xl font-bold">&times;</button>
             </div>
 
+            <div class="kuba-form-tabs">
+                <button type="button" id="region-tab-details" class="kuba-form-tab active" onclick="switchFormMapTab('region','details')">بيانات المنطقة</button>
+                <button type="button" id="region-tab-map" class="kuba-form-tab" onclick="switchFormMapTab('region','map')">الخريطة</button>
+            </div>
+
             <form id="region-form" class="kuba-form-stack">
+                <div id="region-details-pane" class="kuba-details-pane kuba-form-stack">
                 <div class="kuba-form-grid kuba-form-grid-4">
                     <div>
                         <label class="block text-xs font-semibold text-slate-700 mb-1">المدينة التابعة لها *</label>
@@ -2674,6 +2708,23 @@
                     <span data-i18n="active">نشط ومعروض للمستخدمين</span>
                 </label>
 
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1" data-i18n="regionImage">صورة المنطقة</label>
+                    <div class="kuba-form-grid kuba-form-grid-2">
+                        <input type="file" id="region-modal-image-file" accept="image/*" onchange="previewRegionImageFile(this)" class="form-input text-xs p-1.5">
+                        <input type="url" id="region-modal-image-url" oninput="previewRegionImageUrl(this.value)" class="form-input text-xs" placeholder="أو رابط صورة مباشر">
+                    </div>
+                    <input type="hidden" id="region-modal-image-current" value="">
+                    <div id="region-modal-preview" class="mt-2"></div>
+                </div>
+
+                <div class="kuba-map-shortcut">
+                    <span id="region-map-status-text">نطاق المنطقة على الخريطة</span>
+                    <button type="button" class="gold-btn text-xs" onclick="switchFormMapTab('region','map')">فتح تاب الخريطة</button>
+                </div>
+                </div>
+
+                <div id="region-map-pane" class="kuba-map-pane hidden">
                 <div class="kuba-section" id="region-map-section">
                     <div class="kuba-section-head">
                         <div class="kuba-section-title">
@@ -2735,15 +2786,6 @@
 
                     <input type="hidden" id="region-modal-points" value="[]">
                 </div>
-
-                <div>
-                    <label class="block text-xs font-semibold text-slate-700 mb-1" data-i18n="regionImage">صورة المنطقة</label>
-                    <div class="kuba-form-grid kuba-form-grid-2">
-                        <input type="file" id="region-modal-image-file" accept="image/*" onchange="previewRegionImageFile(this)" class="form-input text-xs p-1.5">
-                        <input type="url" id="region-modal-image-url" oninput="previewRegionImageUrl(this.value)" class="form-input text-xs" placeholder="أو رابط صورة مباشر">
-                    </div>
-                    <input type="hidden" id="region-modal-image-current" value="">
-                    <div id="region-modal-preview" class="mt-2"></div>
                 </div>
 
                 <div class="flex justify-end gap-2 pt-2 border-t border-slate-100">
@@ -3112,7 +3154,13 @@
                 <button onclick="closeModal('advertisement-modal')" class="text-slate-400 hover:text-slate-700 text-xl font-bold">&times;</button>
             </div>
 
+            <div class="kuba-form-tabs">
+                <button type="button" id="ad-tab-details" class="kuba-form-tab active" onclick="switchFormMapTab('ad','details')">بيانات الإعلان</button>
+                <button type="button" id="ad-tab-map" class="kuba-form-tab" onclick="switchFormMapTab('ad','map')">الخريطة</button>
+            </div>
+
             <form id="advertisement-form" class="kuba-form-stack">
+                <div id="ad-details-pane" class="kuba-details-pane kuba-form-stack">
                 <!-- 1. Basic Info -->
                 <div class="kuba-form-grid kuba-form-grid-3">
                     <div>
@@ -3290,66 +3338,9 @@
                     </div>
                 </div>
 
-                <!-- 4.1 Interactive Map & GPS Coordinates -->
-                <div class="kuba-section" id="ad-map-section">
-                    <div class="kuba-section-head">
-                        <div class="kuba-section-title">
-                            <i class="fas fa-map-location-dot text-[#2D4F2E] text-xs"></i>
-                            <span>الموقع على الخريطة</span>
-                        </div>
-                        <div class="flex items-center gap-1.5 flex-wrap">
-                            <button type="button" onclick="getCurrentLocationForAd()" class="text-[11px] bg-white border border-slate-300 text-slate-700 hover:text-[#2D4F2E] hover:border-[#2D4F2E] px-2.5 py-1 rounded-lg transition flex items-center gap-1 shadow-sm cursor-pointer" title="تحديد موقعي الحالي">
-                                <i class="fas fa-crosshairs text-[#2D4F2E]"></i>
-                                <span>موقعي الحالي</span>
-                            </button>
-                            <button type="button" onclick="clearAdCoordinates()" class="text-[11px] bg-white border border-slate-300 text-slate-500 hover:text-red-600 hover:border-red-300 px-2.5 py-1 rounded-lg transition flex items-center gap-1 shadow-sm cursor-pointer" title="مسح الإحداثيات">
-                                <i class="fas fa-eraser"></i>
-                                <span>مسح</span>
-                            </button>
-                            <button type="button" onclick="toggleMapHeight('ad')" id="ad-map-height-btn" class="text-[11px] bg-white border border-slate-300 text-slate-700 hover:text-[#2D4F2E] hover:border-[#2D4F2E] px-2 py-1 rounded-lg transition flex items-center gap-1 shadow-sm cursor-pointer" title="توسيع ارتفاع الخريطة">
-                                <i class="fas fa-arrows-up-down text-slate-500"></i>
-                                <span id="ad-map-height-text">توسيع</span>
-                            </button>
-                            <button type="button" onclick="toggleMapFullscreen('ad')" id="ad-map-fullscreen-btn" class="text-[11px] bg-[#2D4F2E] text-white hover:bg-[#223e23] px-2.5 py-1 rounded-lg transition flex items-center gap-1 shadow-sm cursor-pointer" title="فتح الخريطة كاملة">
-                                <i class="fas fa-expand"></i>
-                                <span id="ad-map-fullscreen-text">فتح الخريطة كاملة</span>
-                            </button>
-                        </div>
-                    </div>
-
-                    <div id="ad-map-box" class="relative rounded-xl border border-slate-300 bg-white p-2 shadow-sm space-y-2">
-                        <div class="kuba-map-row text-xs">
-                            <div>
-                                <label class="block text-[11px] font-semibold text-slate-700 mb-1">رابط الإعلان / خرائط جوجل</label>
-                                <div class="flex gap-1.5">
-                                    <input type="url" id="ad-modal-map-url" class="form-input text-xs flex-1 bg-white" dir="ltr" placeholder="https://maps.app.goo.gl/..." onpaste="handleAdCoordPaste(event)" onkeydown="if(event.key==='Enter'){event.preventDefault();applyAdMapUrlFromInput();}">
-                                    <button type="button" onclick="applyAdMapUrlFromInput()" class="bg-[#2D4F2E] hover:bg-[#223e23] text-white text-xs px-2.5 py-1.5 rounded-lg whitespace-nowrap">استخراج</button>
-                                </div>
-                            </div>
-                            <div>
-                                <label class="block text-[11px] font-semibold text-slate-700 mb-1">خط العرض</label>
-                                <input type="text" id="ad-modal-latitude" oninput="onAdCoordinateInput()" onpaste="handleAdCoordPaste(event)" onkeydown="if(event.key==='Enter') applyAdCoordinatesFromInputs();" class="form-input text-xs w-full bg-white" placeholder="30.044420">
-                            </div>
-                            <div>
-                                <label class="block text-[11px] font-semibold text-slate-700 mb-1">خط الطول</label>
-                                <input type="text" id="ad-modal-longitude" oninput="onAdCoordinateInput()" onpaste="handleAdCoordPaste(event)" onkeydown="if(event.key==='Enter') applyAdCoordinatesFromInputs();" class="form-input text-xs w-full bg-white" placeholder="31.235712">
-                            </div>
-                            <button type="button" onclick="applyAdCoordinatesFromInputs()" class="bg-[#2D4F2E] hover:bg-[#223e23] text-white text-xs px-3 py-1.5 rounded-lg whitespace-nowrap">تثبيت</button>
-                        </div>
-
-                        <!-- Map Canvas Container -->
-                        <div class="relative rounded-lg overflow-hidden border border-slate-200">
-                            <div id="ad-map-picker" class="kuba-map-canvas w-full h-52 rounded-lg bg-slate-100 transition-all duration-300" style="z-index: 1;"></div>
-                            <button type="button" id="ad-map-open-full-btn" class="kuba-map-open-full" onclick="toggleMapFullscreen('ad')">
-                                <i class="fas fa-expand"></i>
-                                <span>فتح الخريطة كاملة</span>
-                            </button>
-                            <div id="ad-map-coords-badge" class="absolute bottom-2 start-2 z-[400] bg-white/95 backdrop-blur px-2.5 py-1 rounded-md text-[10px] font-mono text-slate-700 shadow border border-slate-200 hidden">
-                                <i class="fas fa-location-dot text-[#2D4F2E] me-1"></i>
-                                <span id="ad-map-coords-text">--</span>
-                            </div>
-                        </div>
-                    </div>
+                <div class="kuba-map-shortcut">
+                    <span id="ad-map-status-text">الموقع على الخريطة</span>
+                    <button type="button" class="gold-btn text-xs" onclick="switchFormMapTab('ad','map')">فتح تاب الخريطة</button>
                 </div>
 
                 <!-- 5. Description -->
@@ -3419,6 +3410,69 @@
                         <input type="checkbox" id="ad-modal-flashsale" class="rounded border-slate-300 text-rose-600 focus:ring-rose-500">
                         <span>عرض فلاش في الصفحة الرئيسية</span>
                     </label>
+                </div>
+                </div>
+
+                <div id="ad-map-pane" class="kuba-map-pane hidden">
+                <div class="kuba-section" id="ad-map-section">
+                    <div class="kuba-section-head">
+                        <div class="kuba-section-title">
+                            <i class="fas fa-map-location-dot text-[#2D4F2E] text-xs"></i>
+                            <span>الموقع على الخريطة</span>
+                        </div>
+                        <div class="flex items-center gap-1.5 flex-wrap">
+                            <button type="button" onclick="getCurrentLocationForAd()" class="text-[11px] bg-white border border-slate-300 text-slate-700 hover:text-[#2D4F2E] hover:border-[#2D4F2E] px-2.5 py-1 rounded-lg transition flex items-center gap-1 shadow-sm cursor-pointer" title="تحديد موقعي الحالي">
+                                <i class="fas fa-crosshairs text-[#2D4F2E]"></i>
+                                <span>موقعي الحالي</span>
+                            </button>
+                            <button type="button" onclick="clearAdCoordinates()" class="text-[11px] bg-white border border-slate-300 text-slate-500 hover:text-red-600 hover:border-red-300 px-2.5 py-1 rounded-lg transition flex items-center gap-1 shadow-sm cursor-pointer" title="مسح الإحداثيات">
+                                <i class="fas fa-eraser"></i>
+                                <span>مسح</span>
+                            </button>
+                            <button type="button" onclick="toggleMapHeight('ad')" id="ad-map-height-btn" class="text-[11px] bg-white border border-slate-300 text-slate-700 hover:text-[#2D4F2E] hover:border-[#2D4F2E] px-2 py-1 rounded-lg transition flex items-center gap-1 shadow-sm cursor-pointer" title="توسيع ارتفاع الخريطة">
+                                <i class="fas fa-arrows-up-down text-slate-500"></i>
+                                <span id="ad-map-height-text">توسيع</span>
+                            </button>
+                            <button type="button" onclick="toggleMapFullscreen('ad')" id="ad-map-fullscreen-btn" class="text-[11px] bg-[#2D4F2E] text-white hover:bg-[#223e23] px-2.5 py-1 rounded-lg transition flex items-center gap-1 shadow-sm cursor-pointer" title="فتح الخريطة كاملة">
+                                <i class="fas fa-expand"></i>
+                                <span id="ad-map-fullscreen-text">فتح الخريطة كاملة</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <div id="ad-map-box" class="relative rounded-xl border border-slate-300 bg-white p-2 shadow-sm space-y-2">
+                        <div class="kuba-map-row text-xs">
+                            <div>
+                                <label class="block text-[11px] font-semibold text-slate-700 mb-1">رابط الإعلان / خرائط جوجل</label>
+                                <div class="flex gap-1.5">
+                                    <input type="url" id="ad-modal-map-url" class="form-input text-xs flex-1 bg-white" dir="ltr" placeholder="https://maps.app.goo.gl/..." onpaste="handleAdCoordPaste(event)" onkeydown="if(event.key==='Enter'){event.preventDefault();applyAdMapUrlFromInput();}">
+                                    <button type="button" onclick="applyAdMapUrlFromInput()" class="bg-[#2D4F2E] hover:bg-[#223e23] text-white text-xs px-2.5 py-1.5 rounded-lg whitespace-nowrap">استخراج</button>
+                                </div>
+                            </div>
+                            <div>
+                                <label class="block text-[11px] font-semibold text-slate-700 mb-1">خط العرض</label>
+                                <input type="text" id="ad-modal-latitude" oninput="onAdCoordinateInput()" onpaste="handleAdCoordPaste(event)" onkeydown="if(event.key==='Enter') applyAdCoordinatesFromInputs();" class="form-input text-xs w-full bg-white" placeholder="30.044420">
+                            </div>
+                            <div>
+                                <label class="block text-[11px] font-semibold text-slate-700 mb-1">خط الطول</label>
+                                <input type="text" id="ad-modal-longitude" oninput="onAdCoordinateInput()" onpaste="handleAdCoordPaste(event)" onkeydown="if(event.key==='Enter') applyAdCoordinatesFromInputs();" class="form-input text-xs w-full bg-white" placeholder="31.235712">
+                            </div>
+                            <button type="button" onclick="applyAdCoordinatesFromInputs()" class="bg-[#2D4F2E] hover:bg-[#223e23] text-white text-xs px-3 py-1.5 rounded-lg whitespace-nowrap">تثبيت</button>
+                        </div>
+
+                        <div class="relative rounded-lg overflow-hidden border border-slate-200 kuba-map-canvas-wrap">
+                            <div id="ad-map-picker" class="kuba-map-canvas w-full h-52 rounded-lg bg-slate-100 transition-all duration-300" style="z-index: 1;"></div>
+                            <button type="button" id="ad-map-open-full-btn" class="kuba-map-open-full" onclick="toggleMapFullscreen('ad')">
+                                <i class="fas fa-expand"></i>
+                                <span>فتح الخريطة كاملة</span>
+                            </button>
+                            <div id="ad-map-coords-badge" class="absolute bottom-2 start-2 z-[400] bg-white/95 backdrop-blur px-2.5 py-1 rounded-md text-[10px] font-mono text-slate-700 shadow border border-slate-200 hidden">
+                                <i class="fas fa-location-dot text-[#2D4F2E] me-1"></i>
+                                <span id="ad-map-coords-text">--</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
                 </div>
 
                 <div class="flex justify-end gap-2 pt-2 border-t border-slate-100">
@@ -3727,6 +3781,6 @@
     </div>
 
     <script src="js/ui-phrases.js?v=20261221a" defer></script>
-    <script src="js/app.js?v=20261223b" defer></script>
+    <script src="js/app.js?v=20261223c" defer></script>
 </body>
 </html>
