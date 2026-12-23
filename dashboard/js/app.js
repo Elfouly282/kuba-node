@@ -560,11 +560,29 @@ function ensureChart() {
 }
 
 function ensureLeaflet() {
-    if (window.L) return Promise.resolve();
-    return Promise.all([
-        loadCssOnce('https://unpkg.com/leaflet@1.9.4/dist/leaflet.css'),
-        loadScriptOnce('https://unpkg.com/leaflet@1.9.4/dist/leaflet.js'),
-    ]);
+    if (window.L && window.google?.maps) return Promise.resolve();
+    if (assetPromises.googleMaps) return assetPromises.googleMaps;
+
+    assetPromises.googleMaps = (async () => {
+        const baseUrl = typeof getApiBaseUrl === 'function' ? getApiBaseUrl() : '';
+        const res = await fetch(`${baseUrl}/api/v1/maps/config`);
+        const payload = await res.json().catch(() => ({}));
+        const apiKey = payload?.data?.apiKey || payload?.apiKey || '';
+        if (!apiKey) {
+            throw new Error('Google Maps API key is missing');
+        }
+        const lang = state?.lang === 'en' ? 'en' : 'ar';
+        await loadScriptOnce(`https://maps.googleapis.com/maps/api/js?key=${encodeURIComponent(apiKey)}&language=${lang}&region=EG&v=weekly`);
+        await loadScriptOnce('js/kuba-google-map.js?v=20261223a');
+        if (!window.google?.maps || !window.L) {
+            throw new Error('Google Maps failed to load');
+        }
+    })().catch((err) => {
+        delete assetPromises.googleMaps;
+        throw err;
+    });
+
+    return assetPromises.googleMaps;
 }
 
 // ─── HELPERS & API ────────────────────────────────────────────────────────────
@@ -3749,7 +3767,7 @@ function promptQuickCityCircleZone() {
     showToast(`تم رسم دائرة بنصف قطر ${radiusKm} كم بنجاح (${numPoints} نقطة)`, 'success');
 }
 
-function goToCityCoordinates() {
+async function goToCityCoordinates() {
     const latInput = document.getElementById('city-nav-latitude');
     const lngInput = document.getElementById('city-nav-longitude');
     if (!latInput || !lngInput) return;
@@ -3757,18 +3775,20 @@ function goToCityCoordinates() {
     let latVal = latInput.value.trim();
     let lngVal = lngInput.value.trim();
 
-    const parsed = parseCoordsString(`${latVal}, ${lngVal}`) || parseCoordsString(latVal) || parseCoordsString(lngVal);
+    const parsed = await resolveCoordsFromPastedLink(`${latVal}, ${lngVal}`)
+        || await resolveCoordsFromPastedLink(latVal)
+        || await resolveCoordsFromPastedLink(lngVal);
     if (parsed) {
         latInput.value = parsed.lat;
         lngInput.value = parsed.lng;
         initCityZoneMap();
         if (cityZoneMap) {
-            cityZoneMap.setView([parsed.lat, parsed.lng], 14);
+            cityZoneMap.setView([parsed.lat, parsed.lng], 16);
             addMapPulseEffect(cityZoneMap, parsed.lat, parsed.lng);
         }
         showToast(`📍 تم الانتقال لموقع الإحداثيات: ${parsed.lat}, ${parsed.lng}`, 'success');
     } else {
-        showToast('يرجى إدخال خط عرض وطول صحيحين', 'error');
+        showToast('يرجى إدخال خط عرض وطول صحيحين أو رابط موقع', 'error');
     }
 }
 
@@ -6088,13 +6108,13 @@ function initAdMapPicker() {
     if (!adMapInstance) {
         adMapInstance = L.map('ad-map-picker', {
             center: [27.041086, 33.891272],
-            zoom: 12,
+            zoom: 16,
             scrollWheelZoom: true,
         });
 
         L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-            maxZoom: 19,
-            attribution: '&copy; OpenStreetMap contributors',
+            maxZoom: 21,
+            attribution: '&copy; Google Maps',
         }).addTo(adMapInstance);
 
         adMapInstance.on('click', (e) => {
@@ -6169,7 +6189,7 @@ function setAdMapCoordinates(lat, lng, panTo = true) {
     }
 
     if (panTo) {
-        adMapInstance.setView([numLat, numLng], Math.max(adMapInstance.getZoom(), 14));
+        adMapInstance.setView([numLat, numLng], Math.max(adMapInstance.getZoom(), 17));
     }
 }
 
@@ -6230,6 +6250,8 @@ let currentFullscreenMapType = null;
 
 function parseCoordsString(str) {
     if (!str || typeof str !== 'string') return null;
+    const fromUrl = coordinatesFromPastedLink(str);
+    if (fromUrl) return fromUrl;
     const cleaned = str.trim().replace(/[^\d.,\s-]/g, ' ');
     const parts = cleaned.split(/[\s,]+/).filter(Boolean).map(Number);
     if (parts.length >= 2) {
@@ -6242,23 +6264,101 @@ function parseCoordsString(str) {
     return null;
 }
 
-function handleAdCoordPaste(e) {
+function coordinatesFromPastedLink(value) {
+    const raw = String(value || '');
+    const patterns = [
+        { re: /!3d(-?\d{1,3}(?:\.\d+)?)!4d(-?\d{1,3}(?:\.\d+)?)/, swap: false },
+        { re: /!2d(-?\d{1,3}(?:\.\d+)?)!3d(-?\d{1,3}(?:\.\d+)?)/, swap: true },
+        { re: /@(-?\d{1,3}(?:\.\d+)?),\s*(-?\d{1,3}(?:\.\d+)?)/, swap: false },
+        { re: /[?&](?:q|ll|query|destination|center)=(-?\d{1,3}(?:\.\d+)?),\s*(-?\d{1,3}(?:\.\d+)?)/i, swap: false },
+    ];
+    for (let i = 0; i < patterns.length; i += 1) {
+        const match = raw.match(patterns[i].re);
+        if (!match) continue;
+        const lat = Number(patterns[i].swap ? match[2] : match[1]);
+        const lng = Number(patterns[i].swap ? match[1] : match[2]);
+        if (!isNaN(lat) && !isNaN(lng) && lat >= -90 && lat <= 90 && lng >= -180 && lng <= 180) {
+            return { lat: Number(lat.toFixed(6)), lng: Number(lng.toFixed(6)) };
+        }
+    }
+    return null;
+}
+
+function looksLikeHttpUrl(value) {
+    return /^https?:\/\//i.test(String(value || '').trim());
+}
+
+async function resolveCoordsFromPastedLink(value) {
+    const raw = String(value || '').trim();
+    if (!raw) return null;
+    const local = parseCoordsString(raw);
+    if (local) return { ...local, mapUrl: looksLikeHttpUrl(raw) ? raw : '' };
+    if (!looksLikeHttpUrl(raw)) return null;
+
+    try {
+        const res = await apiFetch('/api/v1/maps/resolve', {
+            method: 'POST',
+            body: JSON.stringify({ url: raw }),
+            silent: true,
+        });
+        const lat = Number(res?.data?.latitude);
+        const lng = Number(res?.data?.longitude);
+        if (!isNaN(lat) && !isNaN(lng) && lat >= -90 && lat <= 90 && lng >= -180 && lng <= 180) {
+            return {
+                lat: Number(lat.toFixed(6)),
+                lng: Number(lng.toFixed(6)),
+                mapUrl: res?.data?.mapUrl || raw,
+            };
+        }
+    } catch (_) {}
+    return null;
+}
+
+function fillAdMapUrlField(mapUrl) {
+    const input = document.getElementById('ad-modal-map-url');
+    if (input && mapUrl) input.value = mapUrl;
+}
+
+async function applyAdLocationLink(raw, { silentEmpty = false } = {}) {
+    const text = String(raw || '').trim();
+    if (!text) {
+        if (!silentEmpty) showToast(state.lang === 'ar' ? 'الصق رابط الإعلان أو خرائط جوجل' : 'Paste the listing or Google Maps link', 'error');
+        return false;
+    }
+
+    showToast(state.lang === 'ar' ? 'جاري استخراج الموقع من الرابط...' : 'Extracting location from the link...', 'info');
+    const parsed = await resolveCoordsFromPastedLink(text);
+    if (!parsed) {
+        showToast(state.lang === 'ar' ? 'تعذر قراءة خط العرض والطول من هذا الرابط' : 'Could not read latitude and longitude from this link', 'error');
+        return false;
+    }
+
+    const latInput = document.getElementById('ad-modal-latitude');
+    const lngInput = document.getElementById('ad-modal-longitude');
+    if (latInput) latInput.value = parsed.lat;
+    if (lngInput) lngInput.value = parsed.lng;
+    fillAdMapUrlField(parsed.mapUrl || (looksLikeHttpUrl(text) ? text : ''));
+    initAdMapPicker();
+    setAdMapCoordinates(parsed.lat, parsed.lng, true);
+    if (adMapInstance) {
+        adMapInstance.setView([parsed.lat, parsed.lng], 17);
+        addMapPulseEffect(adMapInstance, parsed.lat, parsed.lng);
+    }
+    showToast(`📍 تم تحديد الموقع: ${parsed.lat}, ${parsed.lng}`, 'success');
+    return true;
+}
+
+async function applyAdMapUrlFromInput() {
+    const input = document.getElementById('ad-modal-map-url');
+    return applyAdLocationLink(input?.value || '');
+}
+
+async function handleAdCoordPaste(e) {
     const text = (e.clipboardData || window.clipboardData)?.getData('text');
     if (!text) return;
-    const parsed = parseCoordsString(text);
-    if (parsed) {
+    if (looksLikeHttpUrl(text) || coordinatesFromPastedLink(text) || parseCoordsString(text)) {
         e.preventDefault();
-        const latInput = document.getElementById('ad-modal-latitude');
-        const lngInput = document.getElementById('ad-modal-longitude');
-        if (latInput) latInput.value = parsed.lat;
-        if (lngInput) lngInput.value = parsed.lng;
-        initAdMapPicker();
-        setAdMapCoordinates(parsed.lat, parsed.lng, true);
-        if (adMapInstance) {
-            adMapInstance.setView([parsed.lat, parsed.lng], 15);
-            addMapPulseEffect(adMapInstance, parsed.lat, parsed.lng);
-        }
-        showToast(`📍 تم لصق وتثبيت الإحداثيات: ${parsed.lat}, ${parsed.lng}`, 'success');
+        await applyAdLocationLink(text);
     }
 }
 
@@ -6277,19 +6377,25 @@ function applyAdCoordinatesFromInputs() {
         initAdMapPicker();
         setAdMapCoordinates(parsed.lat, parsed.lng, true);
         if (adMapInstance) {
-            adMapInstance.setView([parsed.lat, parsed.lng], 15);
+            adMapInstance.setView([parsed.lat, parsed.lng], 17);
             addMapPulseEffect(adMapInstance, parsed.lat, parsed.lng);
         }
         showToast(`📍 تم تثبيت المؤشر على الإحداثيات: ${parsed.lat}, ${parsed.lng}`, 'success');
-    } else {
-        showToast('يرجى إدخال خط عرض وطول صحيحين (مثال: 30.044420 و 31.235712)', 'error');
+        return;
     }
+
+    const linkCandidate = latVal || lngVal;
+    if (looksLikeHttpUrl(linkCandidate)) {
+        applyAdLocationLink(linkCandidate);
+        return;
+    }
+    showToast('يرجى إدخال خط عرض وطول صحيحين (مثال: 30.044420 و 31.235712)', 'error');
 }
 
-function handleRegionCoordPaste(e) {
+async function handleRegionCoordPaste(e) {
     const text = (e.clipboardData || window.clipboardData)?.getData('text');
     if (!text) return;
-    const parsed = parseCoordsString(text);
+    const parsed = await resolveCoordsFromPastedLink(text);
     if (parsed) {
         e.preventDefault();
         const latInput = document.getElementById('region-nav-latitude');
@@ -6298,14 +6404,50 @@ function handleRegionCoordPaste(e) {
         if (lngInput) lngInput.value = parsed.lng;
         initRegionZoneMap();
         if (regionZoneMap) {
-            regionZoneMap.setView([parsed.lat, parsed.lng], 14);
+            regionZoneMap.setView([parsed.lat, parsed.lng], 16);
             addMapPulseEffect(regionZoneMap, parsed.lat, parsed.lng);
         }
         showToast(`📍 تم لصق الإحداثيات والانتقال للموقع: ${parsed.lat}, ${parsed.lng}`, 'success');
     }
 }
 
-function goToRegionCoordinates() {
+async function handleCityCoordPaste(e) {
+    const text = (e.clipboardData || window.clipboardData)?.getData('text');
+    if (!text) return;
+    const parsed = await resolveCoordsFromPastedLink(text);
+    if (parsed) {
+        e.preventDefault();
+        const latInput = document.getElementById('city-nav-latitude');
+        const lngInput = document.getElementById('city-nav-longitude');
+        if (latInput) latInput.value = parsed.lat;
+        if (lngInput) lngInput.value = parsed.lng;
+        initCityZoneMap();
+        if (cityZoneMap) {
+            cityZoneMap.setView([parsed.lat, parsed.lng], 16);
+            addMapPulseEffect(cityZoneMap, parsed.lat, parsed.lng);
+        }
+        showToast(`📍 تم لصق الإحداثيات والانتقال للموقع: ${parsed.lat}, ${parsed.lng}`, 'success');
+    }
+}
+
+async function applyOwnerLocationLink(raw) {
+    const parsed = await resolveCoordsFromPastedLink(raw);
+    if (!parsed) {
+        showToast(state.lang === 'ar' ? 'تعذر قراءة خط العرض والطول من هذا الرابط' : 'Could not read latitude and longitude from this link', 'error');
+        return false;
+    }
+    const mapInput = document.getElementById('owner-form-map-url');
+    if (mapInput && (parsed.mapUrl || looksLikeHttpUrl(raw))) mapInput.value = parsed.mapUrl || raw;
+    setOwnerMapCoordinates(parsed.lat, parsed.lng, true);
+    if (state.ownerMapInstance) {
+        state.ownerMapInstance.setView([parsed.lat, parsed.lng], 17);
+        addMapPulseEffect(state.ownerMapInstance, parsed.lat, parsed.lng);
+    }
+    showToast(`📍 تم تحديد الموقع: ${parsed.lat}, ${parsed.lng}`, 'success');
+    return true;
+}
+
+async function goToRegionCoordinates() {
     const latInput = document.getElementById('region-nav-latitude');
     const lngInput = document.getElementById('region-nav-longitude');
     if (!latInput || !lngInput) return;
@@ -6313,18 +6455,20 @@ function goToRegionCoordinates() {
     let latVal = latInput.value.trim();
     let lngVal = lngInput.value.trim();
 
-    const parsed = parseCoordsString(`${latVal}, ${lngVal}`) || parseCoordsString(latVal) || parseCoordsString(lngVal);
+    const parsed = await resolveCoordsFromPastedLink(`${latVal}, ${lngVal}`)
+        || await resolveCoordsFromPastedLink(latVal)
+        || await resolveCoordsFromPastedLink(lngVal);
     if (parsed) {
         latInput.value = parsed.lat;
         lngInput.value = parsed.lng;
         initRegionZoneMap();
         if (regionZoneMap) {
-            regionZoneMap.setView([parsed.lat, parsed.lng], 14);
+            regionZoneMap.setView([parsed.lat, parsed.lng], 16);
             addMapPulseEffect(regionZoneMap, parsed.lat, parsed.lng);
         }
         showToast(`📍 تم الانتقال لموقع الإحداثيات: ${parsed.lat}, ${parsed.lng}`, 'success');
     } else {
-        showToast('يرجى إدخال خط عرض وطول صحيحين (مثال: 27.864442 و 34.295447)', 'error');
+        showToast('يرجى إدخال خط عرض وطول صحيحين أو رابط موقع', 'error');
     }
 }
 
@@ -7045,6 +7189,9 @@ function openAddAdvertisementModal() {
     fillStayFields('ad-modal', {});
     calculateAdFinalPrice();
 
+    const mapUrlInput = document.getElementById('ad-modal-map-url');
+    if (mapUrlInput) mapUrlInput.value = '';
+
     // Reset coordinates and map picker
     clearAdCoordinates();
     setTimeout(() => {
@@ -7100,6 +7247,8 @@ async function openEditAdvertisementModal(adId) {
     document.getElementById('ad-modal-location-ar').value = ar.location || '';
     document.getElementById('ad-modal-address').value = ad.address || '';
     document.getElementById('ad-modal-address-ar').value = ar.address || '';
+    const mapUrlInput = document.getElementById('ad-modal-map-url');
+    if (mapUrlInput) mapUrlInput.value = ad.mapUrl || '';
     setHtmlEditor('ad-modal-description', descriptionForEditor(ad));
     setHtmlEditor('ad-modal-description-ar', descriptionForEditor(ar));
     document.getElementById('ad-modal-active').checked = ad.active !== false;
@@ -7124,7 +7273,7 @@ async function openEditAdvertisementModal(adId) {
             adMapInstance.invalidateSize();
             if (hasValidCoords) {
                 setAdMapCoordinates(Number(ad.latitude), Number(ad.longitude), true);
-                adMapInstance.setView([Number(ad.latitude), Number(ad.longitude)], 14);
+                adMapInstance.setView([Number(ad.latitude), Number(ad.longitude)], 17);
             } else {
                 clearAdCoordinates();
                 adMapInstance.setView([27.041086, 33.891272], 11);
@@ -7279,6 +7428,7 @@ async function handleAdvertisementFormSubmit(e) {
     const lngVal = document.getElementById('ad-modal-longitude')?.value?.trim();
     const latitude = (latVal !== '' && latVal !== undefined && !isNaN(Number(latVal))) ? Number(latVal) : null;
     const longitude = (lngVal !== '' && lngVal !== undefined && !isNaN(Number(lngVal))) ? Number(lngVal) : null;
+    const mapUrl = document.getElementById('ad-modal-map-url')?.value?.trim() || '';
 
     const descriptionAr = readHtmlEditor('ad-modal-description-ar');
     const description = englishContent(readHtmlEditor('ad-modal-description'));
@@ -7356,6 +7506,7 @@ async function handleAdvertisementFormSubmit(e) {
         payload.append('addressAr', addressAr);
         if (latitude !== null) payload.append('latitude', latitude);
         if (longitude !== null) payload.append('longitude', longitude);
+        payload.append('mapUrl', mapUrl);
         payload.append('description', description);
         payload.append('descriptionAr', descriptionAr);
         payload.append('active', active);
@@ -7384,6 +7535,7 @@ async function handleAdvertisementFormSubmit(e) {
             addressAr,
             latitude,
             longitude,
+            mapUrl,
             description,
             descriptionAr,
             active,
@@ -8978,6 +9130,8 @@ async function loadOwnerListingTab() {
     const addrInput = document.getElementById('owner-form-address');
     const latInput = document.getElementById('owner-form-latitude');
     const lngInput = document.getElementById('owner-form-longitude');
+    const mapUrlInput = document.getElementById('owner-form-map-url');
+    if (mapUrlInput) mapUrlInput.value = ad.mapUrl || '';
 
     if (locInput) locInput.value = ad.location || '';
     if (addrInput) addrInput.value = ad.address || '';
@@ -9006,6 +9160,7 @@ async function loadOwnerListingTab() {
             state.ownerMapInstance.invalidateSize();
             if (hasCoords) {
                 setOwnerMapCoordinates(Number(ad.latitude), Number(ad.longitude), true);
+                state.ownerMapInstance.setView([Number(ad.latitude), Number(ad.longitude)], 17);
             } else {
                 state.ownerMapInstance.setView([27.041086, 33.891272], 11);
                 if (state.ownerMapMarker) {
@@ -9250,7 +9405,7 @@ function setOwnerMapCoordinates(lat, lng, panTo = true) {
     }
 
     if (panTo) {
-        state.ownerMapInstance.panTo([numLat, numLng]);
+        state.ownerMapInstance.setView([numLat, numLng], Math.max(state.ownerMapInstance.getZoom(), 17));
     }
 }
 
@@ -9367,6 +9522,8 @@ async function handleOwnerListingSubmit(e) {
         payload.latitude = Number(lat);
         payload.longitude = Number(lng);
     }
+    const ownerMapUrl = document.getElementById('owner-form-map-url')?.value?.trim();
+    if (ownerMapUrl) payload.mapUrl = ownerMapUrl;
 
     try {
         const res = await apiFetch(`/api/v1/admin/advertisements/${adId}`, {

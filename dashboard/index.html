@@ -17,7 +17,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="css/style.css?v=20261222b">
+    <link rel="stylesheet" href="css/style.css?v=20261223a">
     <link rel="icon" type="image/jpeg" href="images/kuba-logo.jpeg">
 </head>
 <body class="bg-[#f8faf9] text-slate-900">
@@ -1936,6 +1936,15 @@
                                     </div>
                                 </div>
 
+                                <div>
+                                    <label class="block text-[11px] font-semibold text-slate-600 mb-1">رابط الإعلان أو خرائط جوجل</label>
+                                    <div class="flex gap-2">
+                                        <input type="url" id="owner-form-map-url" class="form-input text-xs flex-1" dir="ltr" placeholder="https://maps.app.goo.gl/...">
+                                        <button type="button" onclick="applyOwnerLocationLink(document.getElementById('owner-form-map-url')?.value)" class="bg-[#2D4F2E] hover:bg-[#223e23] text-white text-xs px-3 py-1.5 rounded-lg whitespace-nowrap">استخراج الموقع</button>
+                                    </div>
+                                    <p class="text-[10px] text-slate-500 mt-1">الصق رابط المكان، وهيتم أخذ خط العرض والطول تلقائياً.</p>
+                                </div>
+
                                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                                     <div>
                                         <label class="block text-[11px] font-semibold text-slate-600 mb-1">خط العرض (Latitude)</label>
@@ -2605,14 +2614,14 @@
                             <div class="flex-1 min-w-[130px]">
                                 <label class="block text-[11px] font-semibold text-slate-700 mb-1">خط العرض (Latitude)</label>
                                 <div class="relative">
-                                    <input type="text" id="city-nav-latitude" class="form-input text-xs ps-7 py-1.5 w-full bg-white" placeholder="مثال: 27.041086" onkeydown="if(event.key==='Enter') goToCityCoordinates();">
+                                    <input type="text" id="city-nav-latitude" class="form-input text-xs ps-7 py-1.5 w-full bg-white" placeholder="مثال: 27.041086" onkeydown="if(event.key==='Enter') goToCityCoordinates();" onpaste="handleCityCoordPaste(event)">
                                     <i class="fas fa-arrows-up-down absolute top-2.5 start-2 text-slate-400 text-[11px]"></i>
                                 </div>
                             </div>
                             <div class="flex-1 min-w-[130px]">
                                 <label class="block text-[11px] font-semibold text-slate-700 mb-1">خط الطول (Longitude)</label>
                                 <div class="relative">
-                                    <input type="text" id="city-nav-longitude" class="form-input text-xs ps-7 py-1.5 w-full bg-white" placeholder="مثال: 33.891272" onkeydown="if(event.key==='Enter') goToCityCoordinates();">
+                                    <input type="text" id="city-nav-longitude" class="form-input text-xs ps-7 py-1.5 w-full bg-white" placeholder="مثال: 33.891272" onkeydown="if(event.key==='Enter') goToCityCoordinates();" onpaste="handleCityCoordPaste(event)">
                                     <i class="fas fa-arrows-left-right absolute top-2.5 start-2 text-slate-400 text-[11px]"></i>
                                 </div>
                             </div>
@@ -3385,11 +3394,21 @@
                     </div>
 
                     <p class="text-[11px] text-slate-500 leading-relaxed">
-                        انقر على الخريطة لتحديد موقع الإعلان، أو اكتب الإحداثيات (خط العرض وخط الطول) أدناه للانتقال وتثبيت المؤشر مباشرة في حال كنت تعرف إحداثيات المكان.
+                        الصق رابط الإعلان أو خرائط جوجل لاستخراج الموقع، أو انقر على الخريطة. وضع القمر الصناعي يوضّح البيوت والمباني.
                     </p>
 
                     <!-- Map Box Wrapper -->
                     <div id="ad-map-box" class="relative rounded-xl border border-slate-300 bg-white p-2.5 shadow-sm space-y-2">
+                        <div class="bg-slate-50 border border-slate-200 p-2.5 rounded-lg text-xs">
+                            <label class="block text-[11px] font-semibold text-slate-700 mb-1">رابط الإعلان / خرائط جوجل</label>
+                            <div class="flex flex-wrap gap-2">
+                                <input type="url" id="ad-modal-map-url" class="form-input text-xs flex-1 min-w-[220px] bg-white" dir="ltr" placeholder="https://maps.app.goo.gl/..." onpaste="handleAdCoordPaste(event)" onkeydown="if(event.key==='Enter'){event.preventDefault();applyAdMapUrlFromInput();}">
+                                <button type="button" onclick="applyAdMapUrlFromInput()" class="bg-[#2D4F2E] hover:bg-[#223e23] text-white text-xs px-3 py-1.5 rounded-lg transition font-medium flex items-center gap-1 shadow-sm cursor-pointer">
+                                    <i class="fas fa-link text-[11px]"></i>
+                                    <span>استخراج الموقع</span>
+                                </button>
+                            </div>
+                        </div>
                         <!-- Coordinates Input Bar -->
                         <div class="bg-slate-50 border border-slate-200 p-2.5 rounded-lg flex flex-wrap items-end gap-2 text-xs">
                             <div class="flex-1 min-w-[140px]">
@@ -3817,6 +3836,6 @@
     </div>
 
     <script src="js/ui-phrases.js?v=20261221a" defer></script>
-    <script src="js/app.js?v=20261222b" defer></script>
+    <script src="js/app.js?v=20261223a" defer></script>
 </body>
 </html>

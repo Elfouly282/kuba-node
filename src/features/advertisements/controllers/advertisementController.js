@@ -9,7 +9,7 @@ const APIError = require('../../../utils/apiError');
 const { SuccessResponse, FailResponse } = require('../../../utils/apiResponse');
 const { getImageUrl, getRelativeImagePath, deleteImageFile } = require('../../../utils/imageUrl');
 const { findRegionForCoordinates } = require('../../../utils/geospatial');
-const { normalizeMapUrl, fillCoordinatesFromMapUrl } = require('../../../utils/googleMapsUrl');
+const { normalizeMapUrl, fillCoordinatesFromMapUrlAsync } = require('../../../utils/googleMapsUrl');
 const { searchAdvertisements, isPublicListing } = require('../../search/listingSearch');
 const { attachDetailsHtml } = require('../presentDetails');
 const { normalizeDescriptionHtml } = require('../../../utils/descriptionHtml');
@@ -434,7 +434,7 @@ exports.create = async (req, res, next) => {
         discardNewUploads([...uploadedGallery, ...uploadedMain]);
         return next(new APIError('validation.invalidMapUrl', 400));
     }
-    const filledCoords = fillCoordinatesFromMapUrl(mapUrl, parsedLat, parsedLng);
+    const filledCoords = await fillCoordinatesFromMapUrlAsync(mapUrl, parsedLat, parsedLng);
     parsedLat = filledCoords.latitude;
     parsedLng = filledCoords.longitude;
 
@@ -562,7 +562,7 @@ exports.update = async (req, res, next) => {
         }
         advertisement.mapUrl = nextMapUrl;
         if (nextMapUrl && (advertisement.latitude === null || advertisement.longitude === null)) {
-            const filled = fillCoordinatesFromMapUrl(nextMapUrl, advertisement.latitude, advertisement.longitude);
+            const filled = await fillCoordinatesFromMapUrlAsync(nextMapUrl, advertisement.latitude, advertisement.longitude);
             advertisement.latitude = filled.latitude;
             advertisement.longitude = filled.longitude;
         }

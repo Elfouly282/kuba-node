@@ -4186,6 +4186,63 @@
           }
         }
       ]
+    },
+    {
+      "name": "Maps",
+      "description": "Google Maps helpers for the dashboard. Config returns the browser Maps key. Resolve extracts latitude and longitude from a Google Maps place link, including short maps.app.goo.gl links.",
+      "item": [
+        {
+          "name": "Maps Config",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/maps/config",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "maps",
+                "config"
+              ]
+            },
+            "description": "Public. Returns the Google Maps JavaScript API key used by the dashboard."
+          }
+        },
+        {
+          "name": "Resolve Map URL",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"url\": \"https://maps.app.goo.gl/example\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/maps/resolve",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "maps",
+                "resolve"
+              ]
+            },
+            "description": "Public. Follows Google Maps short links and returns latitude/longitude when they can be extracted."
+          }
+        }
+      ]
     }
   ],
   "event": [

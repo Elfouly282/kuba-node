@@ -49,6 +49,7 @@ const roomRoutes = require('./features/rooms/routes/roomRoutes');
 const policyRoutes = require('./features/policies/routes/policyRoutes');
 const cancellationPolicyRoutes = require('./features/policies/routes/cancellationPolicyRoutes');
 const ownerRequestRoutes = require('./features/owner-requests/routes/ownerRequestRoutes');
+const mapsRoutes = require('./features/maps/routes/mapsRoutes');
 const adminPolicyRoutes = require('../admin/features/policies/routes/policyRoutes');
 const adminCancellationPolicyRoutes = require('../admin/features/policies/routes/cancellationPolicyRoutes');
 const { renderPrivacyPage } = require('./features/policies/controllers/policyController');
@@ -135,6 +136,7 @@ app.use('/api/v1/rooms', roomRoutes);
 app.use('/api/v1/privacy-policy', policyRoutes);
 app.use('/api/v1/cancellation-policy', cancellationPolicyRoutes);
 app.use('/api/v1/register-as-owner', ownerRequestRoutes);
+app.use('/api/v1/maps', mapsRoutes);
 
 // Admin APIs
 app.use('/api/v1/admin/auth', adminAuthRoutes);

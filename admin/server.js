@@ -4,6 +4,7 @@ try {
 } catch (_) { }
 
 const path = require('path');
+require('dotenv').config({ path: path.join(__dirname, '..', '.env') });
 require('dotenv').config({ path: path.join(__dirname, '..', 'config.env') });
 
 const express = require('express');
@@ -35,6 +36,7 @@ const policyRoutes = require('./features/policies/routes/policyRoutes');
 const cancellationPolicyRoutes = require('./features/policies/routes/cancellationPolicyRoutes');
 const notificationRoutes = require('./features/notifications/routes/notificationRoutes');
 const { renderPrivacyPage } = require('../src/features/policies/controllers/policyController');
+const mapsRoutes = require('../src/features/maps/routes/mapsRoutes');
 
 dbConnection();
 
@@ -101,6 +103,7 @@ app.use('/api/v1/cities', cityRoutes);
 app.use('/api/v1/regions', regionRoutes);
 app.use('/api/v1/unit-types', unitTypeRoutes);
 app.use('/api/v1/bookings', bookingRoutes);
+app.use('/api/v1/maps', mapsRoutes);
 
 app.get('/', (_req, res) => {
     res.redirect('/admin');

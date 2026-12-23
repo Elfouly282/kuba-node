@@ -691,27 +691,22 @@ textarea.form-input {
     z-index: 70;
 }
 
-/* ─── Leaflet Map in Modals ─── */
+/* ─── Google Maps in Modals ─── */
 #ad-map-picker,
+#city-zone-map,
 #region-zone-map,
-#region-zone-preview-map {
+#region-zone-preview-map,
+#owner-map-picker {
     position: relative;
     z-index: 1;
 }
 
-#ad-map-picker .leaflet-pane,
-#region-zone-map .leaflet-pane,
-#region-zone-preview-map .leaflet-pane {
-    z-index: 1;
-}
-
-#ad-map-picker .leaflet-top,
-#ad-map-picker .leaflet-bottom,
-#region-zone-map .leaflet-top,
-#region-zone-map .leaflet-bottom,
-#region-zone-preview-map .leaflet-top,
-#region-zone-preview-map .leaflet-bottom {
-    z-index: 2;
+#ad-map-picker .gm-style,
+#city-zone-map .gm-style,
+#region-zone-map .gm-style,
+#region-zone-preview-map .gm-style,
+#owner-map-picker .gm-style {
+    font-family: 'Cairo', sans-serif;
 }
 
 .kuba-map-marker-icon {

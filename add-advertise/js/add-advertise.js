@@ -357,9 +357,25 @@ function isMapsLink(value) {
     }
 }
 
-function fillCoordsFromMapLink() {
+async function fillCoordsFromMapLink() {
     const link = document.getElementById('field-map-url')?.value?.trim();
-    const coords = coordinatesFromMapUrl(link);
+    let coords = coordinatesFromMapUrl(link);
+    if (!coords && link) {
+        try {
+            const res = await fetch(`${API}/maps/resolve`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ url: link }),
+            });
+            const payload = await res.json().catch(() => ({}));
+            if (payload?.data?.latitude != null && payload?.data?.longitude != null) {
+                coords = {
+                    latitude: Number(payload.data.latitude),
+                    longitude: Number(payload.data.longitude),
+                };
+            }
+        } catch (_) {}
+    }
     if (!coords) return;
     const latInput = document.querySelector('[name="latitude"]');
     const lngInput = document.querySelector('[name="longitude"]');
@@ -390,7 +406,7 @@ async function submitListing(e) {
         showToast(t('errMapUrl'), 'err');
         return;
     }
-    fillCoordsFromMapLink();
+    await fillCoordsFromMapLink();
 
     const fd = new FormData(form);
     const detailedAddress = form.address?.value?.trim() || '';
