@@ -1151,11 +1151,51 @@ input:checked + .slider:before { transform: translateX(20px); }
     color: #2D4F2E;
 }
 
+.listing-workspace-title-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.45rem;
+}
+
 .listing-workspace-title {
     font-size: 1.05rem;
     font-weight: 800;
     color: #0f172a;
     line-height: 1.3;
+}
+
+.listing-kind-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0.18rem 0.55rem;
+    border-radius: 999px;
+    font-size: 0.68rem;
+    font-weight: 800;
+    line-height: 1.3;
+    white-space: nowrap;
+    border: 1px solid transparent;
+}
+
+.listing-kind-badge.is-unit {
+    background: #eef6ff;
+    color: #1d4ed8;
+    border-color: #bfdbfe;
+}
+
+.listing-kind-badge.is-rooms {
+    background: #fff7ed;
+    color: #c2410c;
+    border-color: #fed7aa;
+}
+
+.ad-card-media .listing-kind-badge {
+    position: absolute;
+    top: 0.55rem;
+    inset-inline-start: 0.55rem;
+    z-index: 2;
+    box-shadow: 0 1px 4px rgba(15, 23, 42, 0.16);
 }
 
 .listing-workspace-meta {
@@ -1166,8 +1206,9 @@ input:checked + .slider:before { transform: translateX(20px); }
 
 .listing-tabs {
     display: flex;
+    flex-wrap: wrap;
     gap: 0.3rem;
-    overflow-x: auto;
+    overflow: visible;
     padding: 0.25rem;
     background: #f4f7f4;
     border-radius: 12px;
@@ -1254,7 +1295,7 @@ input:checked + .slider:before { transform: translateX(20px); }
 
 .ads-filters {
     display: grid;
-    grid-template-columns: minmax(0, 1.6fr) repeat(3, minmax(0, 1fr));
+    grid-template-columns: minmax(0, 1.4fr) repeat(4, minmax(0, 1fr));
     gap: 0.7rem;
 }
 
@@ -1388,6 +1429,7 @@ input:checked + .slider:before { transform: translateX(20px); }
 
 .ad-card-actions {
     display: flex;
+    flex-wrap: wrap;
     gap: 0.35rem;
     margin-top: auto;
     padding-top: 0.3rem;
@@ -1844,6 +1886,8 @@ input:checked + .slider:before { transform: translateX(20px); }
 .listing-editor:not(.hidden),
 .listing-map:not(.hidden),
 .listing-gallery:not(.hidden),
+.listing-spaces:not(.hidden),
+.listing-rooms:not(.hidden),
 .listing-bookings:not(.hidden),
 .listing-closures:not(.hidden) {
     display: flex;
@@ -2014,8 +2058,12 @@ input:checked + .slider:before { transform: translateX(20px); }
 
 .listing-shortcuts {
     display: grid;
-    grid-template-columns: repeat(5, minmax(0, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
     gap: 0.6rem;
+}
+
+.listing-shortcut.hidden {
+    display: none !important;
 }
 
 .listing-shortcut {
@@ -2897,7 +2945,7 @@ textarea.policy-compact-area {
 
 .owner-home-toolbar {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) 160px;
+    grid-template-columns: minmax(0, 1fr) 160px 220px;
     gap: 0.65rem;
     padding: 0.75rem;
     align-items: center;

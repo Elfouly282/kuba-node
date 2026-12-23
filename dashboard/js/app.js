@@ -221,7 +221,7 @@ const I18N = {
         confirmDeleteRegion: 'هل أنت متأكد من رغبتك في حذف هذه المنطقة نهائياً؟',
         unitTypes: 'أنواع الوحدات',
         advertisements: 'الإعلانات والشاليهات',
-        advertisementsSubtitle: 'اختَر نوع الإعلان من التبويبات، ثم فعّل أو أوقف أي إعلان من الكارت مباشرة.',
+        advertisementsSubtitle: 'كل كارت يوضح إن كانت الوحدة كاملة أو فندق بغرف. افتح الإدارة ثم استخدم التبويبات للوصول لكل جزء.',
         addAdvertisement: 'إضافة إعلان جديد',
         adTitle: 'عنوان الإعلان',
         adType: 'نوع الوحدة',
@@ -254,6 +254,8 @@ const I18N = {
         ownerMap: 'موقع الإعلان على الخريطة',
         ownerGallery: 'معرض صور الإعلان',
         ownerSpaces: 'مساحات الوحدة والخدمات',
+        ownerFacilities: 'مرافق الفندق والخدمات',
+        ownerRooms: 'غرف الفندق',
         ownerBookings: 'الحجوزات والطلبات',
         ownerClosures: 'إغلاق المواعيد',
         ownerProfile: 'بيانات حسابي والأمان',
@@ -481,7 +483,7 @@ const I18N = {
         confirmDeleteRegion: 'Are you sure you want to delete this region permanently?',
         unitTypes: 'Unit Types',
         advertisements: 'Advertisements & Chalets',
-        advertisementsSubtitle: 'Pick an ad type from the tabs, then activate or pause any listing from its card.',
+        advertisementsSubtitle: 'Each card shows whether the listing is a whole unit or a hotel with rooms. Open manage, then use the tabs to reach every section.',
         addAdvertisement: 'Add Advertisement',
         adTitle: 'Advertisement Title',
         adType: 'Unit Type',
@@ -514,6 +516,8 @@ const I18N = {
         ownerMap: 'Listing Map',
         ownerGallery: 'Photo Gallery',
         ownerSpaces: 'Spaces & Services',
+        ownerFacilities: 'Hotel facilities and services',
+        ownerRooms: 'Hotel rooms',
         ownerBookings: 'Bookings & Orders',
         ownerClosures: 'Close Availability',
         ownerProfile: 'My Profile & Security',
@@ -1145,6 +1149,7 @@ const PAGE_TITLES = {
     'owner-map': 'ownerMap',
     'owner-gallery': 'ownerGallery',
     'owner-spaces': 'ownerSpaces',
+    'owner-rooms': 'ownerRooms',
     'owner-bookings': 'ownerBookings',
     'owner-closures': 'ownerClosures',
     'owner-profile': 'ownerProfile',
@@ -1153,12 +1158,15 @@ const PAGE_TITLES = {
 function updatePageTitle() {
     const el = document.getElementById('page-title');
     if (!el) return;
-    const key = PAGE_TITLES[state.currentTab] || 'overview';
+    let key = PAGE_TITLES[state.currentTab] || 'overview';
+    if (state.currentTab === 'owner-spaces' && listingUsesRooms(getActiveOwnerAd())) {
+        key = 'ownerFacilities';
+    }
     el.setAttribute('data-i18n', key);
     el.textContent = t(key);
 }
 
-const LISTING_WORKSPACE_TABS = ['owner-overview', 'owner-listing', 'owner-map', 'owner-gallery', 'owner-spaces', 'owner-bookings', 'owner-closures'];
+const LISTING_WORKSPACE_TABS = ['owner-overview', 'owner-listing', 'owner-map', 'owner-gallery', 'owner-spaces', 'owner-rooms', 'owner-bookings', 'owner-closures'];
 const OWNER_MAIN_TABS = ['owner-home', 'owner-ads', 'owner-my-bookings', 'owner-add-ad', 'owner-profile'];
 
 function navTabFor(tab) {
@@ -1242,6 +1250,8 @@ function loadCurrentTab() {
         loadOwnerGalleryTab();
     } else if (state.currentTab === 'owner-spaces') {
         if (typeof loadListingSpacesTab === 'function') loadListingSpacesTab();
+    } else if (state.currentTab === 'owner-rooms') {
+        loadListingRoomsTab();
     } else if (state.currentTab === 'owner-bookings') {
         loadOwnerBookingsTab();
     } else if (state.currentTab === 'owner-closures') {
@@ -1264,6 +1274,16 @@ function ownerAdIsHotelSafe(ad) {
     return Boolean(ad.isHotel || ad.type === 'hotel' || ad.unitType?.slug === 'hotel' || ad.unitType?.slug === 'hotel_room');
 }
 
+function listingUsesRooms(ad) {
+    return Boolean(ad && (ad.hasRooms || ownerAdIsHotelSafe(ad)));
+}
+
+function listingKindLabel(ad) {
+    const rooms = listingUsesRooms(ad);
+    if (state.lang === 'en') return rooms ? 'Hotel with rooms' : 'Whole unit';
+    return rooms ? 'فندق بغرف' : 'وحدة كاملة';
+}
+
 function syncListingWorkspace() {
     const bar = document.getElementById('listing-workspace');
     if (!bar) return;
@@ -1277,11 +1297,20 @@ function syncListingWorkspace() {
     const ad = getActiveOwnerAd();
     const titleEl = document.getElementById('listing-workspace-title');
     const metaEl = document.getElementById('listing-workspace-meta');
+    const kindEl = document.getElementById('listing-workspace-kind');
     const backBtn = document.getElementById('listing-workspace-back');
     const roomsTab = document.getElementById('listing-tab-rooms');
+    const spacesTab = document.getElementById('listing-tab-spaces');
+    const spacesLabel = document.getElementById('listing-tab-spaces-label');
     const ownerTab = document.getElementById('listing-tab-owner');
+    const usesRooms = listingUsesRooms(ad);
 
     if (titleEl) titleEl.textContent = ad?.title || (state.lang === 'ar' ? 'إدارة الإعلان' : 'Manage listing');
+    if (kindEl) {
+        kindEl.textContent = listingKindLabel(ad);
+        kindEl.classList.toggle('is-rooms', usesRooms);
+        kindEl.classList.toggle('is-unit', !usesRooms);
+    }
     if (metaEl) {
         const typeName = ad?.unitType ? fieldText(ad.unitType) : (ad?.type || '');
         const location = ad?.location || ad?.city?.name || '';
@@ -1289,6 +1318,12 @@ function syncListingWorkspace() {
         const priceText = price ? dashboardMoney(price) : '';
         metaEl.textContent = [typeName, location, priceText].filter(Boolean).join(' · ');
     }
+    if (spacesLabel) {
+        spacesLabel.textContent = usesRooms
+            ? (state.lang === 'en' ? 'Facilities' : 'المرافق')
+            : (state.lang === 'en' ? 'Spaces' : 'المساحات');
+    }
+    if (spacesTab) spacesTab.classList.remove('hidden');
     const cover = document.getElementById('listing-workspace-image');
     if (cover) {
         const img = ad?.image;
@@ -1296,8 +1331,25 @@ function syncListingWorkspace() {
     }
     updateOwnerAdStatusUI(ad ? ad.active !== false : true);
     if (backBtn) backBtn.classList.remove('hidden');
-    if (roomsTab) roomsTab.classList.toggle('hidden', !ownerAdIsHotelSafe(ad));
+    if (roomsTab) roomsTab.classList.toggle('hidden', !usesRooms);
     if (ownerTab) ownerTab.classList.toggle('hidden', isOwnerUser());
+    document.getElementById('listing-shortcut-rooms')?.classList.toggle('hidden', !usesRooms);
+    const spacesShortcutTitle = document.getElementById('listing-shortcut-spaces-title');
+    const spacesShortcutNote = document.getElementById('listing-shortcut-spaces-note');
+    if (spacesShortcutTitle) spacesShortcutTitle.textContent = usesRooms ? (state.lang === 'en' ? 'Facilities' : 'المرافق') : (state.lang === 'en' ? 'Spaces' : 'المساحات');
+    if (spacesShortcutNote) {
+        spacesShortcutNote.textContent = usesRooms
+            ? (state.lang === 'en' ? 'Hotel facilities, Wi-Fi, and photos' : 'مرافق الفندق والواي فاي والصور')
+            : (state.lang === 'en' ? 'Bedroom, bathroom, kitchen photos and services' : 'صور الغرف والحمام والمطبخ والخدمات');
+    }
+    const spacesBtn = document.getElementById('owner-manage-spaces-btn');
+    if (spacesBtn) {
+        spacesBtn.classList.remove('hidden');
+        const spacesBtnLabel = spacesBtn.querySelector('span');
+        if (spacesBtnLabel) spacesBtnLabel.textContent = usesRooms
+            ? (state.lang === 'en' ? 'Facilities tab' : 'تاب المرافق')
+            : (state.lang === 'en' ? 'Spaces tab' : 'تاب المساحات');
+    }
 
     document.querySelectorAll('.listing-tab').forEach((btn) => {
         btn.classList.toggle('active', btn.dataset.listingTab === state.currentTab);
@@ -1344,7 +1396,27 @@ function closeAdWorkspace() {
 function openListingRoomsTab() {
     const ad = getActiveOwnerAd();
     if (!ad) return;
-    openHotelRoomsManagementModal(ad.id || ad._id, ad.title);
+    if (!listingUsesRooms(ad)) {
+        switchTab('owner-spaces');
+        return;
+    }
+    switchTab('owner-rooms');
+}
+
+function loadListingRoomsTab() {
+    const ad = getActiveOwnerAd();
+    if (!ad) return;
+    if (!listingUsesRooms(ad)) {
+        switchTab('owner-spaces');
+        return;
+    }
+    state.activeHotelId = ad.id || ad._id;
+    state.activeHotelTitle = ad.title || '';
+    const titleEl = document.getElementById('hotel-rooms-modal-hotel-title');
+    if (titleEl) titleEl.textContent = (ad.title || '') + (state.lang === 'en' ? ' — each room has photos, bathroom, and Wi-Fi.' : ' — كل غرفة لها صورها وحمامها وخدماتها.');
+    switchHotelRoomsSubTab('list');
+    loadHotelRooms(state.activeHotelId);
+    if (typeof renderHotelRoomAmenityChips === 'function') renderHotelRoomAmenityChips();
 }
 
 function openListingOwnerTab() {
@@ -5874,12 +5946,23 @@ function renderAdvertisementsGrid() {
     const grid = document.getElementById('advertisements-grid');
     if (!grid) return;
 
+    const roomsFilter = document.getElementById('ad-filter-rooms')?.value || '';
+    const visibleAds = (state.advertisements || []).filter((ad) => {
+        if (roomsFilter === 'rooms') return listingUsesRooms(ad);
+        if (roomsFilter === 'unit') return !listingUsesRooms(ad);
+        return true;
+    });
+
     if (state.advertisements.length === 0) {
         grid.innerHTML = `<div class="ads-grid-empty">لا توجد إعلانات أو وحدات مطابقة للبحث. اضغط "إضافة إعلان جديد" للبدء.</div>`;
         return;
     }
+    if (!visibleAds.length) {
+        grid.innerHTML = `<div class="ads-grid-empty">لا توجد إعلانات مطابقة لهذا الفلتر.</div>`;
+        return;
+    }
 
-    grid.innerHTML = state.advertisements.map(ad => {
+    grid.innerHTML = visibleAds.map(ad => {
         const adId = ad.id || ad._id;
         const imgSrc = ad.image?.startsWith('http') ? ad.image : (ad.image ? `/uploads/${ad.image}` : 'https://placehold.co/400x250?text=No+Image');
         const isActive = ad.active !== false;
@@ -5900,11 +5983,17 @@ function renderAdvertisementsGrid() {
         const place = [cityName, regionName].filter(Boolean).join(' · ') || ad.location || 'بدون موقع';
         const ownerName = ad.owner ? (ad.owner.name || ad.owner.email || 'صاحب الإعلان') : 'بدون مالك';
         const statusLabel = isActive ? 'نشط' : 'معطل';
+        const usesRooms = listingUsesRooms(ad);
+        const kindClass = usesRooms ? 'is-rooms' : 'is-unit';
+        const kindText = listingKindLabel(ad);
+        const manageTab = usesRooms ? 'owner-rooms' : 'owner-spaces';
+        const manageLabel = usesRooms ? 'الغرف' : 'المساحات';
 
         return `
             <article class="ad-card${isActive ? '' : ' is-inactive'}" data-ad-id="${escapeHtmlText(String(adId))}">
                 <div class="ad-card-media">
                     <img src="${imgSrc}" alt="${escapeHtmlText(ad.title || '')}" loading="lazy" onerror="this.src='https://placehold.co/400x250?text=No+Image'">
+                    <span class="listing-kind-badge ${kindClass}">${kindText}</span>
                 </div>
                 <div class="ad-card-body">
                     <div class="ad-card-title">${escapeHtmlText(ad.title || 'إعلان بدون عنوان')}</div>
@@ -5920,6 +6009,7 @@ function renderAdvertisementsGrid() {
                     </label>
                     <div class="ad-card-actions">
                         <button type="button" onclick="openAdWorkspace('${adId}')" class="gold-btn">إدارة</button>
+                        <button type="button" onclick="openAdWorkspace('${adId}', '${manageTab}')" class="btn-secondary">${manageLabel}</button>
                         <button type="button" onclick="deleteAdvertisement('${adId}')" class="btn-danger">${t('delete')}</button>
                     </div>
                 </div>
@@ -8696,17 +8786,13 @@ async function changeBookingStatusAndRefresh(bookingId, status) {
 
 function openHotelRoomsManagementModal(hotelId, hotelTitle) {
     if (!hotelId) return;
-
     state.activeHotelId = hotelId;
     state.activeHotelTitle = hotelTitle || '';
-
-    const titleEl = document.getElementById('hotel-rooms-modal-hotel-title');
-    if (titleEl) titleEl.textContent = hotelTitle || ('فندق #' + hotelId.substring(hotelId.length - 6));
-
-    switchHotelRoomsSubTab('list');
-    loadHotelRooms(hotelId);
-
-    document.getElementById('hotel-rooms-modal')?.classList.add('active');
+    if (state.managingAdId || state.activeOwnerAdId) {
+        switchTab('owner-rooms');
+        return;
+    }
+    openAdWorkspace(hotelId, 'owner-rooms');
 }
 
 function switchHotelRoomsSubTab(tab) {
@@ -9046,7 +9132,7 @@ window.deleteHotelRoom = deleteHotelRoom;
 function openOwnerHotelRoomsModal() {
     const ad = getActiveOwnerAd();
     if (!ad) return;
-    openHotelRoomsManagementModal(ad.id || ad._id, ad.title);
+    switchTab(listingUsesRooms(ad) ? 'owner-rooms' : 'owner-spaces');
 }
 window.openOwnerHotelRoomsModal = openOwnerHotelRoomsModal;
 
@@ -9383,10 +9469,13 @@ function renderOwnerHomeAds() {
 
     const search = document.getElementById('owner-home-search')?.value.trim().toLowerCase() || '';
     const status = document.getElementById('owner-home-status')?.value || '';
+    const roomsFilter = document.getElementById('owner-home-rooms')?.value || '';
     let ads = [...(state.ownerAds || [])];
 
     if (status === 'true') ads = ads.filter((ad) => ad.active !== false);
     if (status === 'false') ads = ads.filter((ad) => ad.active === false);
+    if (roomsFilter === 'rooms') ads = ads.filter((ad) => listingUsesRooms(ad));
+    if (roomsFilter === 'unit') ads = ads.filter((ad) => !listingUsesRooms(ad));
     if (search) {
         ads = ads.filter((ad) => {
             const hay = [ad.title, ad.location, ownerHomeAdPlace(ad), fieldText(ad.unitType)].join(' ').toLowerCase();
@@ -9422,11 +9511,16 @@ function renderOwnerHomeAds() {
         const typeName = ad.unitType ? fieldText(ad.unitType) : (ad.type || 'وحدة');
         const place = ownerHomeAdPlace(ad);
         const statusLabel = isActive ? 'نشط' : 'معطل';
+        const usesRooms = listingUsesRooms(ad);
+        const kindClass = usesRooms ? 'is-rooms' : 'is-unit';
+        const manageTab = usesRooms ? 'owner-rooms' : 'owner-spaces';
+        const manageLabel = usesRooms ? 'الغرف' : 'المساحات';
 
         return `
             <article class="ad-card${isActive ? '' : ' is-inactive'}" data-ad-id="${escapeHtmlText(String(adId))}">
                 <div class="ad-card-media">
                     <img src="${imgSrc}" alt="${escapeHtmlText(ad.title || '')}" loading="lazy" onerror="this.src='https://placehold.co/400x250?text=No+Image'">
+                    <span class="listing-kind-badge ${kindClass}">${listingKindLabel(ad)}</span>
                 </div>
                 <div class="ad-card-body">
                     <div class="ad-card-title">${escapeHtmlText(ad.title || 'إعلان بدون عنوان')}</div>
@@ -9441,7 +9535,7 @@ function renderOwnerHomeAds() {
                     </label>
                     <div class="ad-card-actions">
                         <button type="button" onclick="openAdWorkspace('${adId}', 'owner-listing')" class="gold-btn">تعديل الإعلان</button>
-                        <button type="button" onclick="openAdWorkspace('${adId}')" class="btn-secondary">إدارة</button>
+                        <button type="button" onclick="openAdWorkspace('${adId}', '${manageTab}')" class="btn-secondary">${manageLabel}</button>
                     </div>
                 </div>
             </article>
@@ -9702,8 +9796,7 @@ async function loadOwnerListingTab() {
 
     const hotelBtn = document.getElementById('owner-manage-hotel-rooms-btn');
     if (hotelBtn) {
-        const isHotelAd = ad.isHotel || ad.type === 'hotel' || ad.unitType?.slug === 'hotel' || ad.unitType?.slug === 'hotel_room';
-        hotelBtn.classList.toggle('hidden', !isHotelAd);
+        hotelBtn.classList.toggle('hidden', !listingUsesRooms(ad));
     }
 
     const titleInput = document.getElementById('owner-form-title');

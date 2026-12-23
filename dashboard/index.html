@@ -21,7 +21,7 @@
     <link rel="dns-prefetch" href="https://maps.googleapis.com">
     <link rel="dns-prefetch" href="https://maps.gstatic.com">
     <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="css/style.css?v=20261223p2">
+    <link rel="stylesheet" href="css/style.css?v=20261223p5">
     <link rel="icon" type="image/jpeg" href="images/kuba-logo.jpeg">
 </head>
 <body class="bg-[#f8faf9] text-slate-900">
@@ -326,7 +326,10 @@
                             </div>
                             <div class="listing-workspace-copy min-w-0">
                                 <div class="listing-workspace-kicker">إدارة الإعلان</div>
-                                <h2 id="listing-workspace-title" class="listing-workspace-title">—</h2>
+                                <div class="listing-workspace-title-row">
+                                    <h2 id="listing-workspace-title" class="listing-workspace-title">—</h2>
+                                    <span id="listing-workspace-kind" class="listing-kind-badge">وحدة كاملة</span>
+                                </div>
                                 <p id="listing-workspace-meta" class="listing-workspace-meta"></p>
                             </div>
                             <label class="listing-workspace-switch" title="تفعيل أو إيقاف الإعلان">
@@ -338,15 +341,15 @@
                             </label>
                         </div>
                         <div class="listing-tabs" id="listing-workspace-tabs">
-                            <button type="button" class="listing-tab" data-listing-tab="owner-overview" onclick="switchTab('owner-overview')">نظرة عامة</button>
-                            <button type="button" class="listing-tab" data-listing-tab="owner-listing" onclick="switchTab('owner-listing')">البيانات</button>
-                            <button type="button" class="listing-tab" data-listing-tab="owner-map" onclick="switchTab('owner-map')">الخريطة</button>
-                            <button type="button" class="listing-tab" data-listing-tab="owner-gallery" onclick="switchTab('owner-gallery')">الصور</button>
-                            <button type="button" class="listing-tab" data-listing-tab="owner-spaces" onclick="switchTab('owner-spaces')">المساحات</button>
-                            <button type="button" class="listing-tab" data-listing-tab="owner-bookings" onclick="switchTab('owner-bookings')">الحجوزات</button>
-                            <button type="button" class="listing-tab" data-listing-tab="owner-closures" onclick="switchTab('owner-closures')">المواعيد</button>
-                            <button type="button" class="listing-tab hidden" id="listing-tab-rooms" data-listing-tab="owner-rooms" onclick="openListingRoomsTab()">الغرف</button>
-                            <button type="button" class="listing-tab hidden" id="listing-tab-owner" data-listing-tab="owner-account" onclick="openListingOwnerTab()">المالك</button>
+                            <button type="button" class="listing-tab" data-listing-tab="owner-overview" onclick="switchTab('owner-overview')"><i class="fas fa-gauge"></i> نظرة عامة</button>
+                            <button type="button" class="listing-tab" data-listing-tab="owner-listing" onclick="switchTab('owner-listing')"><i class="fas fa-pen-to-square"></i> البيانات</button>
+                            <button type="button" class="listing-tab" data-listing-tab="owner-map" onclick="switchTab('owner-map')"><i class="fas fa-map-location-dot"></i> الخريطة</button>
+                            <button type="button" class="listing-tab" data-listing-tab="owner-gallery" onclick="switchTab('owner-gallery')"><i class="fas fa-images"></i> الصور</button>
+                            <button type="button" class="listing-tab" id="listing-tab-spaces" data-listing-tab="owner-spaces" onclick="switchTab('owner-spaces')"><i class="fas fa-couch"></i> <span id="listing-tab-spaces-label">المساحات</span></button>
+                            <button type="button" class="listing-tab hidden" id="listing-tab-rooms" data-listing-tab="owner-rooms" onclick="switchTab('owner-rooms')"><i class="fas fa-door-open"></i> الغرف</button>
+                            <button type="button" class="listing-tab" data-listing-tab="owner-bookings" onclick="switchTab('owner-bookings')"><i class="fas fa-calendar-check"></i> الحجوزات</button>
+                            <button type="button" class="listing-tab" data-listing-tab="owner-closures" onclick="switchTab('owner-closures')"><i class="fas fa-calendar-xmark"></i> المواعيد</button>
+                            <button type="button" class="listing-tab hidden" id="listing-tab-owner" data-listing-tab="owner-account" onclick="openListingOwnerTab()"><i class="fas fa-user"></i> المالك</button>
                         </div>
                     </div>
 
@@ -1482,7 +1485,7 @@
                         <div class="page-head">
                             <div>
                                 <h2 class="text-lg font-bold text-slate-900" data-i18n="advertisements">إدارة الإعلانات والشاليهات</h2>
-                                <p class="text-xs text-slate-500" data-i18n="advertisementsSubtitle">اختَر نوع الإعلان من التبويبات، ثم فعّل أو أوقف أي إعلان من الكارت مباشرة.</p>
+                                <p class="text-xs text-slate-500" data-i18n="advertisementsSubtitle">كل كارت يوضح إن كانت الوحدة كاملة أو فندق بغرف. افتح الإدارة ثم استخدم التبويبات للوصول لكل جزء.</p>
                             </div>
                             <div class="page-actions">
                                 <button onclick="openAddAdvertisementModal()" class="gold-btn text-xs">
@@ -1528,6 +1531,14 @@
                                     <option value="">كل الحالات</option>
                                     <option value="true">نشط فقط</option>
                                     <option value="false">معطل فقط</option>
+                                </select>
+                            </div>
+
+                            <div>
+                                <select id="ad-filter-rooms" onchange="renderAdvertisementsGrid()" class="form-select text-xs">
+                                    <option value="">كل الأنواع</option>
+                                    <option value="unit">وحدة كاملة بدون غرف</option>
+                                    <option value="rooms">فندق / إعلان بغرف</option>
                                 </select>
                             </div>
                         </div>
@@ -1848,6 +1859,11 @@
                                 <option value="true">نشط فقط</option>
                                 <option value="false">معطل فقط</option>
                             </select>
+                            <select id="owner-home-rooms" onchange="renderOwnerHomeAds()" class="form-select text-xs">
+                                <option value="">كل الأنواع</option>
+                                <option value="unit">وحدة كاملة بدون غرف</option>
+                                <option value="rooms">فندق / إعلان بغرف</option>
+                            </select>
                         </div>
 
                         <div class="owner-home-section">
@@ -2087,10 +2103,15 @@
                                         <strong>الصور</strong>
                                         <span>الغلاف ومعرض الصور</span>
                                     </button>
-                                    <button type="button" onclick="switchTab('owner-spaces')" class="card listing-shortcut">
+                                    <button type="button" id="listing-shortcut-spaces" onclick="switchTab('owner-spaces')" class="card listing-shortcut">
+                                        <i class="fas fa-couch"></i>
+                                        <strong id="listing-shortcut-spaces-title">المساحات</strong>
+                                        <span id="listing-shortcut-spaces-note">صور الغرف والحمام والمطبخ والخدمات</span>
+                                    </button>
+                                    <button type="button" id="listing-shortcut-rooms" onclick="switchTab('owner-rooms')" class="card listing-shortcut hidden">
                                         <i class="fas fa-door-open"></i>
-                                        <strong>المساحات</strong>
-                                        <span>صور الغرف والحمام والمطبخ والخدمات</span>
+                                        <strong>الغرف</strong>
+                                        <span>غرف الفندق وصورها وخدماتها</span>
                                     </button>
                                     <button type="button" onclick="switchTab('owner-bookings')" class="card listing-shortcut">
                                         <i class="fas fa-calendar-check"></i>
@@ -2125,9 +2146,13 @@
                                 <p>عدّل العنوان والأسعار والمواصفات، ثم احفظ من الشريط السفلي. الموقع من تاب الخريطة.</p>
                             </div>
                             <div class="page-actions">
-                                <button type="button" id="owner-manage-hotel-rooms-btn" onclick="openOwnerHotelRoomsModal()" class="hidden btn-secondary text-xs">
+                                <button type="button" id="owner-manage-hotel-rooms-btn" onclick="switchTab('owner-rooms')" class="hidden btn-secondary text-xs">
                                     <i class="fas fa-door-open"></i>
-                                    <span>إدارة غرف الفندق</span>
+                                    <span>تاب الغرف</span>
+                                </button>
+                                <button type="button" id="owner-manage-spaces-btn" onclick="switchTab('owner-spaces')" class="btn-secondary text-xs">
+                                    <i class="fas fa-couch"></i>
+                                    <span>تاب المساحات</span>
                                 </button>
                                 <button type="button" data-submits="owner-listing-form" onclick="saveOwnerListingForm()" class="gold-btn text-xs">
                                     <i class="fas fa-floppy-disk"></i>
@@ -2455,8 +2480,8 @@
                     <section id="view-owner-spaces" class="tab-view hidden listing-spaces">
                         <div class="page-head">
                             <div>
-                                <h2>مساحات الوحدة والخدمات</h2>
-                                <p>كل غرفة وحمام ومطبخ له صوره. لو الواي فاي متاح، احفظ اسم الشبكة وكلمة المرور للضيف بعد تأكيد الحجز.</p>
+                                <h2 id="listing-spaces-title">مساحات الوحدة والخدمات</h2>
+                                <p id="listing-spaces-subtitle">كل غرفة وحمام ومطبخ له صوره. لو الواي فاي متاح، احفظ اسم الشبكة وكلمة المرور للضيف بعد تأكيد الحجز.</p>
                             </div>
                             <div class="page-actions">
                                 <button type="button" class="btn-secondary text-xs" onclick="generateListingSpacesFromSpecs()">
@@ -2465,7 +2490,7 @@
                                 </button>
                                 <button type="button" class="gold-btn text-xs" onclick="saveListingSpaces()">
                                     <i class="fas fa-floppy-disk"></i>
-                                    <span>حفظ المساحات</span>
+                                    <span id="listing-spaces-save-label">حفظ المساحات</span>
                                 </button>
                             </div>
                         </div>
@@ -2548,6 +2573,168 @@
                             <div id="listing-spaces-list" class="listing-spaces-list">
                                 <div class="listing-empty">جاري تحميل المساحات...</div>
                             </div>
+                        </div>
+                    </section>
+
+                    <!-- HOTEL ROOMS TAB -->
+                    <section id="view-owner-rooms" class="tab-view hidden listing-rooms">
+                        <div class="page-head">
+                            <div>
+                                <h2>غرف الفندق</h2>
+                                <p id="hotel-rooms-modal-hotel-title">كل غرفة لها صورها وحمامها وخدماتها، بما فيها الواي فاي.</p>
+                            </div>
+                        </div>
+                        <div class="card listing-section">
+                            <div class="flex items-center gap-2 p-1 bg-slate-100 rounded-lg mb-4 text-xs font-bold">
+                                <button type="button" id="tab-btn-hotel-rooms-list" onclick="switchHotelRoomsSubTab('list')" class="flex-1 py-1.5 rounded-md text-center transition bg-white text-[#2D4F2E] shadow-sm cursor-pointer">
+                                    <i class="fas fa-list me-1"></i>الغرف الحالية (<span id="hotel-rooms-count-badge">0</span>)
+                                </button>
+                                <button type="button" id="tab-btn-hotel-rooms-add" onclick="switchHotelRoomsSubTab('add')" class="flex-1 py-1.5 rounded-md text-center transition text-slate-600 hover:text-slate-900 cursor-pointer">
+                                    <i class="fas fa-plus me-1"></i>إضافة غرفة جديدة
+                                </button>
+                            </div>
+
+                            <div id="hotel-rooms-list-container" class="space-y-3">
+                                <div class="overflow-x-auto border border-slate-200 rounded-xl">
+                                    <table class="w-full text-start border-collapse text-xs">
+                                        <thead>
+                                            <tr class="bg-slate-50 border-b border-slate-200 text-slate-600 font-bold">
+                                                <th class="p-2.5 text-start">رقم / اسم الغرفة</th>
+                                                <th class="p-2.5 text-start">نوع الغرفة</th>
+                                                <th class="p-2.5 text-start">السعة والأسرّة</th>
+                                                <th class="p-2.5 text-start">السعر / ليلة</th>
+                                                <th class="p-2.5 text-center">إجراءات</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody id="hotel-rooms-table-body" class="divide-y divide-slate-100">
+                                            <tr><td colspan="5" class="text-center py-6 text-slate-400">جاري تحميل الغرف...</td></tr>
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+
+                            <form id="hotel-room-add-form" onsubmit="return handleCreateHotelRoomSubmit(event)" class="kuba-form-stack hidden">
+                                <div class="kuba-form-grid kuba-form-grid-3">
+                                    <div>
+                                        <label class="block text-xs font-semibold text-slate-700 mb-1">اسم الغرفة (English) *</label>
+                                        <input type="text" id="hroom-title" required class="form-input text-xs" dir="ltr" placeholder="Deluxe Ocean View Suite">
+                                    </div>
+                                    <div>
+                                        <label class="block text-xs font-semibold text-slate-700 mb-1">اسم الغرفة (عربي)</label>
+                                        <input type="text" id="hroom-title-ar" class="form-input text-xs" placeholder="جناح ديلوكس بإطلالة بحرية">
+                                    </div>
+                                    <div>
+                                        <label class="block text-xs font-semibold text-slate-700 mb-1">رقم الغرفة</label>
+                                        <input type="text" id="hroom-number" class="form-input text-xs" placeholder="101 أو Villa 4">
+                                    </div>
+                                </div>
+
+                                <div class="kuba-form-grid kuba-form-grid-6">
+                                    <div>
+                                        <label class="block text-xs font-semibold text-slate-700 mb-1">نوع الغرفة *</label>
+                                        <select id="hroom-type" class="form-select text-xs">
+                                            <option value="standard">Standard</option>
+                                            <option value="deluxe">Deluxe</option>
+                                            <option value="suite">Suite</option>
+                                            <option value="junior_suite">Junior Suite</option>
+                                            <option value="royal_suite">Royal Suite</option>
+                                            <option value="studio">Studio</option>
+                                            <option value="family">Family Room</option>
+                                            <option value="chalet_room">Chalet Room</option>
+                                        </select>
+                                    </div>
+                                    <div>
+                                        <label class="block text-xs font-semibold text-slate-700 mb-1">سعر الليلة (دولار) *</label>
+                                        <input type="number" id="hroom-price" required min="0" class="form-input text-xs font-bold text-[#2D4F2E]" placeholder="40">
+                                    </div>
+                                    <div>
+                                        <label class="block text-xs font-semibold text-slate-700 mb-1">بالغين</label>
+                                        <input type="number" id="hroom-adults" min="1" value="2" class="form-input text-xs">
+                                    </div>
+                                    <div>
+                                        <label class="block text-xs font-semibold text-slate-700 mb-1">أطفال</label>
+                                        <input type="number" id="hroom-children" min="0" value="0" class="form-input text-xs">
+                                    </div>
+                                    <div>
+                                        <label class="block text-xs font-semibold text-slate-700 mb-1">أسرّة</label>
+                                        <input type="number" id="hroom-beds-count" min="1" value="1" class="form-input text-xs">
+                                    </div>
+                                    <div>
+                                        <label class="block text-xs font-semibold text-slate-700 mb-1">المساحة م²</label>
+                                        <input type="number" id="hroom-area" min="0" step="any" class="form-input text-xs" placeholder="42">
+                                    </div>
+                                    <div>
+                                        <label class="block text-xs font-semibold text-slate-700 mb-1">حمامات</label>
+                                        <input type="number" id="hroom-bathrooms" min="1" value="1" class="form-input text-xs">
+                                    </div>
+                                </div>
+
+                                <div class="kuba-form-grid kuba-form-grid-4">
+                                    <div>
+                                        <label class="block text-xs font-semibold text-slate-700 mb-1">نوع السرير EN</label>
+                                        <input type="text" id="hroom-bed-type" class="form-input text-xs" dir="ltr" placeholder="King Bed">
+                                    </div>
+                                    <div>
+                                        <label class="block text-xs font-semibold text-slate-700 mb-1">نوع السرير عربي</label>
+                                        <input type="text" id="hroom-bed-type-ar" class="form-input text-xs" placeholder="سرير كينج">
+                                    </div>
+                                    <div>
+                                        <label class="block text-xs font-semibold text-slate-700 mb-1">الوصف (English)</label>
+                                        <input type="text" id="hroom-description" class="form-input text-xs" dir="ltr" placeholder="Sea view, private balcony">
+                                    </div>
+                                    <div>
+                                        <label class="block text-xs font-semibold text-slate-700 mb-1">الوصف (عربي)</label>
+                                        <input type="text" id="hroom-description-ar" class="form-input text-xs" placeholder="إطلالة بحرية وشرفة خاصة">
+                                    </div>
+                                    <div class="md:col-span-2">
+                                        <label class="block text-xs font-semibold text-slate-700 mb-1">خدمات الغرفة</label>
+                                        <div id="hroom-amenity-chips" class="listing-amenity-grid"></div>
+                                    </div>
+                                </div>
+
+                                <div id="hroom-wifi-fields" class="kuba-form-grid kuba-form-grid-3 hidden">
+                                    <div>
+                                        <label class="block text-xs font-semibold text-slate-700 mb-1">اسم شبكة الواي فاي *</label>
+                                        <input type="text" id="hroom-wifi-ssid" class="form-input text-xs" dir="ltr" placeholder="Room-101">
+                                    </div>
+                                    <div>
+                                        <label class="block text-xs font-semibold text-slate-700 mb-1">كلمة مرور الواي فاي *</label>
+                                        <input type="text" id="hroom-wifi-password" class="form-input text-xs" dir="ltr">
+                                    </div>
+                                    <div>
+                                        <label class="block text-xs font-semibold text-slate-700 mb-1">سرعة النت</label>
+                                        <input type="text" id="hroom-wifi-speed" class="form-input text-xs" dir="ltr" placeholder="50 Mbps">
+                                    </div>
+                                </div>
+
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-700 mb-1">صور الغرفة (حتى 6 صور) *</label>
+                                    <input type="file" id="hroom-images" accept="image/jpeg,image/png,image/webp,image/gif" multiple class="form-input text-xs p-2" onchange="previewHotelRoomImages(this)">
+                                    <p class="text-[11px] text-slate-400 mt-1">لازم صورة واحدة على الأقل. الصورة الأولى تظهر كغلاف للغرفة.</p>
+                                    <div id="hroom-images-preview" class="flex flex-wrap gap-2 mt-2"></div>
+                                </div>
+
+                                <div class="kuba-form-grid kuba-form-grid-2">
+                                    <div>
+                                        <label class="block text-xs font-semibold text-slate-700 mb-1">صور الحمام</label>
+                                        <input type="file" id="hroom-bathroom-images" accept="image/jpeg,image/png,image/webp,image/gif" multiple class="form-input text-xs p-2" onchange="previewHotelRoomSpaceImages('bathroom', this)">
+                                        <div id="hroom-bathroom-preview" class="flex flex-wrap gap-2 mt-2"></div>
+                                    </div>
+                                    <div id="hroom-kitchen-photos-wrap" class="hidden">
+                                        <label class="block text-xs font-semibold text-slate-700 mb-1">صور المطبخ</label>
+                                        <input type="file" id="hroom-kitchen-images" accept="image/jpeg,image/png,image/webp,image/gif" multiple class="form-input text-xs p-2" onchange="previewHotelRoomSpaceImages('kitchen', this)">
+                                        <div id="hroom-kitchen-preview" class="flex flex-wrap gap-2 mt-2"></div>
+                                    </div>
+                                </div>
+
+                                <div class="flex justify-end gap-2 pt-3 border-t border-slate-100">
+                                    <button type="button" onclick="switchHotelRoomsSubTab('list')" class="btn-secondary text-xs">إلغاء</button>
+                                    <button type="submit" id="hroom-submit-btn" class="gold-btn text-xs py-2 px-5">
+                                        <i class="fas fa-plus-circle me-1"></i>
+                                        <span>إضافة الغرفة الآن</span>
+                                    </button>
+                                </div>
+                            </form>
                         </div>
                     </section>
 
@@ -4108,180 +4295,8 @@
         </div>
     </div>
 
-    <!-- HOTEL ROOMS MANAGEMENT MODAL -->
-    <div id="hotel-rooms-modal" class="modal-overlay">
-        <div class="modal-content p-6 bg-white max-w-3xl">
-            <div class="flex items-center justify-between pb-3 mb-4 border-b border-slate-100">
-                <div class="flex items-center gap-2">
-                    <div class="w-9 h-9 rounded-xl bg-purple-50 text-purple-700 flex items-center justify-center font-bold text-sm">
-                        <i class="fas fa-door-open"></i>
-                    </div>
-                    <div>
-                        <h3 class="font-bold text-slate-900 text-base">إدارة غرف الفندق</h3>
-                        <p class="text-xs text-slate-500 font-semibold truncate max-w-md" id="hotel-rooms-modal-hotel-title">--</p>
-                    </div>
-                </div>
-                <button onclick="closeModal('hotel-rooms-modal')" class="text-slate-400 hover:text-slate-700 text-xl font-bold cursor-pointer">&times;</button>
-            </div>
-
-            <!-- Tabs: Rooms List vs Add New Room -->
-            <div class="flex items-center gap-2 p-1 bg-slate-100 rounded-lg mb-4 text-xs font-bold">
-                <button type="button" id="tab-btn-hotel-rooms-list" onclick="switchHotelRoomsSubTab('list')" class="flex-1 py-1.5 rounded-md text-center transition bg-white text-[#2D4F2E] shadow-sm cursor-pointer">
-                    <i class="fas fa-list me-1"></i>الغرف الحالية (<span id="hotel-rooms-count-badge">0</span>)
-                </button>
-                <button type="button" id="tab-btn-hotel-rooms-add" onclick="switchHotelRoomsSubTab('add')" class="flex-1 py-1.5 rounded-md text-center transition text-slate-600 hover:text-slate-900 cursor-pointer">
-                    <i class="fas fa-plus me-1"></i>إضافة غرفة جديدة
-                </button>
-            </div>
-
-            <!-- View 1: Rooms List Table -->
-            <div id="hotel-rooms-list-container" class="space-y-3">
-                <div class="overflow-x-auto border border-slate-200 rounded-xl">
-                    <table class="w-full text-start border-collapse text-xs">
-                        <thead>
-                            <tr class="bg-slate-50 border-b border-slate-200 text-slate-600 font-bold">
-                                <th class="p-2.5 text-start">رقم / اسم الغرفة</th>
-                                <th class="p-2.5 text-start">نوع الغرفة</th>
-                                <th class="p-2.5 text-start">السعة والأسرّة</th>
-                                <th class="p-2.5 text-start">السعر / ليلة</th>
-                                <th class="p-2.5 text-center">إجراءات</th>
-                            </tr>
-                        </thead>
-                        <tbody id="hotel-rooms-table-body" class="divide-y divide-slate-100">
-                            <tr><td colspan="5" class="text-center py-6 text-slate-400">جاري تحميل الغرف...</td></tr>
-                        </tbody>
-                    </table>
-                </div>
-            </div>
-
-            <!-- View 2: Add New Room Form -->
-            <form id="hotel-room-add-form" onsubmit="return handleCreateHotelRoomSubmit(event)" class="kuba-form-stack hidden">
-                <div class="kuba-form-grid kuba-form-grid-3">
-                    <div>
-                        <label class="block text-xs font-semibold text-slate-700 mb-1">اسم الغرفة (English) *</label>
-                        <input type="text" id="hroom-title" required class="form-input text-xs" dir="ltr" placeholder="Deluxe Ocean View Suite">
-                    </div>
-                    <div>
-                        <label class="block text-xs font-semibold text-slate-700 mb-1">اسم الغرفة (عربي)</label>
-                        <input type="text" id="hroom-title-ar" class="form-input text-xs" placeholder="جناح ديلوكس بإطلالة بحرية">
-                    </div>
-                    <div>
-                        <label class="block text-xs font-semibold text-slate-700 mb-1">رقم الغرفة</label>
-                        <input type="text" id="hroom-number" class="form-input text-xs" placeholder="101 أو Villa 4">
-                    </div>
-                </div>
-
-                <div class="kuba-form-grid kuba-form-grid-6">
-                    <div>
-                        <label class="block text-xs font-semibold text-slate-700 mb-1">نوع الغرفة *</label>
-                        <select id="hroom-type" class="form-select text-xs">
-                            <option value="standard">Standard</option>
-                            <option value="deluxe">Deluxe</option>
-                            <option value="suite">Suite</option>
-                            <option value="junior_suite">Junior Suite</option>
-                            <option value="royal_suite">Royal Suite</option>
-                            <option value="studio">Studio</option>
-                            <option value="family">Family Room</option>
-                            <option value="chalet_room">Chalet Room</option>
-                        </select>
-                    </div>
-                    <div>
-                        <label class="block text-xs font-semibold text-slate-700 mb-1">سعر الليلة (دولار) *</label>
-                        <input type="number" id="hroom-price" required min="0" class="form-input text-xs font-bold text-[#2D4F2E]" placeholder="40">
-                    </div>
-                    <div>
-                        <label class="block text-xs font-semibold text-slate-700 mb-1">بالغين</label>
-                        <input type="number" id="hroom-adults" min="1" value="2" class="form-input text-xs">
-                    </div>
-                    <div>
-                        <label class="block text-xs font-semibold text-slate-700 mb-1">أطفال</label>
-                        <input type="number" id="hroom-children" min="0" value="0" class="form-input text-xs">
-                    </div>
-                    <div>
-                        <label class="block text-xs font-semibold text-slate-700 mb-1">أسرّة</label>
-                        <input type="number" id="hroom-beds-count" min="1" value="1" class="form-input text-xs">
-                    </div>
-                    <div>
-                        <label class="block text-xs font-semibold text-slate-700 mb-1">المساحة م²</label>
-                        <input type="number" id="hroom-area" min="0" step="any" class="form-input text-xs" placeholder="42">
-                    </div>
-                    <div>
-                        <label class="block text-xs font-semibold text-slate-700 mb-1">حمامات</label>
-                        <input type="number" id="hroom-bathrooms" min="1" value="1" class="form-input text-xs">
-                    </div>
-                </div>
-
-                <div class="kuba-form-grid kuba-form-grid-4">
-                    <div>
-                        <label class="block text-xs font-semibold text-slate-700 mb-1">نوع السرير EN</label>
-                        <input type="text" id="hroom-bed-type" class="form-input text-xs" dir="ltr" placeholder="King Bed">
-                    </div>
-                    <div>
-                        <label class="block text-xs font-semibold text-slate-700 mb-1">نوع السرير عربي</label>
-                        <input type="text" id="hroom-bed-type-ar" class="form-input text-xs" placeholder="سرير كينج">
-                    </div>
-                    <div>
-                        <label class="block text-xs font-semibold text-slate-700 mb-1">الوصف (English)</label>
-                        <input type="text" id="hroom-description" class="form-input text-xs" dir="ltr" placeholder="Sea view, private balcony">
-                    </div>
-                    <div>
-                        <label class="block text-xs font-semibold text-slate-700 mb-1">الوصف (عربي)</label>
-                        <input type="text" id="hroom-description-ar" class="form-input text-xs" placeholder="إطلالة بحرية وشرفة خاصة">
-                    </div>
-                    <div class="md:col-span-2">
-                        <label class="block text-xs font-semibold text-slate-700 mb-1">خدمات الغرفة</label>
-                        <div id="hroom-amenity-chips" class="listing-amenity-grid"></div>
-                    </div>
-                </div>
-
-                <div id="hroom-wifi-fields" class="kuba-form-grid kuba-form-grid-3 hidden">
-                    <div>
-                        <label class="block text-xs font-semibold text-slate-700 mb-1">اسم شبكة الواي فاي *</label>
-                        <input type="text" id="hroom-wifi-ssid" class="form-input text-xs" dir="ltr" placeholder="Room-101">
-                    </div>
-                    <div>
-                        <label class="block text-xs font-semibold text-slate-700 mb-1">كلمة مرور الواي فاي *</label>
-                        <input type="text" id="hroom-wifi-password" class="form-input text-xs" dir="ltr">
-                    </div>
-                    <div>
-                        <label class="block text-xs font-semibold text-slate-700 mb-1">سرعة النت</label>
-                        <input type="text" id="hroom-wifi-speed" class="form-input text-xs" dir="ltr" placeholder="50 Mbps">
-                    </div>
-                </div>
-
-                <div>
-                    <label class="block text-xs font-semibold text-slate-700 mb-1">صور الغرفة (حتى 6 صور) *</label>
-                    <input type="file" id="hroom-images" accept="image/jpeg,image/png,image/webp,image/gif" multiple class="form-input text-xs p-2" onchange="previewHotelRoomImages(this)">
-                    <p class="text-[11px] text-slate-400 mt-1">لازم صورة واحدة على الأقل. الصورة الأولى تظهر كغلاف للغرفة.</p>
-                    <div id="hroom-images-preview" class="flex flex-wrap gap-2 mt-2"></div>
-                </div>
-
-                <div class="kuba-form-grid kuba-form-grid-2">
-                    <div>
-                        <label class="block text-xs font-semibold text-slate-700 mb-1">صور الحمام</label>
-                        <input type="file" id="hroom-bathroom-images" accept="image/jpeg,image/png,image/webp,image/gif" multiple class="form-input text-xs p-2" onchange="previewHotelRoomSpaceImages('bathroom', this)">
-                        <div id="hroom-bathroom-preview" class="flex flex-wrap gap-2 mt-2"></div>
-                    </div>
-                    <div id="hroom-kitchen-photos-wrap" class="hidden">
-                        <label class="block text-xs font-semibold text-slate-700 mb-1">صور المطبخ</label>
-                        <input type="file" id="hroom-kitchen-images" accept="image/jpeg,image/png,image/webp,image/gif" multiple class="form-input text-xs p-2" onchange="previewHotelRoomSpaceImages('kitchen', this)">
-                        <div id="hroom-kitchen-preview" class="flex flex-wrap gap-2 mt-2"></div>
-                    </div>
-                </div>
-
-                <div class="flex justify-end gap-2 pt-3 border-t border-slate-100">
-                    <button type="button" onclick="switchHotelRoomsSubTab('list')" class="btn-secondary text-xs">إلغاء</button>
-                    <button type="submit" id="hroom-submit-btn" class="gold-btn text-xs py-2 px-5">
-                        <i class="fas fa-plus-circle me-1"></i>
-                        <span>إضافة الغرفة الآن</span>
-                    </button>
-                </div>
-            </form>
-        </div>
-    </div>
-
-    <script src="js/ui-phrases.js?v=20261223p2" defer></script>
-    <script src="js/app.js?v=20261223p2" defer></script>
-    <script src="js/listing-spaces.js?v=20261223p2" defer></script>
+    <script src="js/ui-phrases.js?v=20261223p5" defer></script>
+    <script src="js/app.js?v=20261223p5" defer></script>
+    <script src="js/listing-spaces.js?v=20261223p6" defer></script>
 </body>
 </html>

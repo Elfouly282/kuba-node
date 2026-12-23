@@ -35,6 +35,32 @@ function listingSpacesLang() {
     return (typeof state !== 'undefined' && state.lang === 'en') ? 'en' : 'ar';
 }
 
+function updateListingSpacesCopy(ad) {
+    const usesRooms = typeof listingUsesRooms === 'function' ? listingUsesRooms(ad) : Boolean(ad?.hasRooms || ad?.isHotel);
+    const title = document.getElementById('listing-spaces-title');
+    const subtitle = document.getElementById('listing-spaces-subtitle');
+    if (title) {
+        title.textContent = usesRooms
+            ? (listingSpacesLang() === 'en' ? 'Hotel facilities and services' : 'مرافق الفندق والخدمات')
+            : (listingSpacesLang() === 'en' ? 'Unit spaces and services' : 'مساحات الوحدة والخدمات');
+    }
+    if (subtitle) {
+        subtitle.textContent = usesRooms
+            ? (listingSpacesLang() === 'en'
+                ? 'Add photos for hotel facilities. Room photos, bathrooms, and Wi-Fi live in the Rooms tab.'
+                : 'أضف صور مرافق الفندق. صور الغرف والحمام والواي فاي موجودة في تاب الغرف.')
+            : (listingSpacesLang() === 'en'
+                ? 'Each bedroom, bathroom, and kitchen has its own photos. If Wi-Fi is available, save the network name and password.'
+                : 'كل غرفة وحمام ومطبخ له صوره. لو الواي فاي متاح، احفظ اسم الشبكة وكلمة المرور للضيف بعد تأكيد الحجز.');
+    }
+    const saveLabel = document.getElementById('listing-spaces-save-label');
+    if (saveLabel) {
+        saveLabel.textContent = usesRooms
+            ? (listingSpacesLang() === 'en' ? 'Save facilities' : 'حفظ المرافق')
+            : (listingSpacesLang() === 'en' ? 'Save spaces' : 'حفظ المساحات');
+    }
+}
+
 function spaceTypeLabel(type) {
     const item = SPACE_TYPE_OPTIONS.find((entry) => entry.value === type) || SPACE_TYPE_OPTIONS[SPACE_TYPE_OPTIONS.length - 1];
     return listingSpacesLang() === 'en' ? item.en : item.ar;
@@ -203,7 +229,7 @@ function updateListingSpacesCompleteness() {
     if (label) {
         label.textContent = total
             ? (listingSpacesLang() === 'en' ? `${withPhotos} of ${total} spaces have photos` : `${withPhotos} من ${total} مساحات عليها صور`)
-            : (listingSpacesLang() === 'en' ? 'Add the unit spaces first' : 'أضف مساحات الوحدة أولاً');
+            : (listingSpacesLang() === 'en' ? 'Add the spaces first' : 'أضف المساحات أولاً');
     }
     if (bar) bar.style.width = total ? `${Math.round((withPhotos / total) * 100)}%` : '0%';
 }
@@ -377,6 +403,7 @@ async function loadListingSpacesTab() {
             listingSpacesState.spaces = suggestedSpacesFromAd(fresh);
         }
         fillListingAmenityDetails(fresh);
+        updateListingSpacesCopy(fresh);
         renderListingSpaces();
         if (typeof state !== 'undefined') {
             const idx = (state.ownerAds || []).findIndex((item) => (item.id || item._id) === adId);
