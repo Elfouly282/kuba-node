@@ -17,7 +17,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="css/style.css?v=20261223c">
+    <link rel="stylesheet" href="css/style.css?v=20261223e">
     <link rel="icon" type="image/jpeg" href="images/kuba-logo.jpeg">
 </head>
 <body class="bg-[#f8faf9] text-slate-900">
@@ -1725,12 +1725,12 @@
                             </div>
                         </div>
 
-                        <form id="owner-listing-form" onsubmit="return handleOwnerListingSubmit(event)" class="listing-editor-form">
+                        <form id="owner-listing-form" onsubmit="return handleOwnerListingSubmit(event)" class="listing-editor-form kuba-compact-form">
                             <!-- Card 1: Main Info -->
                             <div class="card listing-section">
                                 <h3 class="listing-section-title"><i class="fas fa-circle-info"></i> المعلومات الأساسية</h3>
 
-                                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                <div class="kuba-form-grid kuba-form-grid-2">
                                     <div>
                                         <label class="block text-xs font-semibold text-slate-700 mb-1">عنوان الإعلان (English) *</label>
                                         <input type="text" id="owner-form-title" required class="form-input text-xs" dir="ltr" placeholder="Luxury sea-view chalet">
@@ -1741,7 +1741,7 @@
                                     </div>
                                 </div>
 
-                                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                                <div class="kuba-form-grid kuba-form-grid-4">
                                     <div>
                                         <label class="block text-xs font-semibold text-slate-700 mb-1">التصنيف (Category)</label>
                                         <select id="owner-form-category" class="form-select text-xs">
@@ -1768,6 +1768,7 @@
                                     </div>
                                 </div>
 
+                                <div class="kuba-form-grid kuba-form-grid-2">
                                 <div>
                                     <label class="block text-xs font-semibold text-slate-700 mb-1">الوصف والتفاصيل (English)</label>
                                     <div class="html-editor" data-html-editor="owner-form-description">
@@ -1802,6 +1803,7 @@
                                         <textarea id="owner-form-description-ar" class="hidden" tabindex="-1" aria-hidden="true"></textarea>
                                     </div>
                                 </div>
+                                </div>
                             </div>
 
                             <!-- Card 2: Pricing & Discounts -->
@@ -1811,49 +1813,44 @@
                                     <span id="owner-form-final-badge" class="badge badge-brand text-xs font-bold">السعر النهائي: 0 ج.م</span>
                                 </div>
 
-                                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                                <div class="kuba-form-grid kuba-form-grid-6">
                                     <div>
-                                        <label class="block text-xs font-semibold text-slate-700 mb-1">السعر الأساسي (جنيه مصري) *</label>
-                                        <input type="number" id="owner-form-base-price" oninput="calcOwnerFinalPrice()" min="0" step="any" required class="form-input text-xs" placeholder="مثال: 3500">
+                                        <label class="block text-xs font-semibold text-slate-700 mb-1">السعر الأساسي *</label>
+                                        <input type="number" id="owner-form-base-price" oninput="calcOwnerFinalPrice()" min="0" step="any" required class="form-input text-xs" placeholder="3500">
                                     </div>
                                     <div>
                                         <label class="block text-xs font-semibold text-slate-700 mb-1">وحدة التسعير *</label>
                                         <select id="owner-form-pricing-unit" class="form-select text-xs">
-                                            <option value="per_night">بالليلة (Per Night)</option>
-                                            <option value="per_hour">بالساعة (Per Hour)</option>
-                                            <option value="per_day">باليوم (Per Day)</option>
-                                            <option value="per_trip">بالرحلة (Per Trip)</option>
-                                            <option value="fixed">سعر ثابت (Fixed)</option>
+                                            <option value="per_night">بالليلة</option>
+                                            <option value="per_hour">بالساعة</option>
+                                            <option value="per_day">باليوم</option>
+                                            <option value="per_trip">بالرحلة</option>
+                                            <option value="fixed">سعر ثابت</option>
                                         </select>
                                     </div>
                                     <div>
-                                        <label class="block text-xs font-semibold text-slate-700 mb-1">الحد الأدنى للحجز</label>
+                                        <label class="block text-xs font-semibold text-slate-700 mb-1">الحد الأدنى</label>
                                         <input type="number" id="owner-form-min-duration" value="1" min="1" class="form-input text-xs">
                                     </div>
-                                </div>
-
-                                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2 border-t border-slate-100">
                                     <div>
-                                        <label class="block text-xs font-semibold text-slate-700 mb-1">نوع الخصم الترويجي</label>
+                                        <label class="block text-xs font-semibold text-slate-700 mb-1">نوع الخصم</label>
                                         <select id="owner-form-discount-type" onchange="calcOwnerFinalPrice()" class="form-select text-xs">
                                             <option value="none">بدون خصم</option>
-                                            <option value="percentage">نسبة مئوية (%)</option>
-                                            <option value="fixed">مبلغ ثابت (ج.م)</option>
+                                            <option value="percentage">نسبة %</option>
+                                            <option value="fixed">مبلغ ثابت</option>
                                         </select>
                                     </div>
                                     <div>
                                         <label class="block text-xs font-semibold text-slate-700 mb-1">قيمة الخصم</label>
-                                        <input type="number" id="owner-form-discount-value" oninput="calcOwnerFinalPrice()" value="0" min="0" step="any" class="form-input text-xs" placeholder="مثال: 10 أو 500">
+                                        <input type="number" id="owner-form-discount-value" oninput="calcOwnerFinalPrice()" value="0" min="0" step="any" class="form-input text-xs" placeholder="10 أو 500">
                                     </div>
                                     <div>
-                                        <label class="block text-xs font-semibold text-slate-700 mb-1">السعر النهائي للعميل</label>
+                                        <label class="block text-xs font-semibold text-slate-700 mb-1">السعر النهائي</label>
                                         <input type="number" id="owner-form-final-price" readonly class="form-input text-xs bg-slate-100 font-bold text-[#2D4F2E]">
                                     </div>
                                 </div>
 
-                                <div class="pt-3 border-t border-slate-100 space-y-3">
-                                    <div class="text-xs font-bold text-slate-900">رسوم الإقامة والإضافات</div>
-                                    <div class="grid grid-cols-1 sm:grid-cols-4 gap-3">
+                                <div class="kuba-form-grid kuba-form-grid-6">
                                         <div>
                                             <label class="block text-xs font-semibold text-slate-700 mb-1">رسوم النظافة</label>
                                             <input type="number" id="owner-form-cleaning-fee" min="0" step="any" class="form-input text-xs" placeholder="0">
@@ -1867,15 +1864,13 @@
                                             <input type="number" id="owner-form-tax-percent" min="0" max="100" step="any" class="form-input text-xs" placeholder="10">
                                         </div>
                                         <div>
-                                            <label class="block text-xs font-semibold text-slate-700 mb-1">اسم الضريبة (English)</label>
+                                            <label class="block text-xs font-semibold text-slate-700 mb-1">اسم الضريبة EN</label>
                                             <input type="text" id="owner-form-tax-label" class="form-input text-xs" dir="ltr" placeholder="VAT">
                                         </div>
                                         <div>
-                                            <label class="block text-xs font-semibold text-slate-700 mb-1">اسم الضريبة (عربي)</label>
+                                            <label class="block text-xs font-semibold text-slate-700 mb-1">اسم الضريبة عربي</label>
                                             <input type="text" id="owner-form-tax-label-ar" class="form-input text-xs" placeholder="ضريبة القيمة المضافة">
                                         </div>
-                                    </div>
-                                    <div class="grid grid-cols-1 sm:grid-cols-4 gap-3">
                                         <div>
                                             <label class="block text-xs font-semibold text-slate-700 mb-1">وقت الدخول</label>
                                             <input type="time" id="owner-form-checkin" class="form-input text-xs">
@@ -1888,7 +1883,8 @@
                                             <input type="checkbox" id="owner-form-breakfast" class="rounded border-slate-300">
                                             <span>الإفطار مشمول</span>
                                         </label>
-                                    </div>
+                                </div>
+                                <div class="space-y-1.5">
                                     <div class="space-y-2">
                                         <div class="flex items-center justify-between">
                                             <span class="text-xs font-semibold text-slate-700">وجبات وإضافات اختيارية</span>
@@ -1902,7 +1898,7 @@
                             <!-- Card 3: Dynamic Unit Attributes -->
                             <div class="card listing-section" id="owner-attributes-card">
                                 <h3 class="listing-section-title"><i class="fas fa-sliders"></i> مواصفات الوحدة</h3>
-                                <div id="owner-dynamic-attributes-container" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 text-xs">
+                                <div id="owner-dynamic-attributes-container" class="kuba-form-grid kuba-form-grid-4 text-xs">
                                     <!-- Dynamic attributes injected via JS -->
                                 </div>
                             </div>
@@ -1917,7 +1913,7 @@
                                     </button>
                                 </div>
 
-                                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                <div class="kuba-form-grid kuba-form-grid-4">
                                     <div>
                                         <label class="block text-xs font-semibold text-slate-700 mb-1">الموقع (English)</label>
                                         <input type="text" id="owner-form-location" class="form-input text-xs" dir="ltr" placeholder="North Coast, km 120">
@@ -1936,35 +1932,30 @@
                                     </div>
                                 </div>
 
-                                <div>
-                                    <label class="block text-[11px] font-semibold text-slate-600 mb-1">رابط الإعلان أو خرائط جوجل</label>
-                                    <div class="flex gap-2">
-                                        <input type="url" id="owner-form-map-url" class="form-input text-xs flex-1" dir="ltr" placeholder="https://maps.app.goo.gl/...">
-                                        <button type="button" onclick="applyOwnerLocationLink(document.getElementById('owner-form-map-url')?.value)" class="bg-[#2D4F2E] hover:bg-[#223e23] text-white text-xs px-3 py-1.5 rounded-lg whitespace-nowrap">استخراج الموقع</button>
-                                    </div>
-                                    <p class="text-[10px] text-slate-500 mt-1">الصق رابط المكان، وهيتم أخذ خط العرض والطول تلقائياً.</p>
-                                </div>
-
-                                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                                    <div>
-                                        <label class="block text-[11px] font-semibold text-slate-600 mb-1">خط العرض (Latitude)</label>
-                                        <input type="text" id="owner-form-latitude" class="form-input text-xs">
-                                    </div>
-                                    <div>
-                                        <label class="block text-[11px] font-semibold text-slate-600 mb-1">خط الطول (Longitude)</label>
-                                        <input type="text" id="owner-form-longitude" class="form-input text-xs">
-                                    </div>
-                                </div>
-
-                                <div id="owner-map-box" class="relative rounded-xl border border-slate-300 bg-white p-2.5 shadow-sm space-y-2">
-                                    <div class="flex items-center justify-end">
-                                        <button type="button" onclick="toggleMapFullscreen('owner')" id="owner-map-fullscreen-btn" class="text-[11px] bg-[#2D4F2E] text-white hover:bg-[#223e23] px-2.5 py-1 rounded-lg transition flex items-center gap-1 shadow-sm cursor-pointer" title="فتح الخريطة كاملة">
+                                <div id="owner-map-box" class="relative rounded-xl border border-slate-300 bg-white p-2 shadow-sm space-y-2">
+                                    <div class="kuba-map-row text-xs">
+                                        <div>
+                                            <label class="block text-[11px] font-semibold text-slate-700 mb-1">رابط الإعلان / خرائط جوجل</label>
+                                            <div class="flex gap-1.5">
+                                                <input type="url" id="owner-form-map-url" class="form-input text-xs flex-1" dir="ltr" placeholder="https://maps.app.goo.gl/...">
+                                                <button type="button" onclick="applyOwnerLocationLink(document.getElementById('owner-form-map-url')?.value)" class="bg-[#2D4F2E] hover:bg-[#223e23] text-white text-xs px-2.5 py-1.5 rounded-lg whitespace-nowrap">استخراج</button>
+                                            </div>
+                                        </div>
+                                        <div>
+                                            <label class="block text-[11px] font-semibold text-slate-700 mb-1">خط العرض</label>
+                                            <input type="text" id="owner-form-latitude" class="form-input text-xs">
+                                        </div>
+                                        <div>
+                                            <label class="block text-[11px] font-semibold text-slate-700 mb-1">خط الطول</label>
+                                            <input type="text" id="owner-form-longitude" class="form-input text-xs">
+                                        </div>
+                                        <button type="button" onclick="toggleMapFullscreen('owner')" id="owner-map-fullscreen-btn" class="text-[11px] bg-[#2D4F2E] text-white hover:bg-[#223e23] px-2.5 py-1.5 rounded-lg transition flex items-center gap-1 shadow-sm cursor-pointer whitespace-nowrap" title="فتح الخريطة كاملة">
                                             <i class="fas fa-expand"></i>
-                                            <span id="owner-map-fullscreen-text">فتح الخريطة كاملة</span>
+                                            <span id="owner-map-fullscreen-text">كاملة</span>
                                         </button>
                                     </div>
                                     <div class="relative rounded-lg overflow-hidden border border-slate-200">
-                                        <div id="owner-map-picker" class="kuba-map-canvas w-full h-56 bg-slate-100"></div>
+                                        <div id="owner-map-picker" class="kuba-map-canvas w-full h-52 bg-slate-100"></div>
                                         <button type="button" id="owner-map-open-full-btn" class="kuba-map-open-full" onclick="toggleMapFullscreen('owner')">
                                             <i class="fas fa-expand"></i>
                                             <span>فتح الخريطة كاملة</span>
@@ -2316,14 +2307,14 @@
 
     <!-- ─── ONBOARDING MODAL (ADD / EDIT) ──────────────────────────────────── -->
     <div id="onboarding-modal" class="modal-overlay">
-        <div class="modal-content p-6 bg-white">
-            <div class="flex items-center justify-between pb-4 mb-4 border-b border-slate-100">
+        <div class="modal-content kuba-compact-form bg-white">
+            <div class="kuba-form-head flex items-center justify-between border-b border-slate-100">
                 <h3 id="onboarding-modal-title" class="font-bold text-slate-900 text-base">إضافة شاشة ترحيب</h3>
                 <button onclick="closeModal('onboarding-modal')" class="text-slate-400 hover:text-slate-700 text-xl font-bold">&times;</button>
             </div>
 
-            <form id="onboarding-form" class="space-y-4">
-                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <form id="onboarding-form" class="kuba-form-stack">
+                <div class="kuba-form-grid kuba-form-grid-2">
                     <div>
                         <label class="block text-xs font-bold text-[#2D4F2E] mb-1" data-i18n="titleEn">العنوان (English)</label>
                         <input type="text" id="onboarding-title-en" required class="form-input text-xs" placeholder="Welcome to Aurevia">
@@ -2335,7 +2326,7 @@
                     </div>
                 </div>
 
-                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div class="kuba-form-grid kuba-form-grid-2">
                     <div>
                         <label class="block text-xs font-semibold text-slate-700 mb-1" data-i18n="descEn">الوصف (English)</label>
                         <textarea id="onboarding-desc-en" rows="3" class="form-textarea text-xs" placeholder="Discover luxury fragrances..."></textarea>
@@ -2347,13 +2338,12 @@
                     </div>
                 </div>
 
-                <div class="grid grid-cols-2 gap-4">
+                <div class="kuba-form-grid kuba-form-grid-2">
                     <div>
                         <label class="block text-xs font-semibold text-slate-700 mb-1" data-i18n="order">الترتيب</label>
                         <input type="number" id="onboarding-order" value="0" min="0" class="form-input text-xs">
                     </div>
-
-                    <div class="flex items-center pt-5">
+                    <div class="flex items-end pb-1">
                         <label class="flex items-center gap-2 cursor-pointer text-xs text-slate-700 font-medium">
                             <input type="checkbox" id="onboarding-active" checked class="rounded border-slate-300 text-[#2D4F2E] focus:ring-[#2D4F2E]">
                             <span data-i18n="active">نشط ومعروض للمستخدمين</span>
@@ -2363,12 +2353,12 @@
 
                 <div>
                     <label class="block text-xs font-semibold text-slate-700 mb-1" data-i18n="onboardingMedia">صورة أو فيديو الشاشة</label>
-                    <input type="file" id="onboarding-image" accept="image/*,video/mp4,video/webm,video/quicktime,.mp4,.webm,.mov" class="form-input text-xs p-2" onchange="previewOnboardingMedia(this)">
+                    <input type="file" id="onboarding-image" accept="image/*,video/mp4,video/webm,video/quicktime,.mp4,.webm,.mov" class="form-input text-xs p-1.5" onchange="previewOnboardingMedia(this)">
                     <p class="text-[11px] text-slate-400 mt-1" data-i18n="onboardingMediaHint">الفيديو يُضغط تلقائياً بعد الرفع ليصبح أخف وأنسب للموبايل. الحد الأقصى 80 ميجابايت.</p>
                     <div id="onboarding-modal-preview"></div>
                 </div>
 
-                <div class="flex justify-end gap-2 pt-4 border-t border-slate-100">
+                <div class="flex justify-end gap-2 pt-2 border-t border-slate-100">
                     <button type="button" onclick="closeModal('onboarding-modal')" class="btn-secondary text-xs" data-i18n="cancel">إلغاء</button>
                     <button type="submit" class="gold-btn text-xs" data-i18n="save">حفظ</button>
                 </div>
@@ -2378,21 +2368,20 @@
 
     <!-- ─── CATEGORY MODAL (ADD / EDIT) ──────────────────────────────────── -->
     <div id="category-modal" class="modal-overlay">
-        <div class="modal-content p-6 bg-white max-w-md">
-            <div class="flex items-center justify-between pb-4 mb-4 border-b border-slate-100">
+        <div class="modal-content kuba-compact-form bg-white max-w-lg">
+            <div class="kuba-form-head flex items-center justify-between border-b border-slate-100">
                 <h3 id="category-modal-title" class="font-bold text-slate-900 text-base" data-i18n="addCategory">إضافة تصنيف جديد</h3>
                 <button onclick="closeModal('category-modal')" class="text-slate-400 hover:text-slate-700 text-xl font-bold">&times;</button>
             </div>
 
-            <form id="category-form" class="space-y-4">
-                <div>
-                    <label class="block text-xs font-semibold text-slate-700 mb-1">القسم *</label>
-                    <select id="category-modal-section" required class="form-select text-xs">
-                        <option value="">-- اختر القسم --</option>
-                    </select>
-                </div>
-
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <form id="category-form" class="kuba-form-stack">
+                <div class="kuba-form-grid kuba-form-grid-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">القسم *</label>
+                        <select id="category-modal-section" required class="form-select text-xs">
+                            <option value="">-- اختر القسم --</option>
+                        </select>
+                    </div>
                     <div>
                         <label class="block text-xs font-semibold text-slate-700 mb-1">الاسم (English) *</label>
                         <input type="text" id="category-modal-name" required class="form-input text-xs" dir="ltr" placeholder="Hotels, Chalets...">
@@ -2405,13 +2394,9 @@
 
                 <div>
                     <label class="block text-xs font-semibold text-slate-700 mb-1" data-i18n="categoryImage">صورة التصنيف</label>
-                    <div class="space-y-2">
-                        <input type="file" id="category-modal-image-file" accept="image/*" class="form-input text-xs p-2">
-                        <div class="relative flex items-center">
-                            <span class="text-[11px] text-slate-400 bg-white px-2 absolute right-3">أو رابط مباشر</span>
-                            <div class="w-full border-t border-slate-200"></div>
-                        </div>
-                        <input type="url" id="category-modal-image-url" class="form-input text-xs" placeholder="https://example.com/category-image.jpg">
+                    <div class="kuba-form-grid kuba-form-grid-2">
+                        <input type="file" id="category-modal-image-file" accept="image/*" class="form-input text-xs p-1.5">
+                        <input type="url" id="category-modal-image-url" class="form-input text-xs" placeholder="أو رابط مباشر">
                     </div>
                     <div id="category-modal-preview" class="mt-2"></div>
                 </div>
@@ -2421,7 +2406,7 @@
                     <span>التصنيف نشط ومعروض للمستخدمين</span>
                 </label>
 
-                <div class="flex justify-end gap-2 pt-4 border-t border-slate-100">
+                <div class="flex justify-end gap-2 pt-2 border-t border-slate-100">
                     <button type="button" onclick="closeModal('category-modal')" class="btn-secondary text-xs" data-i18n="cancel">إلغاء</button>
                     <button type="submit" class="gold-btn text-xs" data-i18n="save">حفظ التصنيف</button>
                 </div>
@@ -2431,14 +2416,14 @@
 
     <!-- ─── SECTION MODAL (ADD / EDIT) ───────────────────────────────────── -->
     <div id="section-modal" class="modal-overlay">
-        <div class="modal-content p-6 bg-white max-w-md">
-            <div class="flex items-center justify-between pb-4 mb-4 border-b border-slate-100">
+        <div class="modal-content kuba-compact-form bg-white max-w-lg">
+            <div class="kuba-form-head flex items-center justify-between border-b border-slate-100">
                 <h3 id="section-modal-title" class="font-bold text-slate-900 text-base" data-i18n="addSection">إضافة قسم جديد</h3>
                 <button onclick="closeModal('section-modal')" class="text-slate-400 hover:text-slate-700 text-xl font-bold">&times;</button>
             </div>
 
-            <form id="section-form" class="space-y-4">
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <form id="section-form" class="kuba-form-stack">
+                <div class="kuba-form-grid kuba-form-grid-3">
                     <div>
                         <label class="block text-xs font-semibold text-slate-700 mb-1">الاسم (English) *</label>
                         <input type="text" id="section-modal-name" required class="form-input text-xs" dir="ltr" placeholder="Stay & Accommodation">
@@ -2447,20 +2432,19 @@
                         <label class="block text-xs font-semibold text-slate-700 mb-1">الاسم (عربي)</label>
                         <input type="text" id="section-modal-name-ar" class="form-input text-xs" placeholder="السكن والإقامة">
                     </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">الترتيب</label>
+                        <input type="number" id="section-modal-order" class="form-input text-xs" value="0" min="0">
+                    </div>
                 </div>
 
                 <div>
                     <label class="block text-xs font-semibold text-slate-700 mb-1">صورة القسم (اختياري)</label>
-                    <div class="space-y-2">
-                        <input type="file" id="section-modal-image-file" accept="image/*" class="form-input text-xs p-2">
-                        <input type="url" id="section-modal-image-url" class="form-input text-xs" placeholder="https://example.com/section-image.jpg">
+                    <div class="kuba-form-grid kuba-form-grid-2">
+                        <input type="file" id="section-modal-image-file" accept="image/*" class="form-input text-xs p-1.5">
+                        <input type="url" id="section-modal-image-url" class="form-input text-xs" placeholder="أو رابط صورة مباشر">
                     </div>
                     <div id="section-modal-preview" class="mt-2"></div>
-                </div>
-
-                <div>
-                    <label class="block text-xs font-semibold text-slate-700 mb-1">الترتيب</label>
-                    <input type="number" id="section-modal-order" class="form-input text-xs" value="0" min="0">
                 </div>
 
                 <label class="flex items-center gap-2 cursor-pointer text-xs text-slate-700 font-medium">
@@ -2468,7 +2452,7 @@
                     <span>القسم نشط ومعروض للمستخدمين</span>
                 </label>
 
-                <div class="flex justify-end gap-2 pt-4 border-t border-slate-100">
+                <div class="flex justify-end gap-2 pt-2 border-t border-slate-100">
                     <button type="button" onclick="closeModal('section-modal')" class="btn-secondary text-xs" data-i18n="cancel">إلغاء</button>
                     <button type="submit" class="gold-btn text-xs">حفظ القسم</button>
                 </div>
@@ -2478,61 +2462,58 @@
 
     <!-- ─── BANNER MODAL (ADD / EDIT) ────────────────────────────────────── -->
     <div id="banner-modal" class="modal-overlay">
-        <div class="modal-content p-6 bg-white max-w-lg">
-            <div class="flex items-center justify-between pb-4 mb-4 border-b border-slate-100">
+        <div class="modal-content kuba-compact-form bg-white max-w-xl">
+            <div class="kuba-form-head flex items-center justify-between border-b border-slate-100">
                 <h3 id="banner-modal-title" class="font-bold text-slate-900 text-base" data-i18n="addBanner">إضافة بانر جديد</h3>
                 <button onclick="closeModal('banner-modal')" class="text-slate-400 hover:text-slate-700 text-xl font-bold">&times;</button>
             </div>
 
-            <form id="banner-form" class="space-y-4">
-                <div>
-                    <label class="block text-xs font-semibold text-slate-700 mb-1" data-i18n="linkedAd">الإعلان المرتبط بالبانر (يفتح عند الضغط)</label>
-                    <select id="banner-modal-ad-select" class="form-select text-xs mb-2" onchange="syncBannerAdInput()">
-                        <option value="">-- اختر الإعلان من القائمة --</option>
-                    </select>
-                    <div class="relative">
-                        <input type="text" id="banner-modal-ad-id" required class="form-input text-xs font-mono" placeholder="معرّف الإعلان (advertisementId) مثل 660...">
-                    </div>
-                    <p class="text-[11px] text-slate-500 mt-1">يتم التحقق من وجود الإعلان في قاعدة البيانات قبل حفظ البانر.</p>
-                </div>
-
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <form id="banner-form" class="kuba-form-stack">
+                <div class="kuba-form-grid kuba-form-grid-2">
                     <div>
-                        <label class="block text-xs font-semibold text-slate-700 mb-1">المدينة المستهدفة (اختياري)</label>
-                        <select id="banner-modal-city-select" onchange="onBannerModalCityChange()" class="form-select text-xs">
-                            <option value="">-- عام (يظهر لجميع المدن) --</option>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1" data-i18n="linkedAd">الإعلان المرتبط</label>
+                        <select id="banner-modal-ad-select" class="form-select text-xs" onchange="syncBannerAdInput()">
+                            <option value="">-- اختر الإعلان من القائمة --</option>
                         </select>
                     </div>
                     <div>
-                        <label class="block text-xs font-semibold text-slate-700 mb-1">المنطقة المستهدفة (اختياري)</label>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">معرّف الإعلان *</label>
+                        <input type="text" id="banner-modal-ad-id" required class="form-input text-xs font-mono" placeholder="advertisementId">
+                    </div>
+                </div>
+
+                <div class="kuba-form-grid kuba-form-grid-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">المدينة المستهدفة</label>
+                        <select id="banner-modal-city-select" onchange="onBannerModalCityChange()" class="form-select text-xs">
+                            <option value="">-- عام لكل المدن --</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">المنطقة المستهدفة</label>
                         <select id="banner-modal-region-select" class="form-select text-xs">
                             <option value="">-- كل مناطق المدينة --</option>
                         </select>
                     </div>
-                </div>
 
-                <div>
-                    <label class="block text-xs font-semibold text-slate-700 mb-1">
-                        <span data-i18n="bannerPosition">موضع البانر في التطبيق</span>
-                        <span class="text-rose-500">*</span>
-                    </label>
-                    <select id="banner-modal-position" required class="form-select text-xs font-medium">
-                        <option value="top">أعلى الصفحة (Top)</option>
-                        <option value="center">منتصف الصفحة (Center)</option>
-                        <option value="bottom">أسفل الصفحة (Bottom)</option>
-                    </select>
-                    <p class="text-[11px] text-slate-500 mt-1">يحدد مكان عرض البانر في واجهة التطبيق: أعلى أو منتصف أو أسفل</p>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">
+                            <span data-i18n="bannerPosition">موضع البانر</span>
+                            <span class="text-rose-500">*</span>
+                        </label>
+                        <select id="banner-modal-position" required class="form-select text-xs font-medium">
+                            <option value="top">أعلى الصفحة</option>
+                            <option value="center">منتصف الصفحة</option>
+                            <option value="bottom">أسفل الصفحة</option>
+                        </select>
+                    </div>
                 </div>
 
                 <div>
                     <label class="block text-xs font-semibold text-slate-700 mb-1" data-i18n="bannerImage">صورة البانر</label>
-                    <div class="space-y-2">
-                        <input type="file" id="banner-modal-image-file" accept="image/*" class="form-input text-xs p-2">
-                        <div class="relative flex items-center">
-                            <span class="text-[11px] text-slate-400 bg-white px-2 absolute right-3">أو رابط صورة خارجي</span>
-                            <div class="w-full border-t border-slate-200"></div>
-                        </div>
-                        <input type="url" id="banner-modal-image-url" class="form-input text-xs" placeholder="https://example.com/banner-hero.jpg">
+                    <div class="kuba-form-grid kuba-form-grid-2">
+                        <input type="file" id="banner-modal-image-file" accept="image/*" class="form-input text-xs p-1.5">
+                        <input type="url" id="banner-modal-image-url" class="form-input text-xs" placeholder="أو رابط صورة خارجي">
                     </div>
                     <div id="banner-modal-preview" class="mt-2"></div>
                 </div>
@@ -2542,7 +2523,7 @@
                     <span>البانر نشط ومعروض للمستخدمين</span>
                 </label>
 
-                <div class="flex justify-end gap-2 pt-4 border-t border-slate-100">
+                <div class="flex justify-end gap-2 pt-2 border-t border-slate-100">
                     <button type="button" onclick="closeModal('banner-modal')" class="btn-secondary text-xs" data-i18n="cancel">إلغاء</button>
                     <button type="submit" class="gold-btn text-xs" data-i18n="save">حفظ البانر</button>
                 </div>
@@ -2552,14 +2533,14 @@
 
     <!-- ─── CITY MODAL (ADD / EDIT) ────────────────────────────────────────── -->
     <div id="city-modal" class="modal-overlay">
-        <div class="modal-content p-6 bg-white max-w-2xl">
-            <div class="flex items-center justify-between pb-4 mb-4 border-b border-slate-100">
+        <div class="modal-content modal-wide kuba-compact-form bg-white">
+            <div class="kuba-form-head flex items-center justify-between border-b border-slate-100">
                 <h3 id="city-modal-title" class="font-bold text-slate-900 text-base">إضافة مدينة جديدة</h3>
                 <button onclick="closeModal('city-modal')" class="text-slate-400 hover:text-slate-700 text-xl font-bold">&times;</button>
             </div>
 
-            <form id="city-form" class="space-y-4">
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <form id="city-form" class="kuba-form-stack">
+                <div class="kuba-form-grid kuba-form-grid-4">
                     <div>
                         <label class="block text-xs font-semibold text-slate-700 mb-1">اسم المدينة (English) *</label>
                         <input type="text" id="city-modal-name" required class="form-input text-xs" dir="ltr" placeholder="Hurghada, North Coast...">
@@ -2568,14 +2549,11 @@
                         <label class="block text-xs font-semibold text-slate-700 mb-1">اسم المدينة (عربي)</label>
                         <input type="text" id="city-modal-name-ar" class="form-input text-xs" placeholder="الغردقة، الساحل الشمالي...">
                     </div>
-                </div>
-
-                <div class="grid grid-cols-2 gap-3">
                     <div>
                         <label class="block text-xs font-semibold text-slate-700 mb-1">الترتيب</label>
                         <input type="number" id="city-modal-order" value="0" min="0" class="form-input text-xs">
                     </div>
-                    <div class="flex items-center pt-5">
+                    <div class="flex items-end pb-1">
                         <label class="flex items-center gap-2 cursor-pointer text-xs text-slate-700 font-medium">
                             <input type="checkbox" id="city-modal-active" checked class="rounded border-slate-300 text-[#2D4F2E] focus:ring-[#2D4F2E]">
                             <span>نشطة ومعروضة بالتطبيق</span>
@@ -2583,12 +2561,11 @@
                     </div>
                 </div>
 
-                <!-- City Zone & Geofence Section -->
-                <div class="bg-slate-50 border border-slate-200 p-4 rounded-xl space-y-3" id="city-map-section">
-                    <div class="flex items-center justify-between flex-wrap gap-2 pb-2 border-b border-slate-200">
-                        <div class="flex items-center gap-2">
+                <div class="kuba-section" id="city-map-section">
+                    <div class="kuba-section-head">
+                        <div class="kuba-section-title">
                             <i class="fas fa-draw-polygon text-[#2D4F2E] text-xs"></i>
-                            <span class="text-xs font-bold text-slate-900">نطاق المدينة الجغرافي (City Zone Boundary)</span>
+                            <span>نطاق المدينة على الخريطة</span>
                         </div>
                         <div class="flex items-center gap-1.5 flex-wrap">
                             <span id="city-zone-points-count" class="badge bg-slate-200 text-slate-700 text-[10px]">0 نقاط</span>
@@ -2616,42 +2593,23 @@
                         </div>
                     </div>
 
-                    <p class="text-[11px] text-slate-500 leading-relaxed">
-                        حدد نطاق المدينة على الخريطة لوضع الحدود الإقليمية التي تقع بداخلها المناطق والشاليهات والإعلانات.
-                    </p>
-
-                    <!-- Coordinates Input Bar -->
-                    <div id="city-map-box" class="relative rounded-xl border border-slate-300 bg-white p-2.5 shadow-sm space-y-2">
-                        <div class="bg-slate-50 border border-slate-200 p-2.5 rounded-lg flex flex-wrap items-end gap-2 text-xs">
-                            <div class="flex-1 min-w-[130px]">
-                                <label class="block text-[11px] font-semibold text-slate-700 mb-1">خط العرض (Latitude)</label>
-                                <div class="relative">
-                                    <input type="text" id="city-nav-latitude" class="form-input text-xs ps-7 py-1.5 w-full bg-white" placeholder="مثال: 27.041086" onkeydown="if(event.key==='Enter') goToCityCoordinates();" onpaste="handleCityCoordPaste(event)">
-                                    <i class="fas fa-arrows-up-down absolute top-2.5 start-2 text-slate-400 text-[11px]"></i>
-                                </div>
+                    <div id="city-map-box" class="relative rounded-xl border border-slate-300 bg-white p-2 shadow-sm space-y-2">
+                        <div class="kuba-map-row-nav text-xs">
+                            <div>
+                                <label class="block text-[11px] font-semibold text-slate-700 mb-1">خط العرض</label>
+                                <input type="text" id="city-nav-latitude" class="form-input text-xs w-full bg-white" placeholder="27.041086" onkeydown="if(event.key==='Enter') goToCityCoordinates();" onpaste="handleCityCoordPaste(event)">
                             </div>
-                            <div class="flex-1 min-w-[130px]">
-                                <label class="block text-[11px] font-semibold text-slate-700 mb-1">خط الطول (Longitude)</label>
-                                <div class="relative">
-                                    <input type="text" id="city-nav-longitude" class="form-input text-xs ps-7 py-1.5 w-full bg-white" placeholder="مثال: 33.891272" onkeydown="if(event.key==='Enter') goToCityCoordinates();" onpaste="handleCityCoordPaste(event)">
-                                    <i class="fas fa-arrows-left-right absolute top-2.5 start-2 text-slate-400 text-[11px]"></i>
-                                </div>
+                            <div>
+                                <label class="block text-[11px] font-semibold text-slate-700 mb-1">خط الطول</label>
+                                <input type="text" id="city-nav-longitude" class="form-input text-xs w-full bg-white" placeholder="33.891272" onkeydown="if(event.key==='Enter') goToCityCoordinates();" onpaste="handleCityCoordPaste(event)">
                             </div>
-                            <div class="flex items-center gap-1.5">
-                                <button type="button" onclick="goToCityCoordinates()" class="bg-[#2D4F2E] hover:bg-[#223e23] text-white text-xs px-3 py-1.5 rounded-lg transition font-medium flex items-center gap-1 shadow-sm cursor-pointer">
-                                    <i class="fas fa-crosshairs text-[11px]"></i>
-                                    <span>انتقال</span>
-                                </button>
-                                <button type="button" onclick="addCityPointFromInputs()" class="bg-white border border-[#2D4F2E] text-[#2D4F2E] hover:bg-[#eaf1ea] text-xs px-2.5 py-1.5 rounded-lg transition font-medium flex items-center gap-1 shadow-sm cursor-pointer">
-                                    <i class="fas fa-plus text-[11px]"></i>
-                                    <span>إضافة نقطة</span>
-                                </button>
-                            </div>
+                            <button type="button" onclick="goToCityCoordinates()" class="bg-[#2D4F2E] hover:bg-[#223e23] text-white text-xs px-3 py-1.5 rounded-lg whitespace-nowrap">انتقال</button>
+                            <button type="button" onclick="addCityPointFromInputs()" class="bg-white border border-[#2D4F2E] text-[#2D4F2E] hover:bg-[#eaf1ea] text-xs px-2.5 py-1.5 rounded-lg whitespace-nowrap">إضافة نقطة</button>
                         </div>
 
                         <!-- Map Canvas Container -->
                         <div class="relative rounded-lg overflow-hidden border border-slate-200">
-                            <div id="city-zone-map" class="kuba-map-canvas w-full h-72 rounded-lg bg-slate-100 transition-all duration-300" style="z-index: 1;"></div>
+                            <div id="city-zone-map" class="kuba-map-canvas w-full h-56 rounded-lg bg-slate-100 transition-all duration-300" style="z-index: 1;"></div>
                             <button type="button" id="city-map-open-full-btn" class="kuba-map-open-full" onclick="toggleMapFullscreen('city')">
                                 <i class="fas fa-expand"></i>
                                 <span>فتح الخريطة كاملة</span>
@@ -2667,18 +2625,14 @@
 
                 <div>
                     <label class="block text-xs font-semibold text-slate-700 mb-1">صورة المدينة / الوجهة</label>
-                    <div class="space-y-2">
-                        <input type="file" id="city-modal-image-file" accept="image/*" class="form-input text-xs p-2">
-                        <div class="relative flex items-center">
-                            <span class="text-[11px] text-slate-400 bg-white px-2 absolute right-3">أو رابط صورة مباشر</span>
-                            <div class="w-full border-t border-slate-200"></div>
-                        </div>
-                        <input type="url" id="city-modal-image-url" class="form-input text-xs" placeholder="https://example.com/city.jpg">
+                    <div class="kuba-form-grid kuba-form-grid-2">
+                        <input type="file" id="city-modal-image-file" accept="image/*" class="form-input text-xs p-1.5">
+                        <input type="url" id="city-modal-image-url" class="form-input text-xs" placeholder="أو رابط صورة مباشر">
                     </div>
                     <div id="city-modal-preview" class="mt-2"></div>
                 </div>
 
-                <div class="flex justify-end gap-2 pt-4 border-t border-slate-100">
+                <div class="flex justify-end gap-2 pt-2 border-t border-slate-100">
                     <button type="button" onclick="closeModal('city-modal')" class="btn-secondary text-xs">إلغاء</button>
                     <button type="submit" class="gold-btn text-xs">حفظ المدينة</button>
                 </div>
@@ -2688,21 +2642,20 @@
 
     <!-- ─── REGION (AREA) MODAL (ADD / EDIT) ─────────────────────────────────── -->
     <div id="region-modal" class="modal-overlay">
-        <div class="modal-content p-6 bg-white max-w-2xl">
-            <div class="flex items-center justify-between pb-4 mb-4 border-b border-slate-100">
+        <div class="modal-content modal-wide kuba-compact-form bg-white">
+            <div class="kuba-form-head flex items-center justify-between border-b border-slate-100">
                 <h3 id="region-modal-title" class="font-bold text-slate-900 text-base" data-i18n="addRegion">إضافة منطقة جديدة</h3>
                 <button onclick="closeModal('region-modal')" class="text-slate-400 hover:text-slate-700 text-xl font-bold">&times;</button>
             </div>
 
-            <form id="region-form" class="space-y-4">
-                <div>
-                    <label class="block text-xs font-semibold text-slate-700 mb-1">المدينة التابعة لها (Parent City) *</label>
-                    <select id="region-modal-city" required class="form-select text-xs">
-                        <option value="">-- اختر المدينة التابعة لها --</option>
-                    </select>
-                </div>
-
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <form id="region-form" class="kuba-form-stack">
+                <div class="kuba-form-grid kuba-form-grid-4">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">المدينة التابعة لها *</label>
+                        <select id="region-modal-city" required class="form-select text-xs">
+                            <option value="">-- اختر المدينة --</option>
+                        </select>
+                    </div>
                     <div>
                         <label class="block text-xs font-semibold text-slate-700 mb-1">اسم المنطقة (English) *</label>
                         <input type="text" id="region-modal-name" required class="form-input text-xs" dir="ltr" placeholder="Jamaran, Old Town...">
@@ -2711,27 +2664,21 @@
                         <label class="block text-xs font-semibold text-slate-700 mb-1">اسم المنطقة (عربي)</label>
                         <input type="text" id="region-modal-name-ar" class="form-input text-xs" placeholder="جمران، الأولد تاون...">
                     </div>
-                </div>
-
-                <div class="grid grid-cols-2 gap-3">
                     <div>
                         <label class="block text-xs font-semibold text-slate-700 mb-1" data-i18n="order">الترتيب</label>
                         <input type="number" id="region-modal-order" value="0" min="0" class="form-input text-xs">
                     </div>
-                    <div class="flex items-center pt-5">
-                        <label class="flex items-center gap-2 cursor-pointer text-xs text-slate-700 font-medium">
-                            <input type="checkbox" id="region-modal-active" checked class="rounded border-slate-300 text-[#2D4F2E] focus:ring-[#2D4F2E]">
-                            <span data-i18n="active">نشط ومعروض للمستخدمين</span>
-                        </label>
-                    </div>
                 </div>
+                <label class="flex items-center gap-2 cursor-pointer text-xs text-slate-700 font-medium">
+                    <input type="checkbox" id="region-modal-active" checked class="rounded border-slate-300 text-[#2D4F2E] focus:ring-[#2D4F2E]">
+                    <span data-i18n="active">نشط ومعروض للمستخدمين</span>
+                </label>
 
-                <!-- Region Zone & Geofence (Polygon / Circle) Section -->
-                <div class="bg-slate-50 border border-slate-200 p-4 rounded-xl space-y-3" id="region-map-section">
-                    <div class="flex items-center justify-between flex-wrap gap-2 pb-2 border-b border-slate-200">
-                        <div class="flex items-center gap-2">
+                <div class="kuba-section" id="region-map-section">
+                    <div class="kuba-section-head">
+                        <div class="kuba-section-title">
                             <i class="fas fa-draw-polygon text-[#2D4F2E] text-xs"></i>
-                            <span class="text-xs font-bold text-slate-900">نطاق المنطقة الجغرافي (Zone Boundary)</span>
+                            <span>نطاق المنطقة على الخريطة</span>
                         </div>
                         <div class="flex items-center gap-1.5 flex-wrap">
                             <span id="region-zone-points-count" class="badge bg-slate-200 text-slate-700 text-[10px]">0 نقاط</span>
@@ -2759,47 +2706,23 @@
                         </div>
                     </div>
 
-                    <p class="text-[11px] text-slate-500 leading-relaxed">
-                        انقر على الخريطة لوضع نقاط متتالية حول حدود المنطقة، أو اكتب الإحداثيات (خط العرض وخط الطول) أدناه للانتقال لموقع المنطقة فوراً أو إضافتها كنقطة في النطاق.
-                    </p>
-
-                    <!-- Region Map Box Wrapper -->
-                    <div id="region-map-box" class="relative rounded-xl border border-slate-300 bg-white p-2.5 shadow-sm space-y-2">
-                        <!-- Coordinates Input Bar -->
-                        <div class="bg-slate-50 border border-slate-200 p-2.5 rounded-lg flex flex-wrap items-end gap-2 text-xs">
-                            <div class="flex-1 min-w-[130px]">
-                                <label class="block text-[11px] font-semibold text-slate-700 mb-1">
-                                    خط العرض (Latitude)
-                                </label>
-                                <div class="relative">
-                                    <input type="text" id="region-nav-latitude" class="form-input text-xs ps-7 py-1.5 w-full bg-white" placeholder="مثال: 27.864442" onkeydown="if(event.key==='Enter') goToRegionCoordinates();" onpaste="handleRegionCoordPaste(event)">
-                                    <i class="fas fa-arrows-up-down absolute top-2.5 start-2 text-slate-400 text-[11px]"></i>
-                                </div>
+                    <div id="region-map-box" class="relative rounded-xl border border-slate-300 bg-white p-2 shadow-sm space-y-2">
+                        <div class="kuba-map-row-nav text-xs">
+                            <div>
+                                <label class="block text-[11px] font-semibold text-slate-700 mb-1">خط العرض</label>
+                                <input type="text" id="region-nav-latitude" class="form-input text-xs w-full bg-white" placeholder="27.864442" onkeydown="if(event.key==='Enter') goToRegionCoordinates();" onpaste="handleRegionCoordPaste(event)">
                             </div>
-                            <div class="flex-1 min-w-[130px]">
-                                <label class="block text-[11px] font-semibold text-slate-700 mb-1">
-                                    خط الطول (Longitude)
-                                </label>
-                                <div class="relative">
-                                    <input type="text" id="region-nav-longitude" class="form-input text-xs ps-7 py-1.5 w-full bg-white" placeholder="مثال: 34.295447" onkeydown="if(event.key==='Enter') goToRegionCoordinates();" onpaste="handleRegionCoordPaste(event)">
-                                    <i class="fas fa-arrows-left-right absolute top-2.5 start-2 text-slate-400 text-[11px]"></i>
-                                </div>
+                            <div>
+                                <label class="block text-[11px] font-semibold text-slate-700 mb-1">خط الطول</label>
+                                <input type="text" id="region-nav-longitude" class="form-input text-xs w-full bg-white" placeholder="34.295447" onkeydown="if(event.key==='Enter') goToRegionCoordinates();" onpaste="handleRegionCoordPaste(event)">
                             </div>
-                            <div class="flex items-center gap-1.5">
-                                <button type="button" onclick="goToRegionCoordinates()" class="bg-[#2D4F2E] hover:bg-[#223e23] text-white text-xs px-3 py-1.5 rounded-lg transition font-medium flex items-center gap-1 shadow-sm cursor-pointer" title="الانتقال إلى هذا الموقع على الخريطة">
-                                    <i class="fas fa-crosshairs text-[11px]"></i>
-                                    <span>انتقال للموقع</span>
-                                </button>
-                                <button type="button" onclick="addRegionPointFromInputs()" class="bg-white border border-[#2D4F2E] text-[#2D4F2E] hover:bg-[#eaf1ea] text-xs px-2.5 py-1.5 rounded-lg transition font-medium flex items-center gap-1 shadow-sm cursor-pointer" title="إضافة هذه الإحداثيات كنقطة في النطاق">
-                                    <i class="fas fa-plus text-[11px]"></i>
-                                    <span>إضافة كنقطة</span>
-                                </button>
-                            </div>
+                            <button type="button" onclick="goToRegionCoordinates()" class="bg-[#2D4F2E] hover:bg-[#223e23] text-white text-xs px-3 py-1.5 rounded-lg whitespace-nowrap">انتقال</button>
+                            <button type="button" onclick="addRegionPointFromInputs()" class="bg-white border border-[#2D4F2E] text-[#2D4F2E] hover:bg-[#eaf1ea] text-xs px-2.5 py-1.5 rounded-lg whitespace-nowrap">إضافة نقطة</button>
                         </div>
 
                         <!-- Map Canvas Container -->
                         <div class="relative rounded-lg overflow-hidden border border-slate-200">
-                            <div id="region-zone-map" class="kuba-map-canvas w-full h-72 rounded-lg bg-slate-100 transition-all duration-300" style="z-index: 1;"></div>
+                            <div id="region-zone-map" class="kuba-map-canvas w-full h-56 rounded-lg bg-slate-100 transition-all duration-300" style="z-index: 1;"></div>
                             <button type="button" id="region-map-open-full-btn" class="kuba-map-open-full" onclick="toggleMapFullscreen('region')">
                                 <i class="fas fa-expand"></i>
                                 <span>فتح الخريطة كاملة</span>
@@ -2815,19 +2738,15 @@
 
                 <div>
                     <label class="block text-xs font-semibold text-slate-700 mb-1" data-i18n="regionImage">صورة المنطقة</label>
-                    <div class="space-y-2">
-                        <input type="file" id="region-modal-image-file" accept="image/*" onchange="previewRegionImageFile(this)" class="form-input text-xs p-2">
-                        <div class="relative flex items-center">
-                            <span class="text-[11px] text-slate-400 bg-white px-2 absolute right-3">أو رابط صورة مباشر</span>
-                            <div class="w-full border-t border-slate-200"></div>
-                        </div>
-                        <input type="url" id="region-modal-image-url" oninput="previewRegionImageUrl(this.value)" class="form-input text-xs" placeholder="https://example.com/region.jpg">
+                    <div class="kuba-form-grid kuba-form-grid-2">
+                        <input type="file" id="region-modal-image-file" accept="image/*" onchange="previewRegionImageFile(this)" class="form-input text-xs p-1.5">
+                        <input type="url" id="region-modal-image-url" oninput="previewRegionImageUrl(this.value)" class="form-input text-xs" placeholder="أو رابط صورة مباشر">
                     </div>
                     <input type="hidden" id="region-modal-image-current" value="">
                     <div id="region-modal-preview" class="mt-2"></div>
                 </div>
 
-                <div class="flex justify-end gap-2 pt-4 border-t border-slate-100">
+                <div class="flex justify-end gap-2 pt-2 border-t border-slate-100">
                     <button type="button" onclick="closeModal('region-modal')" class="btn-secondary text-xs" data-i18n="cancel">إلغاء</button>
                     <button type="submit" class="gold-btn text-xs" data-i18n="save">حفظ المنطقة</button>
                 </div>
@@ -2872,14 +2791,14 @@
 
     <!-- ─── UNIT TYPE MODAL (ADD / EDIT) ─────────────────────────────────── -->
     <div id="unit-type-modal" class="modal-overlay">
-        <div class="modal-content p-6 bg-white max-w-lg">
-            <div class="flex items-center justify-between pb-4 mb-4 border-b border-slate-100">
+        <div class="modal-content kuba-compact-form bg-white max-w-xl">
+            <div class="kuba-form-head flex items-center justify-between border-b border-slate-100">
                 <h3 id="unit-type-modal-title" class="font-bold text-slate-900 text-base">إضافة نوع وحدة جديد</h3>
                 <button onclick="closeModal('unit-type-modal')" class="text-slate-400 hover:text-slate-700 text-xl font-bold">&times;</button>
             </div>
 
-            <form id="unit-type-form" class="space-y-4">
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <form id="unit-type-form" class="kuba-form-stack">
+                <div class="kuba-form-grid kuba-form-grid-4">
                     <div>
                         <label class="block text-xs font-semibold text-slate-700 mb-1">اسم النوع (English) *</label>
                         <input type="text" id="unit-type-modal-name" required class="form-input text-xs" dir="ltr" placeholder="Chalet, Yacht, Golf Cart...">
@@ -2888,44 +2807,12 @@
                         <label class="block text-xs font-semibold text-slate-700 mb-1">الاسم بالعربية *</label>
                         <input type="text" id="unit-type-modal-name-ar" class="form-input text-xs" placeholder="شاليه، يخت، جولف كار...">
                     </div>
-                </div>
-
-                <div>
-                    <label class="block text-xs font-semibold text-slate-700 mb-1">الأقسام المرتبطة</label>
-                    <select id="unit-type-modal-categories" multiple class="form-select text-xs h-24" title="اضغط Ctrl لاختيار أكثر من قسم">
-                    </select>
-                    <p class="text-[11px] text-slate-400 mt-1">اضغط Ctrl (أو Cmd) لاختيار أكثر من قسم ينتمي إليه هذا النوع.</p>
-                </div>
-
-                <div>
-                    <label class="block text-xs font-semibold text-slate-700 mb-1">وحدات التسعير المتاحة</label>
-                    <div class="grid grid-cols-2 sm:grid-cols-3 gap-2 text-xs text-slate-700 bg-slate-50 p-2.5 rounded border border-slate-200">
-                        <label class="flex items-center gap-1.5 cursor-pointer">
-                            <input type="checkbox" name="unit-type-pricing-unit" value="per_night" checked class="rounded text-[#2D4F2E]">
-                            <span>بالليلة (Per Night)</span>
-                        </label>
-                        <label class="flex items-center gap-1.5 cursor-pointer">
-                            <input type="checkbox" name="unit-type-pricing-unit" value="per_hour" class="rounded text-[#2D4F2E]">
-                            <span>بالساعة (Per Hour)</span>
-                        </label>
-                        <label class="flex items-center gap-1.5 cursor-pointer">
-                            <input type="checkbox" name="unit-type-pricing-unit" value="per_day" class="rounded text-[#2D4F2E]">
-                            <span>باليوم (Per Day)</span>
-                        </label>
-                        <label class="flex items-center gap-1.5 cursor-pointer">
-                            <input type="checkbox" name="unit-type-pricing-unit" value="per_trip" class="rounded text-[#2D4F2E]">
-                            <span>بالرحلة (Per Trip)</span>
-                        </label>
-                        <label class="flex items-center gap-1.5 cursor-pointer">
-                            <input type="checkbox" name="unit-type-pricing-unit" value="fixed" class="rounded text-[#2D4F2E]">
-                            <span>سعر ثابت (Fixed)</span>
-                        </label>
-                    </div>
-                </div>
-
-                <div class="grid grid-cols-2 gap-3">
                     <div>
-                        <label class="block text-xs font-semibold text-slate-700 mb-1">وحدة التسعير الافتراضية</label>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">الترتيب</label>
+                        <input type="number" id="unit-type-modal-order" value="0" min="0" class="form-input text-xs">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">التسعير الافتراضي</label>
                         <select id="unit-type-modal-default-unit" class="form-select text-xs">
                             <option value="per_night">بالليلة</option>
                             <option value="per_hour">بالساعة</option>
@@ -2934,13 +2821,42 @@
                             <option value="fixed">سعر ثابت</option>
                         </select>
                     </div>
+                </div>
+
+                <div class="kuba-form-grid kuba-form-grid-2">
                     <div>
-                        <label class="block text-xs font-semibold text-slate-700 mb-1">الترتيب</label>
-                        <input type="number" id="unit-type-modal-order" value="0" min="0" class="form-input text-xs">
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">الأقسام المرتبطة</label>
+                        <select id="unit-type-modal-categories" multiple class="form-select text-xs h-20" title="اضغط Ctrl لاختيار أكثر من قسم">
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">وحدات التسعير المتاحة</label>
+                        <div class="grid grid-cols-2 gap-1.5 text-xs text-slate-700 bg-slate-50 p-2 rounded border border-slate-200">
+                            <label class="flex items-center gap-1.5 cursor-pointer">
+                                <input type="checkbox" name="unit-type-pricing-unit" value="per_night" checked class="rounded text-[#2D4F2E]">
+                                <span>بالليلة</span>
+                            </label>
+                            <label class="flex items-center gap-1.5 cursor-pointer">
+                                <input type="checkbox" name="unit-type-pricing-unit" value="per_hour" class="rounded text-[#2D4F2E]">
+                                <span>بالساعة</span>
+                            </label>
+                            <label class="flex items-center gap-1.5 cursor-pointer">
+                                <input type="checkbox" name="unit-type-pricing-unit" value="per_day" class="rounded text-[#2D4F2E]">
+                                <span>باليوم</span>
+                            </label>
+                            <label class="flex items-center gap-1.5 cursor-pointer">
+                                <input type="checkbox" name="unit-type-pricing-unit" value="per_trip" class="rounded text-[#2D4F2E]">
+                                <span>بالرحلة</span>
+                            </label>
+                            <label class="flex items-center gap-1.5 cursor-pointer">
+                                <input type="checkbox" name="unit-type-pricing-unit" value="fixed" class="rounded text-[#2D4F2E]">
+                                <span>سعر ثابت</span>
+                            </label>
+                        </div>
                     </div>
                 </div>
 
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div class="kuba-form-grid kuba-form-grid-2">
                     <div>
                         <label class="block text-xs font-semibold text-slate-700 mb-1">الوصف (English)</label>
                         <textarea id="unit-type-modal-description" rows="2" class="form-textarea text-xs" dir="ltr" placeholder="Short description..."></textarea>
@@ -2958,7 +2874,7 @@
                     </label>
                 </div>
 
-                <div class="flex justify-end gap-2 pt-4 border-t border-slate-100">
+                <div class="flex justify-end gap-2 pt-2 border-t border-slate-100">
                     <button type="button" onclick="closeModal('unit-type-modal')" class="btn-secondary text-xs" data-i18n="cancel">إلغاء</button>
                     <button type="submit" class="gold-btn text-xs" data-i18n="save">حفظ نوع الوحدة</button>
                 </div>
@@ -3083,33 +2999,30 @@
 
     <!-- ─── ATTRIBUTE MODAL (ADD / EDIT) ───────────────────────────────────── -->
     <div id="attribute-modal" class="modal-overlay">
-        <div class="modal-content p-6 bg-white max-w-lg">
-            <div class="flex items-center justify-between pb-4 mb-4 border-b border-slate-100">
+        <div class="modal-content kuba-compact-form bg-white max-w-2xl">
+            <div class="kuba-form-head flex items-center justify-between border-b border-slate-100">
                 <h3 id="attribute-modal-title" class="font-bold text-slate-900 text-base">إضافة خاصية جديدة</h3>
                 <button onclick="closeModal('attribute-modal')" class="text-slate-400 hover:text-slate-700 text-xl font-bold">&times;</button>
             </div>
 
-            <form id="attribute-form" class="space-y-4">
+            <form id="attribute-form" class="kuba-form-stack">
                 <input type="hidden" id="attr-modal-unit-type-id">
 
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div class="kuba-form-grid kuba-form-grid-4">
                     <div>
                         <label class="block text-xs font-semibold text-slate-700 mb-1">اسم الخاصية (English)</label>
-                        <input type="text" id="attr-modal-name" required class="form-input text-xs" placeholder="مثال: Number of Guests, Bedrooms...">
+                        <input type="text" id="attr-modal-name" required class="form-input text-xs" placeholder="Number of Guests">
                     </div>
                     <div>
                         <label class="block text-xs font-semibold text-slate-700 mb-1">الاسم بالعربية</label>
-                        <input type="text" id="attr-modal-name-ar" class="form-input text-xs" placeholder="مثال: عدد النزلاء، عدد الغرف...">
+                        <input type="text" id="attr-modal-name-ar" class="form-input text-xs" placeholder="عدد النزلاء">
                     </div>
-                </div>
-
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
-                        <label class="block text-xs font-semibold text-slate-700 mb-1">مفتاح الخاصية الثابت (Key)</label>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">المفتاح (Key)</label>
                         <input type="text" id="attr-modal-key" required class="form-input text-xs font-mono" placeholder="guests, rooms, has_pool...">
                     </div>
                     <div>
-                        <label class="block text-xs font-semibold text-slate-700 mb-1">نوع البيانات (Data Type)</label>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">نوع البيانات</label>
                         <select id="attr-modal-datatype" onchange="toggleAttributeOptionsInput()" class="form-select text-xs">
                             <option value="string">نص (String)</option>
                             <option value="number">رقم (Number)</option>
@@ -3121,19 +3034,18 @@
                     </div>
                 </div>
 
-                <div id="attr-options-container" class="hidden space-y-2">
+                <div id="attr-options-container" class="hidden kuba-form-grid kuba-form-grid-2">
                     <div>
-                        <label class="block text-xs font-semibold text-slate-700 mb-1">الخيارات (English، مفصولة بفاصلة)</label>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">الخيارات (English)</label>
                         <input type="text" id="attr-modal-options" class="form-input text-xs" dir="ltr" placeholder="King Bed, Twin Beds, Sofa Bed">
                     </div>
                     <div>
-                        <label class="block text-xs font-semibold text-slate-700 mb-1">الخيارات (عربي، مفصولة بفاصلة)</label>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">الخيارات (عربي)</label>
                         <input type="text" id="attr-modal-options-ar" class="form-input text-xs" placeholder="سرير مزدوج, سريرين مفردين, أريكة سرير">
                     </div>
-                    <p class="text-[11px] text-slate-400">رتّب الخيار العربي مقابل نفس ترتيب الخيار الإنجليزي.</p>
                 </div>
 
-                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                <div class="kuba-form-grid kuba-form-grid-4">
                     <div>
                         <label class="block text-xs font-semibold text-slate-700 mb-1">الوحدة (English)</label>
                         <input type="text" id="attr-modal-unit" class="form-input text-xs" dir="ltr" placeholder="m², guest, cabin...">
@@ -3152,7 +3064,7 @@
                     </div>
                 </div>
 
-                <div class="grid grid-cols-2 sm:grid-cols-3 gap-2 pt-2 border-t border-slate-100 text-xs">
+                <div class="kuba-form-grid kuba-form-grid-3 pt-1 text-xs">
                     <label class="flex items-center gap-1.5 cursor-pointer font-medium text-slate-700">
                         <input type="checkbox" id="attr-modal-required" class="rounded text-[#2D4F2E]">
                         <span>خاصية مطلوبة (Required)</span>
@@ -3167,7 +3079,7 @@
                     </label>
                 </div>
 
-                <div class="flex justify-end gap-2 pt-4 border-t border-slate-100">
+                <div class="flex justify-end gap-2 pt-2 border-t border-slate-100">
                     <button type="button" onclick="closeModal('attribute-modal')" class="btn-secondary text-xs" data-i18n="cancel">إلغاء</button>
                     <button type="submit" class="gold-btn text-xs" data-i18n="save">حفظ الخاصية</button>
                 </div>
@@ -3194,15 +3106,15 @@
 
     <!-- ─── ADVERTISEMENT MODAL (ADD / EDIT) - FULLY UPGRADED ──────────────── -->
     <div id="advertisement-modal" class="modal-overlay">
-        <div class="modal-content p-6 bg-white max-w-2xl">
-            <div class="flex items-center justify-between pb-4 mb-4 border-b border-slate-100">
+        <div class="modal-content modal-wide kuba-compact-form bg-white">
+            <div class="kuba-form-head flex items-center justify-between border-b border-slate-100">
                 <h3 id="advertisement-modal-title" class="font-bold text-slate-900 text-base" data-i18n="addAdvertisement">إضافة إعلان جديد</h3>
                 <button onclick="closeModal('advertisement-modal')" class="text-slate-400 hover:text-slate-700 text-xl font-bold">&times;</button>
             </div>
 
-            <form id="advertisement-form" class="space-y-4">
+            <form id="advertisement-form" class="kuba-form-stack">
                 <!-- 1. Basic Info -->
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div class="kuba-form-grid kuba-form-grid-3">
                     <div>
                         <label class="block text-xs font-semibold text-slate-700 mb-1">عنوان الإعلان (English) *</label>
                         <input type="text" id="ad-modal-title" required class="form-input text-xs" dir="ltr" placeholder="Luxury sea-view chalet">
@@ -3211,8 +3123,6 @@
                         <label class="block text-xs font-semibold text-slate-700 mb-1">عنوان الإعلان (عربي)</label>
                         <input type="text" id="ad-modal-title-ar" class="form-input text-xs" placeholder="شاليه فاخر بفيو بحري">
                     </div>
-                </div>
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
                         <div class="flex items-center justify-between mb-1">
                             <label class="text-xs font-semibold text-slate-700">صاحب الإعلان (Owner)</label>
@@ -3226,7 +3136,7 @@
                     </div>
                 </div>
 
-                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                <div class="kuba-form-grid kuba-form-grid-4">
                     <div>
                         <label class="block text-xs font-semibold text-slate-700 mb-1">التصنيف (Category) *</label>
                         <select id="ad-modal-category" required class="form-select text-xs">
@@ -3257,123 +3167,111 @@
                 </div>
 
                 <!-- 2. Dynamic Attributes Section (Generated dynamically based on selected Unit Type) -->
-                <div id="ad-attributes-wrapper" class="hidden bg-[#f4f7f4] border border-[#c2d6c3] p-4 rounded-xl space-y-3">
-                    <div class="flex items-center justify-between pb-2 border-b border-[#c2d6c3]">
-                        <div class="flex items-center gap-2">
+                <div id="ad-attributes-wrapper" class="hidden kuba-section space-y-2">
+                    <div class="kuba-section-head">
+                        <div class="kuba-section-title">
                             <i class="fas fa-sliders text-[#2D4F2E] text-xs"></i>
-                            <span class="text-xs font-bold text-slate-900">خصائص نوع الوحدة المحدد</span>
+                            <span>خصائص نوع الوحدة المحدد</span>
                         </div>
-                        <span class="text-[11px] text-slate-500" id="ad-attr-helper-text">يتم ملء الخصائص بحسب مواصفات الوحدة</span>
+                        <span class="text-[11px] text-slate-500" id="ad-attr-helper-text">حسب مواصفات الوحدة</span>
                     </div>
-                    <div id="ad-dynamic-attributes-container" class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+                    <div id="ad-dynamic-attributes-container" class="kuba-form-grid kuba-form-grid-4 text-xs">
                         <!-- Injected via JavaScript -->
                     </div>
                 </div>
 
                 <!-- 3. Advanced Pricing & Discounts Section -->
-                <div class="bg-slate-50 border border-slate-200 p-4 rounded-xl space-y-3">
-                    <div class="flex items-center justify-between pb-2 border-b border-slate-200">
-                        <div class="flex items-center gap-2">
+                <div class="kuba-section">
+                    <div class="kuba-section-head">
+                        <div class="kuba-section-title">
                             <i class="fas fa-tag text-[#2D4F2E] text-xs"></i>
-                            <span class="text-xs font-bold text-slate-900">التسعير والخصومات</span>
+                            <span>التسعير والخصومات</span>
                         </div>
                         <span class="badge badge-brand text-[10px]" id="ad-pricing-summary-badge">السعر النهائي: 0 ج.م</span>
                     </div>
 
-                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <div class="kuba-form-grid kuba-form-grid-6">
                         <div>
-                            <label class="block text-xs font-semibold text-slate-700 mb-1">السعر الأساسي (جنيه مصري) *</label>
-                            <input type="number" id="ad-modal-base-price" oninput="calculateAdFinalPrice()" min="0" step="any" required class="form-input text-xs" placeholder="مثال: 4500">
-                            <p class="text-[10px] text-slate-500 mt-1">يتحفظ بالجنيه. التطبيق يعرض الجنيه للعربي، والدولار لأي لغة تانية حسب سعر اليوم.</p>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">السعر الأساسي *</label>
+                            <input type="number" id="ad-modal-base-price" oninput="calculateAdFinalPrice()" min="0" step="any" required class="form-input text-xs" placeholder="4500">
                         </div>
-
                         <div>
                             <label class="block text-xs font-semibold text-slate-700 mb-1">وحدة التسعير *</label>
                             <select id="ad-modal-pricing-unit" class="form-select text-xs">
-                                <option value="per_night">بالليلة (Per Night)</option>
-                                <option value="per_hour">بالساعة (Per Hour)</option>
-                                <option value="per_day">باليوم (Per Day)</option>
-                                <option value="per_trip">بالرحلة (Per Trip)</option>
-                                <option value="fixed">سعر ثابت (Fixed)</option>
+                                <option value="per_night">بالليلة</option>
+                                <option value="per_hour">بالساعة</option>
+                                <option value="per_day">باليوم</option>
+                                <option value="per_trip">بالرحلة</option>
+                                <option value="fixed">سعر ثابت</option>
                             </select>
                         </div>
-
                         <div>
-                            <label class="block text-xs font-semibold text-slate-700 mb-1">الحد الأدنى للحجز</label>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">الحد الأدنى</label>
                             <input type="number" id="ad-modal-min-duration" value="1" min="1" class="form-input text-xs">
                         </div>
-                    </div>
-
-                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
                         <div>
-                            <label class="block text-xs font-semibold text-slate-700 mb-1">نوع الخصم (اختياري)</label>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">نوع الخصم</label>
                             <select id="ad-modal-discount-type" onchange="calculateAdFinalPrice()" class="form-select text-xs">
                                 <option value="none">بدون خصم</option>
-                                <option value="percentage">نسبة مئوية (%)</option>
-                                <option value="fixed">مبلغ ثابت (ج.م)</option>
+                                <option value="percentage">نسبة %</option>
+                                <option value="fixed">مبلغ ثابت</option>
                             </select>
                         </div>
-
                         <div>
                             <label class="block text-xs font-semibold text-slate-700 mb-1">قيمة الخصم</label>
-                            <input type="number" id="ad-modal-discount-value" oninput="calculateAdFinalPrice()" value="0" min="0" step="any" class="form-input text-xs" placeholder="مثال: 15 أو 500">
+                            <input type="number" id="ad-modal-discount-value" oninput="calculateAdFinalPrice()" value="0" min="0" step="any" class="form-input text-xs" placeholder="15 أو 500">
                         </div>
-
                         <div>
-                            <label class="block text-xs font-semibold text-slate-700 mb-1">السعر النهائي بعد الخصم</label>
-                            <input type="number" id="ad-modal-final-price" readonly class="form-input text-xs bg-slate-100 font-bold text-[#2D4F2E]" placeholder="يُحسب تلقائياً">
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">السعر النهائي</label>
+                            <input type="number" id="ad-modal-final-price" readonly class="form-input text-xs bg-slate-100 font-bold text-[#2D4F2E]" placeholder="تلقائي">
                         </div>
                     </div>
 
-                    <div class="pt-3 border-t border-slate-200 space-y-3">
-                        <div class="text-xs font-bold text-slate-900">رسوم الإقامة والإضافات</div>
-                        <div class="grid grid-cols-1 sm:grid-cols-4 gap-3">
-                            <div>
-                                <label class="block text-xs font-semibold text-slate-700 mb-1">رسوم النظافة</label>
-                                <input type="number" id="ad-modal-cleaning-fee" min="0" step="any" class="form-input text-xs" placeholder="0">
-                            </div>
-                            <div>
-                                <label class="block text-xs font-semibold text-slate-700 mb-1">رسوم الخدمة %</label>
-                                <input type="number" id="ad-modal-service-percent" min="0" max="100" step="any" class="form-input text-xs" placeholder="5">
-                            </div>
-                            <div>
-                                <label class="block text-xs font-semibold text-slate-700 mb-1">الضريبة %</label>
-                                <input type="number" id="ad-modal-tax-percent" min="0" max="100" step="any" class="form-input text-xs" placeholder="10">
-                            </div>
-                            <div>
-                                <label class="block text-xs font-semibold text-slate-700 mb-1">اسم الضريبة (English)</label>
-                                <input type="text" id="ad-modal-tax-label" class="form-input text-xs" dir="ltr" placeholder="VAT">
-                            </div>
-                            <div>
-                                <label class="block text-xs font-semibold text-slate-700 mb-1">اسم الضريبة (عربي)</label>
-                                <input type="text" id="ad-modal-tax-label-ar" class="form-input text-xs" placeholder="ضريبة القيمة المضافة">
-                            </div>
+                    <div class="kuba-form-grid kuba-form-grid-6 mt-2">
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">رسوم النظافة</label>
+                            <input type="number" id="ad-modal-cleaning-fee" min="0" step="any" class="form-input text-xs" placeholder="0">
                         </div>
-                        <div class="grid grid-cols-1 sm:grid-cols-4 gap-3">
-                            <div>
-                                <label class="block text-xs font-semibold text-slate-700 mb-1">وقت الدخول</label>
-                                <input type="time" id="ad-modal-checkin" class="form-input text-xs">
-                            </div>
-                            <div>
-                                <label class="block text-xs font-semibold text-slate-700 mb-1">وقت الخروج</label>
-                                <input type="time" id="ad-modal-checkout" class="form-input text-xs">
-                            </div>
-                            <label class="flex items-end gap-2 text-xs font-semibold text-slate-700 pb-2">
-                                <input type="checkbox" id="ad-modal-breakfast" class="rounded border-slate-300">
-                                <span>الإفطار مشمول</span>
-                            </label>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">رسوم الخدمة %</label>
+                            <input type="number" id="ad-modal-service-percent" min="0" max="100" step="any" class="form-input text-xs" placeholder="5">
                         </div>
-                        <div class="space-y-2">
-                            <div class="flex items-center justify-between">
-                                <span class="text-xs font-semibold text-slate-700">وجبات وإضافات اختيارية</span>
-                                <button type="button" onclick="addStayAddonRow('ad-modal')" class="btn-secondary text-[11px] py-1 px-2">إضافة</button>
-                            </div>
-                            <div id="ad-modal-stay-addons" class="space-y-2"></div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">الضريبة %</label>
+                            <input type="number" id="ad-modal-tax-percent" min="0" max="100" step="any" class="form-input text-xs" placeholder="10">
                         </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">اسم الضريبة EN</label>
+                            <input type="text" id="ad-modal-tax-label" class="form-input text-xs" dir="ltr" placeholder="VAT">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">اسم الضريبة عربي</label>
+                            <input type="text" id="ad-modal-tax-label-ar" class="form-input text-xs" placeholder="ضريبة القيمة المضافة">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">وقت الدخول</label>
+                            <input type="time" id="ad-modal-checkin" class="form-input text-xs">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">وقت الخروج</label>
+                            <input type="time" id="ad-modal-checkout" class="form-input text-xs">
+                        </div>
+                        <label class="flex items-end gap-2 text-xs font-semibold text-slate-700 pb-2">
+                            <input type="checkbox" id="ad-modal-breakfast" class="rounded border-slate-300">
+                            <span>الإفطار مشمول</span>
+                        </label>
                     </div>
+                    <div class="mt-2 space-y-1.5">
+                        <div class="flex items-center justify-between">
+                            <span class="text-xs font-semibold text-slate-700">وجبات وإضافات اختيارية</span>
+                            <button type="button" onclick="addStayAddonRow('ad-modal')" class="btn-secondary text-[11px] py-1 px-2">إضافة</button>
+                        </div>
+                        <div id="ad-modal-stay-addons" class="space-y-2"></div>
+                    </div>
+                </div>
 
                 <!-- 4. Location & Address -->
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div class="kuba-form-grid kuba-form-grid-4">
                     <div>
                         <label class="block text-xs font-semibold text-slate-700 mb-1">الموقع (English)</label>
                         <input type="text" id="ad-modal-location" class="form-input text-xs" dir="ltr" placeholder="North Coast, km 124">
@@ -3393,11 +3291,11 @@
                 </div>
 
                 <!-- 4.1 Interactive Map & GPS Coordinates -->
-                <div class="bg-slate-50 border border-slate-200 p-4 rounded-xl space-y-3" id="ad-map-section">
-                    <div class="flex items-center justify-between flex-wrap gap-2 pb-2 border-b border-slate-200">
-                        <div class="flex items-center gap-2">
+                <div class="kuba-section" id="ad-map-section">
+                    <div class="kuba-section-head">
+                        <div class="kuba-section-title">
                             <i class="fas fa-map-location-dot text-[#2D4F2E] text-xs"></i>
-                            <span class="text-xs font-bold text-slate-900">الموقع الجغرافي على الخريطة (خط الطول والعرض)</span>
+                            <span>الموقع على الخريطة</span>
                         </div>
                         <div class="flex items-center gap-1.5 flex-wrap">
                             <button type="button" onclick="getCurrentLocationForAd()" class="text-[11px] bg-white border border-slate-300 text-slate-700 hover:text-[#2D4F2E] hover:border-[#2D4F2E] px-2.5 py-1 rounded-lg transition flex items-center gap-1 shadow-sm cursor-pointer" title="تحديد موقعي الحالي">
@@ -3406,7 +3304,7 @@
                             </button>
                             <button type="button" onclick="clearAdCoordinates()" class="text-[11px] bg-white border border-slate-300 text-slate-500 hover:text-red-600 hover:border-red-300 px-2.5 py-1 rounded-lg transition flex items-center gap-1 shadow-sm cursor-pointer" title="مسح الإحداثيات">
                                 <i class="fas fa-eraser"></i>
-                                <span>مسح الإحداثيات</span>
+                                <span>مسح</span>
                             </button>
                             <button type="button" onclick="toggleMapHeight('ad')" id="ad-map-height-btn" class="text-[11px] bg-white border border-slate-300 text-slate-700 hover:text-[#2D4F2E] hover:border-[#2D4F2E] px-2 py-1 rounded-lg transition flex items-center gap-1 shadow-sm cursor-pointer" title="توسيع ارتفاع الخريطة">
                                 <i class="fas fa-arrows-up-down text-slate-500"></i>
@@ -3419,53 +3317,29 @@
                         </div>
                     </div>
 
-                    <p class="text-[11px] text-slate-500 leading-relaxed">
-                        الصق رابط الإعلان أو خرائط جوجل لاستخراج الموقع، أو انقر على الخريطة. وضع القمر الصناعي يوضّح البيوت والمباني.
-                    </p>
-
-                    <!-- Map Box Wrapper -->
-                    <div id="ad-map-box" class="relative rounded-xl border border-slate-300 bg-white p-2.5 shadow-sm space-y-2">
-                        <div class="bg-slate-50 border border-slate-200 p-2.5 rounded-lg text-xs">
-                            <label class="block text-[11px] font-semibold text-slate-700 mb-1">رابط الإعلان / خرائط جوجل</label>
-                            <div class="flex flex-wrap gap-2">
-                                <input type="url" id="ad-modal-map-url" class="form-input text-xs flex-1 min-w-[220px] bg-white" dir="ltr" placeholder="https://maps.app.goo.gl/..." onpaste="handleAdCoordPaste(event)" onkeydown="if(event.key==='Enter'){event.preventDefault();applyAdMapUrlFromInput();}">
-                                <button type="button" onclick="applyAdMapUrlFromInput()" class="bg-[#2D4F2E] hover:bg-[#223e23] text-white text-xs px-3 py-1.5 rounded-lg transition font-medium flex items-center gap-1 shadow-sm cursor-pointer">
-                                    <i class="fas fa-link text-[11px]"></i>
-                                    <span>استخراج الموقع</span>
-                                </button>
-                            </div>
-                        </div>
-                        <!-- Coordinates Input Bar -->
-                        <div class="bg-slate-50 border border-slate-200 p-2.5 rounded-lg flex flex-wrap items-end gap-2 text-xs">
-                            <div class="flex-1 min-w-[140px]">
-                                <label class="block text-[11px] font-semibold text-slate-700 mb-1">
-                                    خط العرض (Latitude)
-                                </label>
-                                <div class="relative">
-                                    <input type="text" id="ad-modal-latitude" oninput="onAdCoordinateInput()" onpaste="handleAdCoordPaste(event)" onkeydown="if(event.key==='Enter') applyAdCoordinatesFromInputs();" class="form-input text-xs ps-7 py-1.5 w-full bg-white" placeholder="مثال: 30.044420">
-                                    <i class="fas fa-arrows-up-down absolute top-2.5 start-2 text-slate-400 text-[11px]"></i>
+                    <div id="ad-map-box" class="relative rounded-xl border border-slate-300 bg-white p-2 shadow-sm space-y-2">
+                        <div class="kuba-map-row text-xs">
+                            <div>
+                                <label class="block text-[11px] font-semibold text-slate-700 mb-1">رابط الإعلان / خرائط جوجل</label>
+                                <div class="flex gap-1.5">
+                                    <input type="url" id="ad-modal-map-url" class="form-input text-xs flex-1 bg-white" dir="ltr" placeholder="https://maps.app.goo.gl/..." onpaste="handleAdCoordPaste(event)" onkeydown="if(event.key==='Enter'){event.preventDefault();applyAdMapUrlFromInput();}">
+                                    <button type="button" onclick="applyAdMapUrlFromInput()" class="bg-[#2D4F2E] hover:bg-[#223e23] text-white text-xs px-2.5 py-1.5 rounded-lg whitespace-nowrap">استخراج</button>
                                 </div>
                             </div>
-                            <div class="flex-1 min-w-[140px]">
-                                <label class="block text-[11px] font-semibold text-slate-700 mb-1">
-                                    خط الطول (Longitude)
-                                </label>
-                                <div class="relative">
-                                    <input type="text" id="ad-modal-longitude" oninput="onAdCoordinateInput()" onpaste="handleAdCoordPaste(event)" onkeydown="if(event.key==='Enter') applyAdCoordinatesFromInputs();" class="form-input text-xs ps-7 py-1.5 w-full bg-white" placeholder="مثال: 31.235712">
-                                    <i class="fas fa-arrows-left-right absolute top-2.5 start-2 text-slate-400 text-[11px]"></i>
-                                </div>
+                            <div>
+                                <label class="block text-[11px] font-semibold text-slate-700 mb-1">خط العرض</label>
+                                <input type="text" id="ad-modal-latitude" oninput="onAdCoordinateInput()" onpaste="handleAdCoordPaste(event)" onkeydown="if(event.key==='Enter') applyAdCoordinatesFromInputs();" class="form-input text-xs w-full bg-white" placeholder="30.044420">
                             </div>
-                            <div class="flex items-center gap-1.5">
-                                <button type="button" onclick="applyAdCoordinatesFromInputs()" class="bg-[#2D4F2E] hover:bg-[#223e23] text-white text-xs px-3 py-1.5 rounded-lg transition font-medium flex items-center gap-1 shadow-sm cursor-pointer" title="الانتقال للموقع وتثبيت المؤشر">
-                                    <i class="fas fa-location-dot text-[11px]"></i>
-                                    <span>تثبيت وانتقال</span>
-                                </button>
+                            <div>
+                                <label class="block text-[11px] font-semibold text-slate-700 mb-1">خط الطول</label>
+                                <input type="text" id="ad-modal-longitude" oninput="onAdCoordinateInput()" onpaste="handleAdCoordPaste(event)" onkeydown="if(event.key==='Enter') applyAdCoordinatesFromInputs();" class="form-input text-xs w-full bg-white" placeholder="31.235712">
                             </div>
+                            <button type="button" onclick="applyAdCoordinatesFromInputs()" class="bg-[#2D4F2E] hover:bg-[#223e23] text-white text-xs px-3 py-1.5 rounded-lg whitespace-nowrap">تثبيت</button>
                         </div>
 
                         <!-- Map Canvas Container -->
                         <div class="relative rounded-lg overflow-hidden border border-slate-200">
-                            <div id="ad-map-picker" class="kuba-map-canvas w-full h-64 rounded-lg bg-slate-100 transition-all duration-300" style="z-index: 1;"></div>
+                            <div id="ad-map-picker" class="kuba-map-canvas w-full h-52 rounded-lg bg-slate-100 transition-all duration-300" style="z-index: 1;"></div>
                             <button type="button" id="ad-map-open-full-btn" class="kuba-map-open-full" onclick="toggleMapFullscreen('ad')">
                                 <i class="fas fa-expand"></i>
                                 <span>فتح الخريطة كاملة</span>
@@ -3479,6 +3353,7 @@
                 </div>
 
                 <!-- 5. Description -->
+                <div class="kuba-form-grid kuba-form-grid-2">
                 <div>
                     <label class="block text-xs font-semibold text-slate-700 mb-1">الوصف والتفاصيل (English)</label>
                     <div class="html-editor" data-html-editor="ad-modal-description">
@@ -3497,7 +3372,6 @@
                         <div class="html-editor-area" contenteditable="true" dir="ltr" data-placeholder="Write the unit details, services, and amenities..."></div>
                         <textarea id="ad-modal-description" class="hidden" tabindex="-1" aria-hidden="true"></textarea>
                     </div>
-                    <p class="text-[11px] text-slate-400 mt-1">خصائص نوع الوحدة بتنزل تلقائيًا مع الوصف في التطبيق حسب لغة الهيدر.</p>
                 </div>
                 <div>
                     <label class="block text-xs font-semibold text-slate-700 mb-1">الوصف والتفاصيل (عربي)</label>
@@ -3514,32 +3388,26 @@
                         <textarea id="ad-modal-description-ar" class="hidden" tabindex="-1" aria-hidden="true"></textarea>
                     </div>
                 </div>
+                </div>
 
-                <!-- 6. Main image -->
+                <div class="kuba-form-grid kuba-form-grid-2">
                 <div>
                     <label class="block text-xs font-semibold text-slate-700 mb-1">الصورة الأساسية</label>
-                    <p class="text-[11px] text-slate-400 mb-2">صورة الغلاف التي تظهر أولاً في الإعلان.</p>
-                    <div class="space-y-2">
-                        <input type="file" id="ad-modal-image-file" accept="image/jpeg,image/png,image/webp,image/gif" class="form-input text-xs p-2" onchange="previewAdMainImage(this)">
-                        <div class="relative flex items-center">
-                            <span class="text-[11px] text-slate-400 bg-white px-2 absolute right-3">أو رابط صورة مباشر</span>
-                            <div class="w-full border-t border-slate-200"></div>
-                        </div>
-                        <input type="url" id="ad-modal-image-url" class="form-input text-xs" placeholder="https://example.com/ad-image.jpg">
+                    <div class="kuba-form-grid kuba-form-grid-2">
+                        <input type="file" id="ad-modal-image-file" accept="image/jpeg,image/png,image/webp,image/gif" class="form-input text-xs p-1.5" onchange="previewAdMainImage(this)">
+                        <input type="url" id="ad-modal-image-url" class="form-input text-xs" placeholder="أو رابط صورة مباشر">
                     </div>
                     <div id="ad-modal-preview" class="mt-2"></div>
                 </div>
-
-                <!-- 7. Gallery -->
                 <div>
                     <div class="flex items-center justify-between mb-1">
                         <label class="block text-xs font-semibold text-slate-700">صور الجاليري</label>
                         <span class="text-[11px] font-bold text-[#2D4F2E]" id="ad-modal-gallery-count">0/4</span>
                     </div>
-                    <p class="text-[11px] text-slate-400 mb-2">صور إضافية لمعرض الإعلان، بحد أقصى 4. الصورة الأساسية لا تُحسب من هذا العدد.</p>
                     <div id="ad-modal-gallery-existing" class="flex flex-wrap gap-2 mb-2"></div>
-                    <input type="file" id="ad-modal-gallery-files" accept="image/jpeg,image/png,image/webp,image/gif" multiple class="form-input text-xs p-2" onchange="previewAdGalleryFiles(this)">
+                    <input type="file" id="ad-modal-gallery-files" accept="image/jpeg,image/png,image/webp,image/gif" multiple class="form-input text-xs p-1.5" onchange="previewAdGalleryFiles(this)">
                     <div id="ad-modal-gallery-preview" class="flex flex-wrap gap-2 mt-2"></div>
+                </div>
                 </div>
 
                 <div class="flex items-center justify-between pt-2">
@@ -3553,7 +3421,7 @@
                     </label>
                 </div>
 
-                <div class="flex justify-end gap-2 pt-4 border-t border-slate-100">
+                <div class="flex justify-end gap-2 pt-2 border-t border-slate-100">
                     <button type="button" onclick="closeModal('advertisement-modal')" class="btn-secondary text-xs" data-i18n="cancel">إلغاء</button>
                     <button type="submit" class="gold-btn text-xs" data-i18n="save">حفظ الإعلان</button>
                 </div>
@@ -3563,8 +3431,8 @@
 
     <!-- AD OWNER MANAGEMENT MODAL (SUPER ADMIN ONLY) -->
     <div id="ad-owner-modal" class="modal-overlay">
-        <div class="modal-content p-6 bg-white max-w-lg">
-            <div class="flex items-center justify-between pb-4 mb-4 border-b border-slate-100">
+        <div class="modal-content kuba-compact-form bg-white max-w-xl">
+            <div class="kuba-form-head flex items-center justify-between border-b border-slate-100">
                 <div>
                     <h3 class="font-bold text-slate-900 text-base flex items-center gap-2">
                         <i class="fas fa-user-shield text-[#2D4F2E]"></i>
@@ -3607,30 +3475,31 @@
             </div>
 
             <!-- Option 1: Create New Owner Account -->
-            <form id="ad-owner-create-form" onsubmit="return handleAdOwnerCreateSubmit(event)" class="space-y-3">
-                <div>
-                    <label class="block text-xs font-semibold text-slate-700 mb-1">اسم صاحب الإعلان *</label>
-                    <input type="text" id="owner-new-name" required class="form-input text-xs" placeholder="مثال: أحمد عبد الرحمن">
-                </div>
-                <div>
-                    <label class="block text-xs font-semibold text-slate-700 mb-1">البريد الإلكتروني (لتسجيل الدخول) *</label>
-                    <input type="email" id="owner-new-email" required class="form-input text-xs" placeholder="owner@kuba-app.com">
-                </div>
-                <div>
-                    <label class="block text-xs font-semibold text-slate-700 mb-1">الإيميل الشخصي لصاحب الإعلان *</label>
-                    <input type="email" id="owner-new-contact-email" required class="form-input text-xs" placeholder="name@gmail.com">
-                    <p class="text-[10px] text-slate-400 mt-1">هيوصل عليه رمز استعادة كلمة المرور. لو الإيميل الشخصي موجود قبل كده تمام.</p>
-                </div>
-                <div>
-                    <label class="block text-xs font-semibold text-slate-700 mb-1">رقم الهاتف</label>
-                    <input type="text" id="owner-new-phone" class="form-input text-xs" placeholder="010xxxxxxxx">
+            <form id="ad-owner-create-form" onsubmit="return handleAdOwnerCreateSubmit(event)" class="kuba-form-stack">
+                <div class="kuba-form-grid kuba-form-grid-2">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">اسم صاحب الإعلان *</label>
+                        <input type="text" id="owner-new-name" required class="form-input text-xs" placeholder="مثال: أحمد عبد الرحمن">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">رقم الهاتف</label>
+                        <input type="text" id="owner-new-phone" class="form-input text-xs" placeholder="010xxxxxxxx">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">بريد تسجيل الدخول *</label>
+                        <input type="email" id="owner-new-email" required class="form-input text-xs" placeholder="owner@kuba-app.com">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">الإيميل الشخصي *</label>
+                        <input type="email" id="owner-new-contact-email" required class="form-input text-xs" placeholder="name@gmail.com">
+                    </div>
                 </div>
                 <div>
                     <label class="block text-xs font-semibold text-slate-700 mb-1">كلمة المرور للحساب *</label>
-                    <input type="text" id="owner-new-password-input" required minlength="8" class="form-input text-xs font-mono" placeholder="كلمة مرور قوية (8 أحرف على الأقل)">
+                    <input type="text" id="owner-new-password-input" required minlength="8" class="form-input text-xs font-mono" placeholder="8 أحرف على الأقل">
                     <div class="flex items-center justify-between mt-1">
-                        <span class="text-[10px] text-slate-400">احفظ هذه البيانات لتسليمها لصاحب الإعلان</span>
-                        <button type="button" onclick="generateRandomOwnerPassword()" class="text-[11px] text-[#2D4F2E] font-bold hover:underline cursor-pointer">توليد كلمة سر عشوائية</button>
+                        <span class="text-[10px] text-slate-400">احفظ البيانات لتسليمها لصاحب الإعلان</span>
+                        <button type="button" onclick="generateRandomOwnerPassword()" class="text-[11px] text-[#2D4F2E] font-bold hover:underline cursor-pointer">توليد كلمة سر</button>
                     </div>
                 </div>
                 <div class="flex justify-end gap-2 pt-3 border-t border-slate-100">
@@ -3760,8 +3629,8 @@
             </div>
 
             <!-- View 2: Add New Room Form -->
-            <form id="hotel-room-add-form" onsubmit="return handleCreateHotelRoomSubmit(event)" class="space-y-3 hidden">
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <form id="hotel-room-add-form" onsubmit="return handleCreateHotelRoomSubmit(event)" class="kuba-form-stack hidden">
+                <div class="kuba-form-grid kuba-form-grid-3">
                     <div>
                         <label class="block text-xs font-semibold text-slate-700 mb-1">اسم الغرفة (English) *</label>
                         <input type="text" id="hroom-title" required class="form-input text-xs" dir="ltr" placeholder="Deluxe Ocean View Suite">
@@ -3771,60 +3640,54 @@
                         <input type="text" id="hroom-title-ar" class="form-input text-xs" placeholder="جناح ديلوكس بإطلالة بحرية">
                     </div>
                     <div>
-                        <label class="block text-xs font-semibold text-slate-700 mb-1">رقم الغرفة (Room Number)</label>
-                        <input type="text" id="hroom-number" class="form-input text-xs" placeholder="مثال: 101 أو Villa 4">
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">رقم الغرفة</label>
+                        <input type="text" id="hroom-number" class="form-input text-xs" placeholder="101 أو Villa 4">
                     </div>
                 </div>
 
-                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div class="kuba-form-grid kuba-form-grid-6">
                     <div>
-                        <label class="block text-xs font-semibold text-slate-700 mb-1">نوع الغرفة (Room Type) *</label>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">نوع الغرفة *</label>
                         <select id="hroom-type" class="form-select text-xs">
-                            <option value="standard">Standard (قياسية)</option>
-                            <option value="deluxe">Deluxe (ديلوكس)</option>
-                            <option value="suite">Suite (جناح)</option>
-                            <option value="junior_suite">Junior Suite (جناح صغير)</option>
-                            <option value="royal_suite">Royal Suite (جناح ملكي)</option>
-                            <option value="studio">Studio (استوديو)</option>
-                            <option value="family">Family Room (عائلية)</option>
-                            <option value="chalet_room">Chalet Room (غرفة شاليه)</option>
+                            <option value="standard">Standard</option>
+                            <option value="deluxe">Deluxe</option>
+                            <option value="suite">Suite</option>
+                            <option value="junior_suite">Junior Suite</option>
+                            <option value="royal_suite">Royal Suite</option>
+                            <option value="studio">Studio</option>
+                            <option value="family">Family Room</option>
+                            <option value="chalet_room">Chalet Room</option>
                         </select>
                     </div>
                     <div>
-                        <label class="block text-xs font-semibold text-slate-700 mb-1">سعر الليلة (ج.م) *</label>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">سعر الليلة *</label>
                         <input type="number" id="hroom-price" required min="0" class="form-input text-xs font-bold text-[#2D4F2E]" placeholder="2000">
                     </div>
                     <div>
-                        <label class="block text-xs font-semibold text-slate-700 mb-1">عدد البالغين (Adults)</label>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">بالغين</label>
                         <input type="number" id="hroom-adults" min="1" value="2" class="form-input text-xs">
                     </div>
-                </div>
-
-                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
                     <div>
-                        <label class="block text-xs font-semibold text-slate-700 mb-1">عدد الأطفال (Children)</label>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">أطفال</label>
                         <input type="number" id="hroom-children" min="0" value="0" class="form-input text-xs">
                     </div>
                     <div>
-                        <label class="block text-xs font-semibold text-slate-700 mb-1">عدد الأسرّة (Beds Count)</label>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">أسرّة</label>
                         <input type="number" id="hroom-beds-count" min="1" value="1" class="form-input text-xs">
                     </div>
                     <div>
-                        <label class="block text-xs font-semibold text-slate-700 mb-1">نوع السرير (English)</label>
-                        <input type="text" id="hroom-bed-type" class="form-input text-xs" dir="ltr" placeholder="King Bed">
-                    </div>
-                </div>
-
-                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                    <div>
-                        <label class="block text-xs font-semibold text-slate-700 mb-1">المساحة (م²)</label>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">المساحة م²</label>
                         <input type="number" id="hroom-area" min="0" step="any" class="form-input text-xs" placeholder="42">
                     </div>
                 </div>
 
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div class="kuba-form-grid kuba-form-grid-4">
                     <div>
-                        <label class="block text-xs font-semibold text-slate-700 mb-1">نوع السرير (عربي)</label>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">نوع السرير EN</label>
+                        <input type="text" id="hroom-bed-type" class="form-input text-xs" dir="ltr" placeholder="King Bed">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">نوع السرير عربي</label>
                         <input type="text" id="hroom-bed-type-ar" class="form-input text-xs" placeholder="سرير كينج">
                     </div>
                     <div>
@@ -3835,14 +3698,12 @@
                         <label class="block text-xs font-semibold text-slate-700 mb-1">الوصف (عربي)</label>
                         <input type="text" id="hroom-description-ar" class="form-input text-xs" placeholder="إطلالة بحرية وشرفة خاصة">
                     </div>
-                </div>
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
-                        <label class="block text-xs font-semibold text-slate-700 mb-1">المرافق (English، مفصولة بفاصلة)</label>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">المرافق EN</label>
                         <input type="text" id="hroom-amenities" class="form-input text-xs" dir="ltr" placeholder="Free Wi-Fi, Smart TV, Minibar">
                     </div>
                     <div>
-                        <label class="block text-xs font-semibold text-slate-700 mb-1">المرافق (عربي، مفصولة بفاصلة)</label>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">المرافق عربي</label>
                         <input type="text" id="hroom-amenities-ar" class="form-input text-xs" placeholder="واي فاي مجاني, شاشة سمارت, ميني بار">
                     </div>
                 </div>

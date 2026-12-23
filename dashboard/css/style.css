@@ -2666,3 +2666,133 @@ textarea.policy-compact-area {
     }
 }
 
+/* Compact dashboard forms */
+.modal-content.modal-wide {
+    width: 96%;
+    max-width: 1180px;
+    max-height: 92vh;
+}
+
+.modal-content.kuba-compact-form {
+    padding: 0.95rem 1.05rem 1rem !important;
+}
+
+.kuba-compact-form {
+    padding: 0;
+}
+
+.kuba-compact-form .kuba-form-head {
+    padding-bottom: 0.6rem;
+    margin-bottom: 0.7rem;
+}
+
+.kuba-form-stack {
+    display: flex;
+    flex-direction: column;
+    gap: 0.65rem;
+}
+
+.kuba-form-grid {
+    display: grid;
+    gap: 0.5rem 0.65rem;
+}
+
+.kuba-form-grid-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.kuba-form-grid-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.kuba-form-grid-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.kuba-form-grid-6 { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+
+.kuba-compact-form .form-input,
+.kuba-compact-form .form-select,
+.listing-editor-form.kuba-compact-form .form-input,
+.listing-editor-form.kuba-compact-form .form-select {
+    min-height: 2.05rem;
+    padding: 0.32rem 0.65rem;
+    border-radius: 8px;
+    font-size: 0.78rem;
+}
+
+.kuba-compact-form label,
+.kuba-compact-form .block.text-xs {
+    margin-bottom: 0.18rem;
+}
+
+.kuba-compact-form .html-editor-area {
+    min-height: 5.1rem;
+    max-height: 8.5rem;
+    padding: 0.5rem 0.65rem;
+    font-size: 12px;
+}
+
+.kuba-section {
+    background: #f8faf9;
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+    padding: 0.65rem 0.75rem;
+}
+
+.kuba-section-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    margin-bottom: 0.5rem;
+}
+
+.kuba-section-title {
+    display: flex;
+    align-items: center;
+    gap: 0.35rem;
+    font-size: 0.75rem;
+    font-weight: 800;
+    color: #0f172a;
+}
+
+.kuba-map-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1.6fr) minmax(110px, 0.7fr) minmax(110px, 0.7fr) auto;
+    gap: 0.45rem;
+    align-items: end;
+}
+
+.kuba-map-row-nav {
+    display: grid;
+    grid-template-columns: minmax(120px, 1fr) minmax(120px, 1fr) auto auto;
+    gap: 0.45rem;
+    align-items: end;
+}
+
+.kuba-compact-form .listing-section-title {
+    font-size: 0.8rem;
+    margin-bottom: 0.15rem;
+}
+
+.listing-editor-form.kuba-compact-form,
+.listing-editor-form.kuba-compact-form .listing-section {
+    gap: 0.6rem;
+}
+
+.listing-editor-form.kuba-compact-form .listing-section {
+    padding: 0.7rem 0.8rem 0.8rem;
+}
+
+@media (max-width: 980px) {
+    .kuba-form-grid-4,
+    .kuba-form-grid-6,
+    .kuba-map-row,
+    .kuba-map-row-nav {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 640px) {
+    .kuba-form-grid-2,
+    .kuba-form-grid-3,
+    .kuba-form-grid-4,
+    .kuba-form-grid-6,
+    .kuba-map-row,
+    .kuba-map-row-nav {
+        grid-template-columns: 1fr;
+    }
+}
+
