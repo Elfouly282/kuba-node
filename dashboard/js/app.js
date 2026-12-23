@@ -223,6 +223,7 @@ const I18N = {
         ownerHome: 'الداشبورد',
         ownerAds: 'إعلاناتي',
         ownerMyBookings: 'حجوزاتي',
+        ownerAddAd: 'إضافة إعلان',
         ownerOverview: 'إدارة الإعلان',
         ownerListing: 'بيانات وتفاصيل الإعلان',
         ownerMap: 'موقع الإعلان على الخريطة',
@@ -456,6 +457,7 @@ const I18N = {
         ownerHome: 'Dashboard',
         ownerAds: 'My listings',
         ownerMyBookings: 'My bookings',
+        ownerAddAd: 'Add listing',
         ownerOverview: 'Manage listing',
         ownerListing: 'Listing Details',
         ownerMap: 'Listing Map',
@@ -518,6 +520,7 @@ const state = {
     ownerClosureMonth: '',
     ownerCurrentBookingFilter: 'all',
     ownerReturnTab: 'owner-ads',
+    ownerListingRequests: [],
     selectedAdForOwnerModal: null,
     ownerMapInstance: null,
     ownerMapMarker: null,
@@ -1072,6 +1075,7 @@ const PAGE_TITLES = {
     'owner-home': 'ownerHome',
     'owner-ads': 'ownerAds',
     'owner-my-bookings': 'ownerMyBookings',
+    'owner-add-ad': 'ownerAddAd',
     'owner-overview': 'ownerOverview',
     'owner-listing': 'ownerListing',
     'owner-map': 'ownerMap',
@@ -1090,7 +1094,7 @@ function updatePageTitle() {
 }
 
 const LISTING_WORKSPACE_TABS = ['owner-overview', 'owner-listing', 'owner-map', 'owner-gallery', 'owner-bookings', 'owner-closures'];
-const OWNER_MAIN_TABS = ['owner-home', 'owner-ads', 'owner-my-bookings', 'owner-profile'];
+const OWNER_MAIN_TABS = ['owner-home', 'owner-ads', 'owner-my-bookings', 'owner-add-ad', 'owner-profile'];
 
 function navTabFor(tab) {
     if (LISTING_WORKSPACE_TABS.includes(tab)) {
@@ -1159,6 +1163,8 @@ function loadCurrentTab() {
         loadOwnerHomeTab();
     } else if (state.currentTab === 'owner-ads') {
         loadOwnerAdsTab();
+    } else if (state.currentTab === 'owner-add-ad') {
+        loadOwnerAddAdTab();
     } else if (state.currentTab === 'owner-my-bookings') {
         loadOwnerMyBookingsTab();
     } else if (state.currentTab === 'owner-overview') {
@@ -2114,7 +2120,10 @@ function renderListingRequestsTable() {
         const adId = ad.id || ad._id;
         const cityName = fieldText(ad.city) || '';
         const categoryName = fieldText(ad.category) || '';
-        const meta = [categoryName, cityName].filter(Boolean).join(' · ');
+        const kindLabel = item.requestKind === 'additional_listing'
+            ? (state.lang === 'ar' ? 'إعلان إضافي' : 'Additional listing')
+            : (state.lang === 'ar' ? 'تسجيل مالك جديد' : 'New host signup');
+        const meta = [kindLabel, categoryName, cityName].filter(Boolean).join(' · ');
         const img = ad.image || '';
         const imgSrc = img ? (String(img).startsWith('http') || String(img).startsWith('/uploads/') ? img : `/uploads/${img}`) : '';
         const created = item.createdAt ? new Date(item.createdAt).toLocaleString(state.lang === 'ar' ? 'ar-EG' : 'en-GB', { dateStyle: 'medium', timeStyle: 'short' }) : '—';
@@ -2251,7 +2260,9 @@ async function viewListingRequest(requestId) {
 
         body.innerHTML = `
             <div class="rounded-xl border border-amber-200 bg-amber-50/80 p-3 text-xs text-amber-900">
-                <strong>${state.lang === 'ar' ? 'حساب لوحة المالك (بعد القبول)' : 'Owner dashboard account (on approve)'}</strong>
+                <strong>${item.requestKind === 'additional_listing'
+                    ? (state.lang === 'ar' ? 'إعلان إضافي لمالك حالي' : 'Additional listing for an existing host')
+                    : (state.lang === 'ar' ? 'حساب لوحة المالك (بعد القبول)' : 'Owner dashboard account (on approve)')}</strong>
                 <div class="mt-2 space-y-1">
                     <div><span class="text-slate-500">${state.lang === 'ar' ? 'الاسم:' : 'Name:'}</span> <strong>${acc.name || '—'}</strong></div>
                     <div><span class="text-slate-500">${state.lang === 'ar' ? 'دخول الداشبورد:' : 'Dashboard login:'}</span> <strong dir="ltr">${acc.email || '—'}</strong></div>
@@ -9035,10 +9046,151 @@ async function loadOwnerAdsTab() {
     }
     try {
         await loadOwnerPortalData();
+        const reqRes = await apiFetch('/api/v1/admin/register-as-owner/mine');
+        state.ownerListingRequests = reqRes.data?.requests || [];
     } catch (err) {
         console.warn('Failed to load owner listings:', err);
     }
+    renderOwnerListingRequests();
     renderOwnerHomeAds();
+}
+
+async function loadOwnerAddAdTab() {
+    await ensureListingMeta();
+    populateOwnerAddAdLookups();
+}
+
+function populateOwnerAddAdLookups() {
+    const category = document.getElementById('owner-add-category');
+    const unitType = document.getElementById('owner-add-unit-type');
+    const city = document.getElementById('owner-add-city');
+    if (category) category.innerHTML = '<option value="">-- اختر التصنيف --</option>' + groupedCategoryOptionsHtml('');
+    if (unitType) {
+        unitType.innerHTML = '<option value="">-- اختر نوع الوحدة --</option>' +
+            (state.unitTypes || []).map((ut) => `<option value="${ut.id || ut._id}">${fieldText(ut)}</option>`).join('');
+    }
+    if (city) {
+        city.innerHTML = '<option value="">-- اختر المدينة --</option>' +
+            (state.cities || []).map((c) => `<option value="${c.id || c._id}">${c.name}</option>`).join('');
+    }
+    onOwnerAddAdCityChange();
+}
+
+function onOwnerAddAdCityChange() {
+    const cityId = document.getElementById('owner-add-city')?.value || '';
+    const select = document.getElementById('owner-add-region');
+    if (!select) return;
+    let regions = state.regions || [];
+    if (cityId) {
+        regions = regions.filter((r) => String(r.city?._id || r.city?.id || r.city) === String(cityId));
+    }
+    select.innerHTML = '<option value="">-- اختر المنطقة --</option>' +
+        regions.map((r) => `<option value="${r.id || r._id}">${r.name}</option>`).join('');
+}
+
+function ownerListingRequestBadge(status) {
+    const map = {
+        pending: { ar: 'قيد المراجعة', en: 'Under review', cls: 'bg-amber-100 text-amber-800 border-amber-200' },
+        approved: { ar: 'مقبول', en: 'Approved', cls: 'bg-emerald-100 text-emerald-800 border-emerald-200' },
+        rejected: { ar: 'مرفوض', en: 'Rejected', cls: 'bg-rose-100 text-rose-800 border-rose-200' },
+    };
+    const item = map[status] || { ar: status, en: status, cls: 'bg-slate-100 text-slate-700' };
+    const label = state.lang === 'ar' ? item.ar : item.en;
+    return `<span class="badge border text-[10px] font-bold ${item.cls}">${label}</span>`;
+}
+
+function renderOwnerListingRequests() {
+    const list = document.getElementById('owner-listing-requests-list');
+    const countEl = document.getElementById('owner-listing-requests-count');
+    const requests = state.ownerListingRequests || [];
+    if (countEl) countEl.textContent = `${requests.length} طلب`;
+    if (!list) return;
+    if (!requests.length) {
+        list.innerHTML = '<div class="listing-empty">لا توجد طلبات إضافة إعلان حالياً</div>';
+        return;
+    }
+    list.innerHTML = requests.map((item) => {
+        const ad = item.advertisement || {};
+        const title = fieldText(ad, 'title') || ad.title || 'إعلان بدون عنوان';
+        const created = item.createdAt ? new Date(item.createdAt).toLocaleDateString('ar-EG') : '';
+        const reason = item.rejectionReason ? `<div class="text-[11px] text-rose-600 mt-1">${escapeHtmlText(item.rejectionReason)}</div>` : '';
+        return `
+            <div class="owner-request-item">
+                <div>
+                    <div class="font-bold text-slate-900 text-xs">${escapeHtmlText(title)}</div>
+                    <div class="text-[11px] text-slate-500">${created}</div>
+                    ${reason}
+                </div>
+                ${ownerListingRequestBadge(item.status)}
+            </div>
+        `;
+    }).join('');
+}
+
+async function handleOwnerAddAdSubmit(event) {
+    event.preventDefault();
+    const title = document.getElementById('owner-add-title')?.value.trim() || '';
+    const titleAr = document.getElementById('owner-add-title-ar')?.value.trim() || '';
+    const category = document.getElementById('owner-add-category')?.value || '';
+    if (!title && !titleAr) {
+        showToast('اكتب عنوان الإعلان', 'warning');
+        return false;
+    }
+    if (!category) {
+        showToast('اختَر التصنيف', 'warning');
+        return false;
+    }
+
+    const fd = new FormData();
+    fd.set('title', title || titleAr);
+    fd.set('titleAr', titleAr);
+    fd.set('category', category);
+    const unitType = document.getElementById('owner-add-unit-type')?.value || '';
+    if (unitType) fd.set('unitType', unitType);
+    const city = document.getElementById('owner-add-city')?.value || '';
+    if (city) fd.set('city', city);
+    const region = document.getElementById('owner-add-region')?.value || '';
+    if (region) fd.set('region', region);
+    fd.set('location', document.getElementById('owner-add-location')?.value.trim() || '');
+    fd.set('locationAr', document.getElementById('owner-add-location')?.value.trim() || '');
+    const address = document.getElementById('owner-add-address')?.value.trim() || '';
+    fd.set('address', address);
+    fd.set('addressAr', address);
+    const mapUrl = document.getElementById('owner-add-map-url')?.value.trim() || '';
+    if (mapUrl) fd.set('mapUrl', mapUrl);
+    const lat = document.getElementById('owner-add-lat')?.value.trim() || '';
+    const lng = document.getElementById('owner-add-lng')?.value.trim() || '';
+    if (lat) fd.set('latitude', lat);
+    if (lng) fd.set('longitude', lng);
+    fd.set('description', document.getElementById('owner-add-description')?.value.trim() || '');
+    fd.set('descriptionAr', document.getElementById('owner-add-description-ar')?.value.trim() || '');
+    const price = document.getElementById('owner-add-price')?.value || '0';
+    fd.set('price', price);
+    fd.set('pricing[basePrice]', price);
+    fd.set('pricing[pricingUnit]', 'per_night');
+
+    const mainImage = document.getElementById('owner-add-image')?.files?.[0];
+    if (mainImage) fd.set('image', mainImage);
+    const gallery = [...(document.getElementById('owner-add-images')?.files || [])].slice(0, 4);
+    gallery.forEach((file) => fd.append('images', file));
+
+    const btn = document.getElementById('owner-add-ad-submit');
+    if (btn) btn.disabled = true;
+    try {
+        const res = await apiFetch('/api/v1/admin/register-as-owner/mine', {
+            method: 'POST',
+            body: fd,
+            silent: true,
+        });
+        showToast(res.message || 'تم إرسال طلب الإعلان للمراجعة. بعد القبول هيظهر مع إعلاناتك.', 'success');
+        document.getElementById('owner-add-ad-form')?.reset();
+        switchTab('owner-ads');
+    } catch (err) {
+        showToast(err.message || 'تعذّر إرسال الطلب', 'error');
+    } finally {
+        if (btn) btn.disabled = false;
+    }
+    return false;
 }
 
 function ownerBookingStats(bookings) {
@@ -11249,6 +11401,9 @@ window.shiftOwnerClosureMonth = shiftOwnerClosureMonth;
 window.loadOwnerClosuresTab = loadOwnerClosuresTab;
 window.loadOwnerHomeTab = loadOwnerHomeTab;
 window.loadOwnerAdsTab = loadOwnerAdsTab;
+window.loadOwnerAddAdTab = loadOwnerAddAdTab;
+window.onOwnerAddAdCityChange = onOwnerAddAdCityChange;
+window.handleOwnerAddAdSubmit = handleOwnerAddAdSubmit;
 window.loadOwnerMyBookingsTab = loadOwnerMyBookingsTab;
 window.renderOwnerHomeAds = renderOwnerHomeAds;
 window.renderOwnerBookings = renderOwnerBookings;

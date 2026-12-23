@@ -2924,7 +2924,7 @@ textarea.policy-compact-area {
 
 .owner-dash-shortcuts {
     display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 0.75rem;
 }
 
@@ -3050,8 +3050,33 @@ textarea.policy-compact-area {
     }
 }
 
+.owner-add-ad-form {
+    padding: 1rem 1.05rem 1.15rem;
+}
+
+.owner-add-ad-actions {
+    display: flex;
+    justify-content: flex-end;
+    margin-top: 1rem;
+}
+
+.owner-request-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding: 0.7rem 0;
+    border-top: 1px solid #eef2ef;
+}
+
+.owner-request-item:first-child {
+    border-top: 0;
+    padding-top: 0.35rem;
+}
+
 @media (max-width: 900px) {
     .owner-dash-grid,
+    .owner-dash-shortcuts,
     .owner-my-bookings-bar {
         grid-template-columns: 1fr;
     }

@@ -29,7 +29,7 @@ const advertisementUploads = uploadFields([
     { name: 'images', maxCount: 4 },
 ], 'advertisements');
 
-router.post('/', protectAdmin, ...advertisementUploads, create);
+router.post('/', protectAdmin, requireAdmin, ...advertisementUploads, create);
 router.patch('/:id', protectAdmin, ...advertisementUploads, update);
 router.put('/:id', protectAdmin, ...advertisementUploads, update);
 router.delete('/:id', protectAdmin, remove);

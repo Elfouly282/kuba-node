@@ -119,9 +119,25 @@ const sendOwnerRequestPendingEmail = (to, name, listingTitle, locale) => {
     return sendEmail(to, subject, html);
 };
 
-const sendOwnerRequestApprovedEmail = (to, name, listingTitle, dashboardEmail, locale) => {
+const sendOwnerRequestApprovedEmail = (to, name, listingTitle, dashboardEmail, locale, isAdditional = false) => {
     const isAr = locale === 'ar';
     const title = listingTitle || (isAr ? 'إعلانك' : 'your listing');
+
+    if (isAdditional) {
+        const subject = isAr ? 'تم قبول إعلانك الجديد - Kuba' : 'Your new listing was approved – Kuba';
+        const html = isAr
+            ? `<div dir="rtl" style="font-family:Arial,sans-serif;max-width:600px;margin:auto">
+                   <h2>${greeting(name, true)}</h2>
+                   <p>تم <strong>قبول</strong> طلب إضافة «<strong>${title}</strong>».</p>
+                   <p>الإعلان ظهر الآن مع باقي إعلاناتك في لوحة المالك، وأصبح منشوراً في التطبيق.</p>
+               </div>`
+            : `<div style="font-family:Arial,sans-serif;max-width:600px;margin:auto">
+                   <h2>${greeting(name, false)}</h2>
+                   <p>Your request to add «<strong>${title}</strong>» was <strong>approved</strong>.</p>
+                   <p>The listing now appears with your other listings in the host dashboard and is live in the app.</p>
+               </div>`;
+        return sendEmail(to, subject, html);
+    }
 
     const subject = isAr ? 'تم قبول طلبك كمقدّم خدمة - Kuba' : 'Your host application was approved – Kuba';
     const html = isAr

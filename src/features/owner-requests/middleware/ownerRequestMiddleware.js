@@ -145,6 +145,52 @@ const ensureNoPendingOwnerRequest = async (req, _res, next) => {
     next();
 };
 
+const validateAdditionalListingApplication = async (req, res, next) => {
+    let { title, category, unitType, type } = req.body;
+
+    if ((!title || !String(title).trim()) && req.body.titleAr) {
+        title = String(req.body.titleAr).trim();
+    }
+    if (!title || !String(title).trim()) {
+        return next(new APIError('validation.titleRequired', 400));
+    }
+
+    if (!category || !mongoose.Types.ObjectId.isValid(category)) {
+        return next(new APIError('errors.invalidCategoryId', 400));
+    }
+    const catExists = await Category.findById(category);
+    if (!catExists) {
+        return next(new APIError('errors.categoryNotFound', 400));
+    }
+
+    let validUnitType = null;
+    let resolvedType = type || 'apartment';
+    if (unitType && mongoose.Types.ObjectId.isValid(unitType)) {
+        const utDoc = await UnitType.findById(unitType);
+        if (!utDoc) {
+            return next(new APIError('errors.unitTypeNotFound', 400));
+        }
+        validUnitType = utDoc._id;
+        resolvedType = utDoc.slug || resolvedType;
+    } else if (type && typeof type === 'string') {
+        const utDoc = await UnitType.findOne({ slug: type.toLowerCase() });
+        if (utDoc) {
+            validUnitType = utDoc._id;
+            resolvedType = utDoc.slug || resolvedType;
+        }
+    }
+
+    req.validatedAdData = {
+        validCategory: catExists._id,
+        validUnitType,
+        resolvedType,
+        sanitizedAttributes: {},
+        pricing: buildPricingData(req.body),
+    };
+
+    next();
+};
+
 const validateOwnerRequestId = (req, _res, next) => {
     if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
         return next(new APIError('errors.invalidOwnerRequestId', 400));
@@ -155,6 +201,7 @@ const validateOwnerRequestId = (req, _res, next) => {
 module.exports = {
     requireVerifiedContactEmail,
     validateOwnerListingApplication,
+    validateAdditionalListingApplication,
     ensureNoPendingOwnerRequest,
     validateOwnerRequestId,
 };

@@ -59,6 +59,7 @@
         "notificationSent": "Notification sent.",
         "notificationDeleted": "The notification was deleted from the database.",
         "ownerRequestSubmitted": "Your request has been registered. After admin approval you can sign in to the owner dashboard with your @kuba-app.com email.",
+        "ownerListingRequestSubmitted": "Your listing request was sent for review. After approval it will appear with your listings.",
         "ownerRequestApproved": "Owner registration request approved.",
         "ownerRequestRejected": "Owner registration request rejected.",
         "ownerContactOtpSent": "A verification code was sent to your email.",

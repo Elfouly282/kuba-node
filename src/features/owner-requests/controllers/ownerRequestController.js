@@ -48,7 +48,11 @@ const formatRequest = async (doc, req) => {
 
     if (obj.ownerUser && typeof obj.ownerUser === 'object' && (obj.ownerUser._id || obj.ownerUser.id)) {
         obj.dashboardAccount.userId = obj.ownerUser._id || obj.ownerUser.id;
+    } else if (obj.ownerUser) {
+        obj.dashboardAccount.userId = obj.ownerUser;
     }
+
+    obj.requestKind = obj.requestKind || (obj.dashboardAccount.userId ? 'additional_listing' : 'new_owner');
 
     if (obj.advertisement && typeof obj.advertisement === 'object' && obj.advertisement._id) {
         obj.advertisement = await presentOne(obj.advertisement, req);
@@ -159,6 +163,7 @@ exports.submit = async (req, res, next) => {
         ownerPasswordPending: app.ownerPassword,
         advertisement: advertisement._id,
         status: 'pending',
+        requestKind: 'new_owner',
     });
 
     if (req.contactVerificationRecordId) {
@@ -182,6 +187,87 @@ exports.submit = async (req, res, next) => {
             request: await formatRequest(populated, req),
         },
     });
+};
+
+exports.submitAdditional = async (req, res, next) => {
+    if (!req.user || !['owner', 'advertiser'].includes(req.user.role)) {
+        return next(new APIError('errors.forbidden', 403));
+    }
+
+    let advertisement;
+    try {
+        advertisement = await createPendingAdvertisement(req);
+    } catch (err) {
+        return next(err);
+    }
+
+    let ownerRequest;
+    try {
+        ownerRequest = await OwnerRegistrationRequest.create({
+            ownerName: req.user.name || 'صاحب الإعلان',
+            ownerEmail: req.user.email,
+            ownerPhone: req.user.phone || null,
+            contactEmail: req.user.contactEmail || req.user.email,
+            contactEmailVerified: true,
+            ownerUser: req.user._id,
+            advertisement: advertisement._id,
+            status: 'pending',
+            requestKind: 'additional_listing',
+        });
+    } catch (err) {
+        advertisement.status = 'archived';
+        advertisement.active = false;
+        await advertisement.save();
+        return next(err);
+    }
+
+    const locale = req.locale === 'ar' || req.headers['accept-language']?.startsWith('ar') ? 'ar' : 'en';
+    const notifyEmail = req.user.contactEmail || req.user.email;
+    sendOwnerRequestPendingEmail(
+        notifyEmail,
+        req.user.name,
+        advertisement.title || advertisement.titleAr,
+        locale,
+    ).catch(console.error);
+
+    const populated = await OwnerRegistrationRequest.findById(ownerRequest._id)
+        .populate({ path: 'ownerUser', select: 'name email phone role active' })
+        .populate({ path: 'advertisement', populate: POPULATE_AD });
+
+    SuccessResponse.created(res, {
+        message: req.t('messages.ownerListingRequestSubmitted'),
+        data: {
+            request: await formatRequest(populated, req),
+        },
+    });
+};
+
+exports.getMine = async (req, res, next) => {
+    try {
+        if (!req.user || !['owner', 'advertiser'].includes(req.user.role)) {
+            return next(new APIError('errors.forbidden', 403));
+        }
+
+        const requests = await OwnerRegistrationRequest.find({
+            $or: [
+                { ownerUser: req.user._id },
+                { ownerEmail: req.user.email },
+            ],
+        })
+            .populate({ path: 'ownerUser', select: 'name email phone role active' })
+            .populate({ path: 'advertisement', populate: POPULATE_AD })
+            .populate({ path: 'reviewedBy', select: 'name email' })
+            .sort({ createdAt: -1 });
+
+        const formatted = await Promise.all(requests.map((r) => formatRequest(r, req)));
+
+        SuccessResponse.ok(res, {
+            results: formatted.length,
+            data: { requests: formatted },
+        });
+    } catch (err) {
+        next(err);
+    }
 };
 
 exports.getAll = async (req, res, next) => {
@@ -258,31 +344,43 @@ exports.approve = async (req, res, next) => {
         return next(new APIError('errors.ownerRequestNotPending', 400));
     }
 
-    if (!ownerRequest.ownerPasswordPending) {
-        return next(new APIError('errors.ownerDashboardPasswordMissing', 400));
-    }
-
     const advertisement = await Advertisement.findById(ownerRequest.advertisement);
     if (!advertisement) {
         return next(new APIError('errors.advertisementNotFound', 404));
     }
 
-    let ownerUser = await User.findOne({ email: ownerRequest.ownerEmail }).setOptions({ includeInactive: true });
-    if (ownerUser) {
-        return next(new APIError('errors.ownerDashboardEmailTaken', 400));
-    }
+    const isAdditional = ownerRequest.requestKind === 'additional_listing' || Boolean(ownerRequest.ownerUser);
+    let ownerUser = null;
 
-    ownerUser = await User.create({
-        name: ownerRequest.ownerName,
-        email: ownerRequest.ownerEmail,
-        contactEmail: ownerRequest.contactEmail || null,
-        password: ownerRequest.ownerPasswordPending,
-        phone: ownerRequest.ownerPhone,
-        role: 'owner',
-        provider: 'local',
-        active: true,
-        isEmailVerified: true,
-    });
+    if (isAdditional) {
+        ownerUser = ownerRequest.ownerUser
+            ? await User.findById(ownerRequest.ownerUser).setOptions({ includeInactive: true })
+            : await User.findOne({ email: ownerRequest.ownerEmail }).setOptions({ includeInactive: true });
+        if (!ownerUser) {
+            return next(new APIError('errors.ownerNotFound', 404));
+        }
+    } else {
+        if (!ownerRequest.ownerPasswordPending) {
+            return next(new APIError('errors.ownerDashboardPasswordMissing', 400));
+        }
+
+        ownerUser = await User.findOne({ email: ownerRequest.ownerEmail }).setOptions({ includeInactive: true });
+        if (ownerUser) {
+            return next(new APIError('errors.ownerDashboardEmailTaken', 400));
+        }
+
+        ownerUser = await User.create({
+            name: ownerRequest.ownerName,
+            email: ownerRequest.ownerEmail,
+            contactEmail: ownerRequest.contactEmail || null,
+            password: ownerRequest.ownerPasswordPending,
+            phone: ownerRequest.ownerPhone,
+            role: 'owner',
+            provider: 'local',
+            active: true,
+            isEmailVerified: true,
+        });
+    }
 
     advertisement.status = 'published';
     advertisement.active = true;
@@ -310,6 +408,7 @@ exports.approve = async (req, res, next) => {
         advertisement.title || advertisement.titleAr,
         ownerUser.email,
         locale,
+        isAdditional,
     ).catch(console.error);
 
     SuccessResponse.ok(res, {

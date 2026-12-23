@@ -4,14 +4,36 @@ const router = express.Router();
 const {
     getAll,
     getOne,
+    getMine,
+    submitAdditional,
     approve,
     reject,
 } = require('../../../../src/features/owner-requests/controllers/ownerRequestController');
 
-const { protectAdmin, requireAdmin } = require('../../../middleware/authMiddleware');
-const { validateOwnerRequestId } = require('../../../../src/features/owner-requests/middleware/ownerRequestMiddleware');
+const { protectAdmin, requireAdmin, restrictTo } = require('../../../middleware/authMiddleware');
+const { uploadFields } = require('../../../middleware/uploadMiddleware');
+const {
+    validateOwnerRequestId,
+    validateAdditionalListingApplication,
+} = require('../../../../src/features/owner-requests/middleware/ownerRequestMiddleware');
 
-router.use(protectAdmin, requireAdmin);
+const listingUploads = uploadFields([
+    { name: 'image', maxCount: 1 },
+    { name: 'images', maxCount: 4 },
+], 'advertisements');
+
+router.use(protectAdmin);
+
+router.get('/mine', restrictTo('owner', 'advertiser'), getMine);
+router.post(
+    '/mine',
+    restrictTo('owner', 'advertiser'),
+    ...listingUploads,
+    validateAdditionalListingApplication,
+    submitAdditional,
+);
+
+router.use(requireAdmin);
 
 router.get('/', getAll);
 router.get('/:id', validateOwnerRequestId, getOne);

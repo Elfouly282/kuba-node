@@ -149,6 +149,8 @@ const buildPricingData = (body) => {
     let basePrice = 0;
     if (body['pricing.basePrice'] !== undefined) {
         basePrice = Number(body['pricing.basePrice']);
+    } else if (body['pricing[basePrice]'] !== undefined) {
+        basePrice = Number(body['pricing[basePrice]']);
     } else if (body.pricing?.basePrice !== undefined) {
         basePrice = Number(body.pricing.basePrice);
     } else if (body.basePrice !== undefined) {
@@ -183,7 +185,7 @@ const buildPricingData = (body) => {
     }
     finalPrice = Math.round(finalPrice * 100) / 100;
 
-    const pricingUnit = body['pricing.pricingUnit'] || body.pricing?.pricingUnit || body.pricingUnit || 'per_night';
+    const pricingUnit = body['pricing.pricingUnit'] || body['pricing[pricingUnit]'] || body.pricing?.pricingUnit || body.pricingUnit || 'per_night';
     const currency = body['pricing.currency'] || body.pricing?.currency || body.currency || 'EGP';
     const minDuration = Number(body['pricing.minDuration'] || body.pricing?.minDuration || body.minDuration || 1);
 

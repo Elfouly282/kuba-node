@@ -41,6 +41,12 @@ const ownerRegistrationRequestSchema = new mongoose.Schema(
             ref: 'User',
             default: null,
         },
+        requestKind: {
+            type: String,
+            enum: ['new_owner', 'additional_listing'],
+            default: 'new_owner',
+            index: true,
+        },
         advertisement: {
             type: mongoose.Schema.Types.ObjectId,
             ref: 'Advertisement',
