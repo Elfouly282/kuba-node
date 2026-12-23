@@ -21,7 +21,7 @@
     <link rel="dns-prefetch" href="https://maps.googleapis.com">
     <link rel="dns-prefetch" href="https://maps.gstatic.com">
     <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="css/style.css?v=20261223k">
+    <link rel="stylesheet" href="css/style.css?v=20261223l">
     <link rel="icon" type="image/jpeg" href="images/kuba-logo.jpeg">
 </head>
 <body class="bg-[#f8faf9] text-slate-900">
@@ -235,10 +235,10 @@
                     <!-- Listing Owner Navigation Links (Shown only for owners) -->
                     <div id="sidebar-owner-nav" class="space-y-3 hidden">
                         <div class="nav-group">
-                            <span class="nav-group-label">إدارة إعلاني</span>
-                            <a href="#" class="nav-link" data-tab="owner-overview">
-                                <i class="fas fa-hotel w-5 text-center"></i>
-                                <span>إدارة الإعلان</span>
+                            <span class="nav-group-label">لوحة التحكم</span>
+                            <a href="#" class="nav-link" data-tab="owner-home">
+                                <i class="fas fa-table-cells-large w-5 text-center"></i>
+                                <span>إعلاناتي</span>
                             </a>
                             <a href="#" class="nav-link" data-tab="owner-profile">
                                 <i class="fas fa-user-gear w-5 text-center"></i>
@@ -276,13 +276,6 @@
                     </div>
 
                     <div class="header-actions flex items-center gap-3">
-                        <!-- Owner Active Ad Selector (Shown only when logged in as Owner) -->
-                        <div id="header-owner-ad-container" class="hidden flex items-center gap-1.5 bg-[#f4f6f4] border border-[#c2d6c3] rounded-lg px-2.5 py-1">
-                            <span class="text-[11px] font-bold text-slate-600 whitespace-nowrap"><i class="fas fa-hotel text-[#2D4F2E] me-1"></i>الإعلان:</span>
-                            <select id="header-owner-ad-select" onchange="switchOwnerActiveAd(this.value)" class="form-select text-xs py-0.5 px-2 font-bold text-[#2D4F2E] bg-white border border-slate-200 rounded max-w-[200px]">
-                            </select>
-                        </div>
-
                         <!-- Language Switcher -->
                         <button onclick="toggleLanguage()" class="btn-secondary text-xs py-1.5 px-3">
                             <i class="fas fa-globe text-[#2D4F2E]"></i>
@@ -1616,6 +1609,77 @@
                     </section>
 
                     <!-- ──────────────── OWNER PORTAL VIEWS ──────────────── -->
+
+                    <!-- OWNER HOME: ALL LISTINGS TOGETHER -->
+                    <section id="view-owner-home" class="tab-view hidden owner-home">
+                        <div class="page-head">
+                            <div>
+                                <h2 id="owner-home-title">إعلاناتي</h2>
+                                <p id="owner-home-subtitle">كل إعلاناتك في لوحة واحدة. اختَر أي إعلان وعدّله من هنا.</p>
+                            </div>
+                            <div class="page-actions">
+                                <button type="button" onclick="loadOwnerHomeTab()" class="btn-secondary text-xs" title="تحديث">
+                                    <i class="fas fa-sync-alt"></i>
+                                    <span>تحديث</span>
+                                </button>
+                            </div>
+                        </div>
+
+                        <div class="listing-kpis">
+                            <div class="card listing-kpi">
+                                <span>إعلاناتي</span>
+                                <strong id="owner-home-kpi-ads">0</strong>
+                                <small id="owner-home-kpi-ads-hint">كل الوحدات المرتبطة بحسابك</small>
+                            </div>
+                            <div class="card listing-kpi">
+                                <span>إجمالي الحجوزات</span>
+                                <strong id="owner-home-kpi-bookings">0</strong>
+                                <small>على كل الإعلانات</small>
+                            </div>
+                            <div class="card listing-kpi is-pending">
+                                <span>قيد الانتظار</span>
+                                <strong id="owner-home-kpi-pending">0</strong>
+                                <small>طلبات تحتاج تأكيد</small>
+                            </div>
+                            <div class="card listing-kpi">
+                                <span>الإيرادات</span>
+                                <strong id="owner-home-kpi-revenue">0 ج.م</strong>
+                                <small>من المؤكد والمكتمل</small>
+                            </div>
+                        </div>
+
+                        <div class="card owner-home-toolbar">
+                            <div class="owner-home-search relative">
+                                <input type="text" id="owner-home-search" oninput="renderOwnerHomeAds()" class="form-input text-xs ps-9" placeholder="ابحث بعنوان الإعلان أو الموقع...">
+                                <i class="fas fa-search absolute top-3 start-3 text-slate-400 text-xs"></i>
+                            </div>
+                            <select id="owner-home-status" onchange="renderOwnerHomeAds()" class="form-select text-xs">
+                                <option value="">كل الحالات</option>
+                                <option value="true">نشط فقط</option>
+                                <option value="false">معطل فقط</option>
+                            </select>
+                        </div>
+
+                        <div class="owner-home-section">
+                            <div class="listing-section-head">
+                                <h3>كل الإعلانات</h3>
+                                <span id="owner-home-ads-count" class="owner-home-count">0 إعلان</span>
+                            </div>
+                            <div id="owner-home-ads-grid" class="ads-grid">
+                                <div class="ads-grid-empty">جاري تحميل إعلاناتك...</div>
+                            </div>
+                        </div>
+
+                        <div class="card listing-pending-card">
+                            <div class="listing-section-head">
+                                <h3>طلبات بانتظار التأكيد</h3>
+                                <span class="owner-home-count">من كل الإعلانات</span>
+                            </div>
+                            <div id="owner-home-pending-bookings">
+                                <div class="listing-empty">لا توجد طلبات جديدة بانتظار التأكيد حالياً</div>
+                            </div>
+                        </div>
+                    </section>
 
                     <!-- OWNER 1: OVERVIEW -->
                     <section id="view-owner-overview" class="tab-view hidden listing-overview">
@@ -3751,7 +3815,7 @@
         </div>
     </div>
 
-    <script src="js/ui-phrases.js?v=20261223a" defer></script>
-    <script src="js/app.js?v=20261223e" defer></script>
+    <script src="js/ui-phrases.js?v=20261223b" defer></script>
+    <script src="js/app.js?v=20261223f" defer></script>
 </body>
 </html>

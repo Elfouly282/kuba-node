@@ -2884,3 +2884,43 @@ textarea.policy-compact-area {
     position: relative;
 }
 
+.owner-home:not(.hidden) {
+    display: flex;
+    flex-direction: column;
+    gap: 0.9rem;
+}
+
+.owner-home-toolbar {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 160px;
+    gap: 0.65rem;
+    padding: 0.75rem;
+    align-items: center;
+}
+
+.owner-home-search {
+    min-width: 0;
+}
+
+.owner-home-section {
+    display: flex;
+    flex-direction: column;
+    gap: 0.7rem;
+}
+
+.owner-home-count {
+    font-size: 0.72rem;
+    font-weight: 700;
+    color: #64748b;
+}
+
+.owner-home .ad-card-actions .btn-secondary {
+    flex: 1;
+}
+
+@media (max-width: 640px) {
+    .owner-home-toolbar {
+        grid-template-columns: 1fr;
+    }
+}
+

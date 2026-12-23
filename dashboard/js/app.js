@@ -220,6 +220,7 @@ const I18N = {
         page: 'صفحة',
         of: 'من',
         bookings: 'الحجوزات والطلبات',
+        ownerHome: 'إعلاناتي',
         ownerOverview: 'إدارة الإعلان',
         ownerListing: 'بيانات وتفاصيل الإعلان',
         ownerMap: 'موقع الإعلان على الخريطة',
@@ -450,6 +451,7 @@ const I18N = {
         page: 'Page',
         of: 'of',
         bookings: 'Bookings & Orders',
+        ownerHome: 'My listings',
         ownerOverview: 'Manage listing',
         ownerListing: 'Listing Details',
         ownerMap: 'Listing Map',
@@ -993,8 +995,6 @@ function setupRoleUI() {
     const roleBadge = document.getElementById('header-role-badge');
     const portalLabel = document.getElementById('header-portal-label');
     const avatarIcon = document.getElementById('header-user-avatar-icon');
-    const ownerAdContainer = document.getElementById('header-owner-ad-container');
-
     updateAdminProfileUI();
 
     if (isOwnerUser()) {
@@ -1007,16 +1007,15 @@ function setupRoleUI() {
         if (portalLabel) portalLabel.textContent = 'بوابة صاحب الإعلان';
         if (avatarIcon) avatarIcon.innerHTML = '<i class="fas fa-crown text-[10px] text-amber-300"></i>';
 
-        // If currently on an admin tab, switch to owner-overview
+        // If currently on an admin tab, switch to the unified owner dashboard
         if (!state.currentTab || !state.currentTab.startsWith('owner-')) {
-            state.currentTab = 'owner-overview';
+            state.currentTab = 'owner-home';
         }
         // Initialize Owner Portal Data
         initOwnerPortal();
     } else {
         if (adminNav) adminNav.classList.remove('hidden');
         if (ownerNav) ownerNav.classList.add('hidden');
-        if (ownerAdContainer) ownerAdContainer.classList.add('hidden');
         if (roleBadge) {
             roleBadge.textContent = 'مدير عام';
             roleBadge.className = 'badge badge-brand text-[9px] ms-1 py-0 px-1.5';
@@ -1065,6 +1064,7 @@ const PAGE_TITLES = {
     banners: 'bannersTitle',
     flashsale: 'flashsaleTitle',
     system: 'systemStatus',
+    'owner-home': 'ownerHome',
     'owner-overview': 'ownerOverview',
     'owner-listing': 'ownerListing',
     'owner-map': 'ownerMap',
@@ -1086,13 +1086,20 @@ const LISTING_WORKSPACE_TABS = ['owner-overview', 'owner-listing', 'owner-map', 
 
 function navTabFor(tab) {
     if (LISTING_WORKSPACE_TABS.includes(tab)) {
-        return isOwnerUser() ? 'owner-overview' : 'advertisements';
+        return isOwnerUser() ? 'owner-home' : 'advertisements';
     }
     return tab;
 }
 
 function switchTab(tab) {
-    if (!isOwnerUser() && LISTING_WORKSPACE_TABS.includes(tab) && !state.managingAdId) {
+    if (isOwnerUser()) {
+        if (tab === 'owner-home') {
+            state.activeOwnerAdId = null;
+            state.managingAdId = null;
+        } else if (LISTING_WORKSPACE_TABS.includes(tab) && !state.activeOwnerAdId) {
+            tab = 'owner-home';
+        }
+    } else if (LISTING_WORKSPACE_TABS.includes(tab) && !state.managingAdId) {
         tab = 'advertisements';
     }
     state.currentTab = tab;
@@ -1140,6 +1147,8 @@ function loadCurrentTab() {
         loadBannersTab();
     } else if (state.currentTab === 'flashsale') {
         loadFlashSaleTab();
+    } else if (state.currentTab === 'owner-home') {
+        loadOwnerHomeTab();
     } else if (state.currentTab === 'owner-overview') {
         loadOwnerOverviewTab();
     } else if (state.currentTab === 'owner-listing') {
@@ -1174,7 +1183,9 @@ function syncListingWorkspace() {
     const bar = document.getElementById('listing-workspace');
     if (!bar) return;
 
-    const show = LISTING_WORKSPACE_TABS.includes(state.currentTab) && (isOwnerUser() || Boolean(state.managingAdId));
+    const show = LISTING_WORKSPACE_TABS.includes(state.currentTab)
+        && Boolean(state.activeOwnerAdId)
+        && (isOwnerUser() || Boolean(state.managingAdId));
     bar.classList.toggle('hidden', !show);
     if (!show) return;
 
@@ -1199,7 +1210,7 @@ function syncListingWorkspace() {
         cover.src = img?.startsWith('http') ? img : (img ? `/uploads/${img}` : 'images/kuba-logo.jpeg');
     }
     updateOwnerAdStatusUI(ad ? ad.active !== false : true);
-    if (backBtn) backBtn.classList.toggle('hidden', isOwnerUser());
+    if (backBtn) backBtn.classList.remove('hidden');
     if (roomsTab) roomsTab.classList.toggle('hidden', !ownerAdIsHotelSafe(ad));
     if (ownerTab) ownerTab.classList.toggle('hidden', isOwnerUser());
 
@@ -1212,7 +1223,8 @@ async function openAdWorkspace(adId, tab = 'owner-overview') {
     if (!adId) return;
     await ensureListingMeta();
 
-    let ad = (state.advertisements || []).find((item) => (item.id || item._id) === adId);
+    let ad = (state.ownerAds || []).find((item) => String(item.id || item._id) === String(adId))
+        || (state.advertisements || []).find((item) => String(item.id || item._id) === String(adId));
     if (!ad) {
         try {
             const res = await apiFetch(`/api/v1/admin/advertisements/${adId}`);
@@ -1229,9 +1241,9 @@ async function openAdWorkspace(adId, tab = 'owner-overview') {
 
     state.managingAdId = adId;
     state.activeOwnerAdId = adId;
-    const existing = (state.ownerAds || []).some((item) => (item.id || item._id) === adId);
-    state.ownerAds = existing ? state.ownerAds.map((item) => ((item.id || item._id) === adId ? { ...item, ...ad } : item)) : [ad, ...(state.ownerAds || [])];
-    if (!(state.advertisements || []).some((item) => (item.id || item._id) === adId)) {
+    const existing = (state.ownerAds || []).some((item) => String(item.id || item._id) === String(adId));
+    state.ownerAds = existing ? state.ownerAds.map((item) => (String(item.id || item._id) === String(adId) ? { ...item, ...ad } : item)) : [ad, ...(state.ownerAds || [])];
+    if (!(state.advertisements || []).some((item) => String(item.id || item._id) === String(adId))) {
         state.advertisements = [ad, ...(state.advertisements || [])];
     }
     switchTab(tab);
@@ -1239,8 +1251,8 @@ async function openAdWorkspace(adId, tab = 'owner-overview') {
 
 function closeAdWorkspace() {
     state.managingAdId = null;
-    if (!isOwnerUser()) state.activeOwnerAdId = null;
-    switchTab('advertisements');
+    state.activeOwnerAdId = null;
+    switchTab(isOwnerUser() ? 'owner-home' : 'advertisements');
 }
 
 function openListingRoomsTab() {
@@ -8930,28 +8942,18 @@ async function initOwnerPortal() {
         const res = await apiFetch('/api/v1/admin/advertisements?limit=0');
         state.ownerAds = res.data?.advertisements || (Array.isArray(res.data) ? res.data : []);
 
-        const adSelect = document.getElementById('header-owner-ad-select');
-        const adContainer = document.getElementById('header-owner-ad-container');
+        if (state.activeOwnerAdId && !state.ownerAds.some(a => String(a.id || a._id) === String(state.activeOwnerAdId))) {
+            state.activeOwnerAdId = null;
+            state.managingAdId = null;
+        }
 
         if (state.ownerAds.length === 0) {
             state.activeOwnerAdId = null;
-            if (adContainer) adContainer.classList.add('hidden');
             showToast('لا يوجد إعلانات مسندة لحسابك حالياً. يرجى التواصل مع إدارة كوبا لتفعيل إعلانك.', 'warning');
-            renderOwnerEmptyState();
-            return;
         }
 
-        if (!state.activeOwnerAdId || !state.ownerAds.some(a => (a.id || a._id) === state.activeOwnerAdId)) {
-            state.activeOwnerAdId = state.ownerAds[0].id || state.ownerAds[0]._id;
-        }
-
-        if (adContainer) adContainer.classList.remove('hidden');
-        if (adSelect) {
-            adSelect.innerHTML = state.ownerAds.map(a => {
-                const id = a.id || a._id;
-                return `<option value="${id}">${a.title || 'إعلان بدون عنوان'}</option>`;
-            }).join('');
-            adSelect.value = state.activeOwnerAdId;
+        if (LISTING_WORKSPACE_TABS.includes(state.currentTab) && !state.activeOwnerAdId) {
+            state.currentTab = 'owner-home';
         }
 
         loadCurrentTab();
@@ -8961,33 +8963,225 @@ async function initOwnerPortal() {
 }
 
 function renderOwnerEmptyState() {
-    const welcomeTitle = document.getElementById('owner-welcome-title');
-    const welcomeSub = document.getElementById('owner-welcome-subtitle');
-    if (welcomeTitle) welcomeTitle.textContent = 'مرحباً بك في بوابة صاحب الإعلان';
-    if (welcomeSub) welcomeSub.textContent = 'لا توجد إعلانات مرتبطة بحسابك بعد. يرجى مراجعة إدارة النظام لربط إعلانك.';
+    const title = document.getElementById('owner-home-title');
+    const subtitle = document.getElementById('owner-home-subtitle');
+    if (title) title.textContent = 'مرحباً بك في بوابة صاحب الإعلان';
+    if (subtitle) subtitle.textContent = 'لا توجد إعلانات مرتبطة بحسابك بعد. يرجى مراجعة إدارة النظام لربط إعلانك.';
 }
 
 function switchOwnerActiveAd(adId) {
-    if (!adId || adId === state.activeOwnerAdId) return;
-    state.activeOwnerAdId = adId;
-
-    const adSelect = document.getElementById('header-owner-ad-select');
-    if (adSelect && adSelect.value !== adId) {
-        adSelect.value = adId;
-    }
-
-    syncListingWorkspace();
-    loadCurrentTab();
+    if (!adId) return;
+    openAdWorkspace(adId);
 }
 
 function getActiveOwnerAd() {
     const pools = [...(state.ownerAds || []), ...(state.advertisements || [])];
-    if (!pools.length) return null;
-    if (state.activeOwnerAdId) {
-        const match = pools.find(a => (a.id || a._id) === state.activeOwnerAdId);
-        if (match) return match;
+    if (!pools.length || !state.activeOwnerAdId) return null;
+    return pools.find(a => String(a.id || a._id) === String(state.activeOwnerAdId)) || null;
+}
+
+function ownerHomeAdPlace(ad) {
+    const cityName = ad.city?.name || (state.cities.find(c => (c.id || c._id) === (ad.city?._id || ad.city))?.name || '');
+    const regionName = ad.region?.name || (state.regions.find(r => (r.id || r._id) === (ad.region?._id || ad.region))?.name || '');
+    return [cityName, regionName].filter(Boolean).join(' · ') || ad.location || 'بدون موقع';
+}
+
+function bookingAdvertisementTitle(booking) {
+    const ad = booking?.advertisement;
+    if (ad && typeof ad === 'object' && ad.title) return ad.title;
+    const itemAd = booking?.items?.[0]?.advertisement;
+    if (itemAd && typeof itemAd === 'object' && itemAd.title) return itemAd.title;
+    const adId = (ad && typeof ad === 'object' ? (ad.id || ad._id) : ad) || (itemAd && typeof itemAd === 'object' ? (itemAd.id || itemAd._id) : itemAd);
+    const match = (state.ownerAds || []).find((item) => String(item.id || item._id) === String(adId));
+    return match?.title || '';
+}
+
+async function loadOwnerHomeTab() {
+    const grid = document.getElementById('owner-home-ads-grid');
+    if (grid && !(state.ownerAds || []).length) {
+        grid.innerHTML = '<div class="ads-grid-empty">جاري تحميل إعلاناتك...</div>';
     }
-    return state.ownerAds?.[0] || null;
+
+    try {
+        const adsRes = await apiFetch('/api/v1/admin/advertisements?limit=0');
+        state.ownerAds = adsRes.data?.advertisements || (Array.isArray(adsRes.data) ? adsRes.data : []);
+        const bookingsRes = await apiFetch('/api/v1/admin/bookings');
+        state.ownerBookings = bookingsRes.data?.bookings || bookingsRes.data || [];
+    } catch (err) {
+        console.warn('Failed to load owner dashboard:', err);
+    }
+
+    renderOwnerHome();
+}
+
+function renderOwnerHome() {
+    const ads = state.ownerAds || [];
+    const bookings = state.ownerBookings || [];
+    const pending = bookings.filter((b) => b.status === 'pending').length;
+    const revenue = bookings
+        .filter((b) => b.status === 'confirmed' || b.status === 'completed')
+        .reduce((sum, b) => sum + (Number(b.totalPrice) || 0), 0);
+    const activeCount = ads.filter((ad) => ad.active !== false).length;
+
+    const adsEl = document.getElementById('owner-home-kpi-ads');
+    const adsHint = document.getElementById('owner-home-kpi-ads-hint');
+    const bookingsEl = document.getElementById('owner-home-kpi-bookings');
+    const pendingEl = document.getElementById('owner-home-kpi-pending');
+    const revenueEl = document.getElementById('owner-home-kpi-revenue');
+    if (adsEl) adsEl.textContent = ads.length;
+    if (adsHint) adsHint.textContent = ads.length ? `${activeCount} نشط من ${ads.length}` : 'كل الوحدات المرتبطة بحسابك';
+    if (bookingsEl) bookingsEl.textContent = bookings.length;
+    if (pendingEl) pendingEl.textContent = pending;
+    if (revenueEl) revenueEl.textContent = `${Number(revenue).toLocaleString()} ج.م`;
+
+    if (!ads.length) renderOwnerEmptyState();
+    renderOwnerHomeAds();
+    renderOwnerHomePending();
+}
+
+function renderOwnerHomeAds() {
+    const grid = document.getElementById('owner-home-ads-grid');
+    const countEl = document.getElementById('owner-home-ads-count');
+    if (!grid) return;
+
+    const search = document.getElementById('owner-home-search')?.value.trim().toLowerCase() || '';
+    const status = document.getElementById('owner-home-status')?.value || '';
+    let ads = [...(state.ownerAds || [])];
+
+    if (status === 'true') ads = ads.filter((ad) => ad.active !== false);
+    if (status === 'false') ads = ads.filter((ad) => ad.active === false);
+    if (search) {
+        ads = ads.filter((ad) => {
+            const hay = [ad.title, ad.location, ownerHomeAdPlace(ad), fieldText(ad.unitType)].join(' ').toLowerCase();
+            return hay.includes(search);
+        });
+    }
+
+    if (countEl) countEl.textContent = `${ads.length} إعلان`;
+
+    if (!(state.ownerAds || []).length) {
+        grid.innerHTML = '<div class="ads-grid-empty">لا توجد إعلانات مرتبطة بحسابك بعد. يرجى مراجعة إدارة النظام لربط إعلانك.</div>';
+        return;
+    }
+    if (!ads.length) {
+        grid.innerHTML = '<div class="ads-grid-empty">لا توجد إعلانات مطابقة للبحث.</div>';
+        return;
+    }
+
+    grid.innerHTML = ads.map((ad) => {
+        const adId = ad.id || ad._id;
+        const imgSrc = ad.image?.startsWith('http') ? ad.image : (ad.image ? `/uploads/${ad.image}` : 'https://placehold.co/400x250?text=No+Image');
+        const isActive = ad.active !== false;
+        const pricing = ad.pricing || {};
+        const finalPrice = pricing.finalPrice || ad.price || 0;
+        const pricingUnit = pricing.pricingUnit || 'per_night';
+        const pricingUnitLabel = {
+            per_night: '/ ليلة',
+            per_hour: '/ ساعة',
+            per_day: '/ يوم',
+            per_trip: '/ رحلة',
+            fixed: 'سعر ثابت',
+        }[pricingUnit] || '';
+        const typeName = ad.unitType ? fieldText(ad.unitType) : (ad.type || 'وحدة');
+        const place = ownerHomeAdPlace(ad);
+        const statusLabel = isActive ? 'نشط' : 'معطل';
+
+        return `
+            <article class="ad-card${isActive ? '' : ' is-inactive'}" data-ad-id="${escapeHtmlText(String(adId))}">
+                <div class="ad-card-media">
+                    <img src="${imgSrc}" alt="${escapeHtmlText(ad.title || '')}" loading="lazy" onerror="this.src='https://placehold.co/400x250?text=No+Image'">
+                </div>
+                <div class="ad-card-body">
+                    <div class="ad-card-title">${escapeHtmlText(ad.title || 'إعلان بدون عنوان')}</div>
+                    <div class="ad-card-meta">${escapeHtmlText(typeName)} · ${escapeHtmlText(place)}</div>
+                    <div class="ad-card-price">${Number(finalPrice).toLocaleString()} ج.م <span class="ad-card-meta">${pricingUnitLabel}</span></div>
+                    <label class="ad-card-status-row" title="تفعيل أو إيقاف الإعلان">
+                        <span class="ad-card-status-label">${statusLabel}</span>
+                        <span class="switch">
+                            <input type="checkbox" ${isActive ? 'checked' : ''} onchange="toggleOwnerListingActive('${adId}', this)">
+                            <span class="slider"></span>
+                        </span>
+                    </label>
+                    <div class="ad-card-actions">
+                        <button type="button" onclick="openAdWorkspace('${adId}', 'owner-listing')" class="gold-btn">تعديل الإعلان</button>
+                        <button type="button" onclick="openAdWorkspace('${adId}')" class="btn-secondary">إدارة</button>
+                    </div>
+                </div>
+            </article>
+        `;
+    }).join('');
+}
+
+function renderOwnerHomePending() {
+    const container = document.getElementById('owner-home-pending-bookings');
+    if (!container) return;
+
+    const pendingList = (state.ownerBookings || []).filter((b) => b.status === 'pending').slice(0, 6);
+    if (!pendingList.length) {
+        container.innerHTML = '<div class="listing-empty">لا توجد طلبات حجز بانتظار التأكيد حالياً</div>';
+        return;
+    }
+
+    container.innerHTML = pendingList.map((b) => {
+        const bId = b.id || b._id;
+        const customer = b.user || {};
+        const guestName = b.guestDetails?.fullName || customer.name || 'عميل';
+        const listingTitle = bookingAdvertisementTitle(b);
+        const startStr = b.startDate ? new Date(b.startDate).toLocaleDateString('ar-EG', { month: 'short', day: 'numeric' }) : '';
+        const endStr = b.endDate ? new Date(b.endDate).toLocaleDateString('ar-EG', { month: 'short', day: 'numeric' }) : '';
+
+        return `
+            <div class="listing-pending-item">
+                <div>
+                    <div class="font-bold text-slate-900 text-xs">${escapeHtmlText(guestName)}</div>
+                    <div class="text-[11px] text-slate-500">${listingTitle ? `${escapeHtmlText(listingTitle)} · ` : ''}${startStr} إلى ${endStr} · <span class="font-bold text-[#2D4F2E]">${Number(b.totalPrice || 0).toLocaleString()} ج.م</span></div>
+                </div>
+                <div class="flex items-center gap-1.5">
+                    <button type="button" onclick="updateOwnerBookingStatus('${bId}', 'confirmed')" class="gold-btn text-[11px]">تأكيد</button>
+                    <button type="button" onclick="updateOwnerBookingStatus('${bId}', 'cancelled')" class="btn-danger text-[11px]">رفض</button>
+                </div>
+            </div>
+        `;
+    }).join('');
+}
+
+async function toggleOwnerListingActive(adId, input) {
+    const ad = (state.ownerAds || []).find((item) => String(item.id || item._id) === String(adId));
+    if (!ad || !input) return;
+
+    const newActive = Boolean(input.checked);
+    const previous = ad.active !== false;
+    if (newActive === previous) return;
+
+    input.disabled = true;
+    ad.active = newActive;
+    const card = input.closest('.ad-card');
+    const label = card?.querySelector('.ad-card-status-label');
+    if (card) card.classList.toggle('is-inactive', !newActive);
+    if (label) label.textContent = newActive ? 'نشط' : 'معطل';
+
+    try {
+        await apiFetch(`/api/v1/admin/advertisements/${adId}`, {
+            method: 'PATCH',
+            body: JSON.stringify({ active: newActive }),
+        });
+        showToast(newActive ? 'تم تفعيل الإعلان، أصبح معروضاً للعملاء' : 'تم إيقاف الإعلان، لن يظهر في نتائج البحث', 'success');
+        const adsHint = document.getElementById('owner-home-kpi-ads-hint');
+        if (adsHint) {
+            const ads = state.ownerAds || [];
+            const activeCount = ads.filter((item) => item.active !== false).length;
+            adsHint.textContent = ads.length ? `${activeCount} نشط من ${ads.length}` : 'كل الوحدات المرتبطة بحسابك';
+        }
+        const status = document.getElementById('owner-home-status')?.value || '';
+        if (status === 'true' || status === 'false') renderOwnerHomeAds();
+    } catch (err) {
+        ad.active = previous;
+        input.checked = previous;
+        if (card) card.classList.toggle('is-inactive', !previous);
+        if (label) label.textContent = previous ? 'نشط' : 'معطل';
+    } finally {
+        input.disabled = false;
+    }
 }
 
 // ── OWNER TAB 1: OVERVIEW ──
@@ -8995,7 +9189,8 @@ function getActiveOwnerAd() {
 async function loadOwnerOverviewTab() {
     const ad = getActiveOwnerAd();
     if (!ad) {
-        renderOwnerEmptyState();
+        if (isOwnerUser()) switchTab('owner-home');
+        else renderOwnerEmptyState();
         return;
     }
 
@@ -10100,8 +10295,11 @@ async function updateOwnerBookingStatus(bookingId, newStatus) {
         const item = state.ownerBookings.find(b => (b.id || b._id) === bookingId);
         if (item) item.status = newStatus;
 
-        renderOwnerOverviewKPIs();
-        renderOwnerBookings();
+        if (state.currentTab === 'owner-home') renderOwnerHome();
+        else {
+            renderOwnerOverviewKPIs();
+            renderOwnerBookings();
+        }
     } catch (err) {
         // apiFetch shows error toast
     }
@@ -10892,4 +11090,9 @@ window.submitOwnerClosure = submitOwnerClosure;
 window.deleteOwnerClosure = deleteOwnerClosure;
 window.shiftOwnerClosureMonth = shiftOwnerClosureMonth;
 window.loadOwnerClosuresTab = loadOwnerClosuresTab;
+window.loadOwnerHomeTab = loadOwnerHomeTab;
+window.renderOwnerHomeAds = renderOwnerHomeAds;
+window.toggleOwnerListingActive = toggleOwnerListingActive;
+window.openAdWorkspace = openAdWorkspace;
+window.closeAdWorkspace = closeAdWorkspace;
 
