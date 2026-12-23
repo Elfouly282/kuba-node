@@ -37,6 +37,7 @@ const cancellationPolicyRoutes = require('./features/policies/routes/cancellatio
 const notificationRoutes = require('./features/notifications/routes/notificationRoutes');
 const { renderPrivacyPage } = require('../src/features/policies/controllers/policyController');
 const mapsRoutes = require('../src/features/maps/routes/mapsRoutes');
+const roomRoutes = require('../src/features/rooms/routes/roomRoutes');
 
 dbConnection();
 
@@ -99,6 +100,8 @@ app.use('/api/v1/banners', bannerRoutes);
 app.use('/api/v1/flashsale', flashsaleRoutes);
 app.use('/api/v1/search', searchRoutes);
 app.use('/api/v1/advertisements', advertisementRoutes);
+app.use('/api/v1/rooms', roomRoutes);
+app.use('/api/v1/admin/rooms', roomRoutes);
 app.use('/api/v1/cities', cityRoutes);
 app.use('/api/v1/regions', regionRoutes);
 app.use('/api/v1/unit-types', unitTypeRoutes);

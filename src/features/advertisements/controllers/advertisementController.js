@@ -19,6 +19,13 @@ const { findSuggestions } = require('../suggestions');
 const { isAdminApiRequest } = require('../../../utils/activeFilter');
 const { convertPricingToUsd, convertStayToUsd, convertListingDocToUsd, resolveRequestCurrency } = require('../../../../utils/exchangeRate');
 const { normalizeContactEmail, isValidEmail } = require('../../owner-requests/utils/ownerContactVerification');
+const {
+    applyListingMediaFromRequest,
+    presentSpaces,
+    presentAmenityDetails,
+    photoCompleteness,
+    canSeeListingSecrets,
+} = require('../../listings/listingSpaces');
 
 const OWNER_PUBLIC_FIELDS = 'name email phone avatar';
 const OWNER_ADMIN_FIELDS = 'name email phone avatar contactEmail';
@@ -152,6 +159,13 @@ const formatAdvertisement = (doc, req) => {
 
     obj.hasRooms = false;
     obj.booking = resolveBooking(obj, { requiresRoom: false });
+
+    const locale = req?.locale || 'en';
+    const ownerId = obj.owner?.id || obj.owner?._id || obj.owner;
+    const secrets = canSeeListingSecrets(req, ownerId);
+    obj.spaces = presentSpaces(obj.spaces, locale);
+    obj.amenityDetails = presentAmenityDetails(obj.amenityDetails, { secrets, locale });
+    obj.photoCompleteness = photoCompleteness(obj.spaces);
 
     return obj;
 };
@@ -508,6 +522,11 @@ exports.create = async (req, res, next) => {
         stay: await convertStayToUsd(normalizeStay(req.body.stay), incomingCurrency),
     });
 
+    applyListingMediaFromRequest(advertisement, req, 'advertisements');
+    if (advertisement.isModified?.('spaces') || advertisement.isModified?.('amenityDetails') || req.body.spaces !== undefined || req.body.amenityDetails !== undefined) {
+        await advertisement.save();
+    }
+
     const populated = await Advertisement.findById(advertisement._id)
         .populate('category', 'name nameAr image')
         .populate('city', 'name nameAr image')
@@ -747,6 +766,8 @@ exports.update = async (req, res, next) => {
 
     advertisement.image = nextMain;
     advertisement.images = nextGallery;
+
+    applyListingMediaFromRequest(advertisement, req, 'advertisements');
 
     await advertisement.save();
 

@@ -1,5 +1,6 @@
 const mongoose = require('mongoose');
 const { staySchema } = require('../../advertisements/stayOptions');
+const { listingSpaceSchema, amenityDetailsSchema } = require('../../listings/listingSpaces');
 const { fillPairs, queueTranslations, translateText } = require('../../../../utils/translationService');
 
 const roomSchema = new mongoose.Schema(
@@ -133,6 +134,14 @@ const roomSchema = new mongoose.Schema(
             type: [String],
             default: [],
         },
+        spaces: {
+            type: [listingSpaceSchema],
+            default: [],
+        },
+        amenityDetails: {
+            type: amenityDetailsSchema,
+            default: undefined,
+        },
         image: {
             type: String,
             default: '',
@@ -142,7 +151,7 @@ const roomSchema = new mongoose.Schema(
             default: [],
             validate: {
                 validator(value) {
-                    return !value || value.length <= 3;
+                    return !value || value.length <= 6;
                 },
                 message: 'validation.roomImagesLimit',
             },
@@ -224,6 +233,14 @@ roomSchema.pre('validate', function (next) {
 
 roomSchema.pre('save', async function translateRoomCopy() {
     const sources = await fillPairs(this, ['title', 'description']);
+    for (const space of this.spaces || []) {
+        sources.push(...await fillPairs(space, ['title', 'description']));
+    }
+    if (this.spaces) this.markModified('spaces');
+    if (this.amenityDetails?.parking) {
+        sources.push(...await fillPairs(this.amenityDetails.parking, ['notes']));
+        this.markModified('amenityDetails');
+    }
     if (this.beds) sources.push(...await fillPairs(this.beds, ['bedType']));
     if (this.stay) {
         sources.push(...await fillPairs(this.stay, ['taxLabel']));

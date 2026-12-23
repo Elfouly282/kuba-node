@@ -110,4 +110,12 @@ const restrictTo = (...roles) => (req, _res, next) => {
     next();
 };
 
-module.exports = { protect, restrictTo };
+const maybeAuth = async (req, res, next) => {
+    if (!req.headers.authorization?.startsWith('Bearer ')) return next();
+    return protect(req, res, (err) => {
+        if (err) return next();
+        return next();
+    });
+};
+
+module.exports = { protect, restrictTo, maybeAuth };

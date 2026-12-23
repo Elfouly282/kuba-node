@@ -1,6 +1,7 @@
 const mongoose = require('mongoose');
 const { staySchema } = require('../stayOptions');
 const { listingPoliciesSchema } = require('../listingPolicies');
+const { listingSpaceSchema, amenityDetailsSchema } = require('../../listings/listingSpaces');
 const { fillPairs, queueTranslations } = require('../../../../utils/translationService');
 
 const advertisementSchema = new mongoose.Schema(
@@ -189,6 +190,14 @@ const advertisementSchema = new mongoose.Schema(
             type: mongoose.Schema.Types.Mixed,
             default: {},
         },
+        spaces: {
+            type: [listingSpaceSchema],
+            default: [],
+        },
+        amenityDetails: {
+            type: amenityDetailsSchema,
+            default: undefined,
+        },
         status: {
             type: String,
             enum: ['draft', 'pending', 'published', 'archived'],
@@ -319,6 +328,14 @@ advertisementSchema.index({ title: 'text', description: 'text', location: 'text'
 
 advertisementSchema.pre('save', async function translateAdvertisementCopy() {
     const sources = await fillPairs(this, ['title', 'description', 'location', 'address']);
+    for (const space of this.spaces || []) {
+        sources.push(...await fillPairs(space, ['title', 'description']));
+    }
+    if (this.spaces) this.markModified('spaces');
+    if (this.amenityDetails?.parking) {
+        sources.push(...await fillPairs(this.amenityDetails.parking, ['notes']));
+        this.markModified('amenityDetails');
+    }
     if (this.stay) {
         sources.push(...await fillPairs(this.stay, ['taxLabel']));
         for (const addon of this.stay.addOns || []) {

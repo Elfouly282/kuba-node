@@ -13,10 +13,18 @@ const { normalizeStay } = require('../../advertisements/stayOptions');
 const { normalizeDescriptionHtml, stripHtml } = require('../../../utils/descriptionHtml');
 const { pickText } = require('../../../../utils/localize');
 const { convertPricingToUsd, convertStayToUsd, convertListingDocToUsd } = require('../../../../utils/exchangeRate');
+const {
+    applyListingMediaFromRequest,
+    presentSpaces,
+    presentAmenityDetails,
+    photoCompleteness,
+    canSeeListingSecrets,
+    deleteSpaceImages,
+} = require('../../listings/listingSpaces');
 
-const ROOM_MAX_IMAGES = 3;
+const ROOM_MAX_IMAGES = 6;
 
-const formatRoom = (doc, locale = 'en', exact = false) => {
+const formatRoom = (doc, locale = 'en', exact = false, req = null, ownerId = null) => {
     if (!doc) return null;
     const obj = typeof doc.toJSON === 'function' ? doc.toJSON() : { ...doc };
 
@@ -44,6 +52,15 @@ const formatRoom = (doc, locale = 'en', exact = false) => {
     if (obj.hotel && typeof obj.hotel === 'object' && obj.hotel.image) {
         obj.hotel.image = getImageUrl(obj.hotel.image);
     }
+
+    const hotelOwner = ownerId
+        || obj.hotel?.owner
+        || obj.hotel?.ownerId
+        || null;
+    const secrets = canSeeListingSecrets(req, hotelOwner);
+    obj.spaces = presentSpaces(obj.spaces, locale);
+    obj.amenityDetails = presentAmenityDetails(obj.amenityDetails, { secrets, locale });
+    obj.photoCompleteness = photoCompleteness(obj.spaces);
 
     return obj;
 };
@@ -156,9 +173,16 @@ exports.createRoom = async (req, res, next) => {
         };
 
         const images = resolveRoomImages(req, []);
+        if (!images.length) {
+            return next(new APIError('validation.roomImagesRequired', 400));
+        }
         roomData.images = images;
         roomData.image = images[0] || '';
         delete roomData.replaceImages;
+        delete roomData.spaces;
+        delete roomData.amenityDetails;
+        delete roomData.spaceImages;
+        delete roomData.spaceImageMap;
 
         if (req.body.pricing && typeof req.body.pricing === 'string') {
             try {
@@ -206,10 +230,14 @@ exports.createRoom = async (req, res, next) => {
         }
 
         const room = await Room.create(roomData);
+        applyListingMediaFromRequest(room, req, 'rooms');
+        if (req.body.spaces !== undefined || req.body.amenityDetails !== undefined || (req.files && req.files.spaceImages)) {
+            await room.save();
+        }
 
         SuccessResponse.created(res, {
             message: req.t ? req.t('messages.roomCreated') : 'Room created successfully.',
-            data: { room: formatRoom(room, req.locale, req.localeExact) },
+            data: { room: formatRoom(room, req.locale, req.localeExact, req, hotel.owner) },
         });
     } catch (err) {
         next(err);
@@ -223,12 +251,14 @@ exports.getRoomsByHotel = async (req, res, next) => {
             return next(new APIError('errors.invalidAdvertisementId', 400));
         }
 
-        const hotel = await Advertisement.findById(hotelId).select('active status');
+        const hotel = await Advertisement.findById(hotelId).select('active status owner');
         if (!hotel) {
             return next(new APIError('errors.advertisementNotFound', 404));
         }
 
-        const isPrivileged = req.user && ['admin', 'owner', 'advertiser'].includes(req.user.role);
+        const isOwner = req.user && ['owner', 'advertiser'].includes(req.user.role)
+            && String(hotel.owner) === String(req.user._id);
+        const isPrivileged = req.user?.role === 'admin' || isOwner;
         if (!isPrivileged && hotel.active === false) {
             return SuccessResponse.ok(res, {
                 results: 0,
@@ -247,7 +277,7 @@ exports.getRoomsByHotel = async (req, res, next) => {
 
         SuccessResponse.ok(res, {
             results: rooms.length,
-            data: { rooms: rooms.map((room) => formatRoom(room, req.locale, req.localeExact)) },
+            data: { rooms: rooms.map((room) => formatRoom(room, req.locale, req.localeExact, req, hotel.owner)) },
         });
     } catch (err) {
         next(err);
@@ -330,7 +360,7 @@ exports.getAvailableRoomsForHotel = async (req, res, next) => {
 
         // Format and enrich rooms with calculated pricing for this specific stay
         const enrichedRooms = await Promise.all(availableRooms.map(async (room) => {
-            const formatted = formatRoom(room, req.locale, req.localeExact);
+            const formatted = formatRoom(room, req.locale, req.localeExact, req, hotel.owner);
             const price = await priceStay({ ad: hotel, room, start, end });
 
             return {
@@ -376,17 +406,19 @@ exports.getRoomById = async (req, res, next) => {
             return next(new APIError('errors.invalidRoomId', 400));
         }
 
-        const room = await Room.findById(req.params.id).populate('hotel', 'title titleAr image location locationAr address addressAr city region active status');
+        const room = await Room.findById(req.params.id).populate('hotel', 'title titleAr image location locationAr address addressAr city region active status owner');
         if (!room) {
             return next(new APIError('errors.roomNotFound', 404));
         }
-        const isPrivileged = req.user && ['admin', 'owner', 'advertiser'].includes(req.user.role);
+        const isOwner = req.user && ['owner', 'advertiser'].includes(req.user.role)
+            && String(room.hotel?.owner) === String(req.user._id);
+        const isPrivileged = req.user?.role === 'admin' || isOwner;
         if (!isPrivileged && (room.active === false || room.hotel?.active === false)) {
             return next(new APIError('errors.roomNotFound', 404));
         }
 
         SuccessResponse.ok(res, {
-            data: { room: formatRoom(room, req.locale, req.localeExact) },
+            data: { room: formatRoom(room, req.locale, req.localeExact, req, room.hotel?.owner) },
         });
     } catch (err) {
         next(err);
@@ -413,6 +445,10 @@ exports.updateRoom = async (req, res, next) => {
         updates.images = images;
         updates.image = images[0] || '';
         delete updates.replaceImages;
+        delete updates.spaces;
+        delete updates.amenityDetails;
+        delete updates.spaceImages;
+        delete updates.spaceImageMap;
 
         if (req.body.pricing && typeof req.body.pricing === 'string') {
             try { updates.pricing = JSON.parse(req.body.pricing); } catch (_) {}
@@ -448,15 +484,17 @@ exports.updateRoom = async (req, res, next) => {
         if (updates.stay) updates.stay = await convertStayToUsd(updates.stay, incomingCurrency);
 
         Object.assign(room, updates);
+        applyListingMediaFromRequest(room, req, 'rooms');
         await room.save();
 
         previousImages.forEach((img) => {
             if (img && !images.includes(img)) deleteImageFile(img);
         });
 
+        const hotel = await Advertisement.findById(room.hotel).select('owner');
         SuccessResponse.ok(res, {
             message: req.t ? req.t('messages.roomUpdated') : 'Room updated successfully.',
-            data: { room: formatRoom(room, req.locale, req.localeExact) },
+            data: { room: formatRoom(room, req.locale, req.localeExact, req, hotel?.owner) },
         });
     } catch (err) {
         next(err);
@@ -481,6 +519,7 @@ exports.deleteRoom = async (req, res, next) => {
         if (Array.isArray(room.images)) {
             room.images.forEach(deleteImageFile);
         }
+        deleteSpaceImages(room);
 
         await room.deleteOne();
 

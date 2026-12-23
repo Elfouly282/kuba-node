@@ -7,6 +7,11 @@ const APIError = require('../../../utils/apiError');
 const { getImageUrl } = require('../../../utils/imageUrl');
 const { buildRoomDetails, buildRoomDetailsHtml } = require('../../rooms/roomDetails');
 const {
+    presentSpaces,
+    presentAmenityDetails,
+    guestAccessFromStay,
+} = require('../../listings/listingSpaces');
+const {
     readGuests,
     parseAddOnIds,
     assertCapacity,
@@ -563,19 +568,23 @@ const buildAvailability = async ({ ad, roomDoc, booking, roomId, hasRooms, query
     };
 };
 
-const LISTING_FIELDS = 'title titleAr price pricing image images location locationAr address addressAr category region unitType owner isHotel type';
-const ROOM_FIELDS = 'title titleAr description descriptionAr roomNumber roomType price pricing capacity beds bathrooms area amenities amenitiesAr image images';
+const LISTING_FIELDS = 'title titleAr price pricing image images location locationAr address addressAr category region unitType owner isHotel type spaces amenityDetails';
+const ROOM_FIELDS = 'title titleAr description descriptionAr roomNumber roomType price pricing capacity beds bathrooms area amenities amenitiesAr image images spaces amenityDetails';
 
 const paintMedia = (ref, field, locale, exact) => {
     if (!ref || typeof ref !== 'object') return;
     if (ref.image) ref.image = getImageUrl(ref.image);
     if (Array.isArray(ref.images)) {
         ref.images = ref.images.map(getImageUrl).filter(Boolean);
-        if (field === 'room') ref.images = ref.images.slice(0, 3);
     }
     if (field === 'room') {
         ref.details = buildRoomDetails(ref, locale, exact);
         ref.detailsHtml = buildRoomDetailsHtml(ref.details, locale);
+        if (Array.isArray(ref.images)) ref.images = ref.images.slice(0, 6);
+    }
+    if (ref.spaces) ref.spaces = presentSpaces(ref.spaces, locale);
+    if (ref.amenityDetails) {
+        ref.amenityDetails = presentAmenityDetails(ref.amenityDetails, { secrets: false, locale });
     }
 };
 
@@ -589,6 +598,13 @@ const populateBooking = (query) => query
 const formatBooking = (doc, locale = 'en', exact = false) => {
     if (!doc) return null;
     const obj = typeof doc.toJSON === 'function' ? doc.toJSON() : { ...doc };
+    const stayReady = ['confirmed', 'completed'].includes(obj.status);
+    const listingSource = obj.advertisement && typeof obj.advertisement === 'object'
+        ? (typeof obj.advertisement.toObject === 'function' ? obj.advertisement.toObject() : { ...obj.advertisement })
+        : null;
+    const roomSource = obj.room && typeof obj.room === 'object'
+        ? (typeof obj.room.toObject === 'function' ? obj.room.toObject() : { ...obj.room })
+        : null;
 
     ['advertisement', 'room'].forEach((field) => paintMedia(obj[field], field, locale, exact));
     if (Array.isArray(obj.items)) {
@@ -601,6 +617,9 @@ const formatBooking = (doc, locale = 'en', exact = false) => {
 
     if (obj.staySnapshot?.image) obj.staySnapshot.image = getImageUrl(obj.staySnapshot.image) || '';
     obj.confirmation = presentConfirmation(obj);
+    if (stayReady) {
+        obj.guestAccess = guestAccessFromStay(listingSource, roomSource, locale);
+    }
 
     return obj;
 };

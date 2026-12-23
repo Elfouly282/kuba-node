@@ -253,6 +253,7 @@ const I18N = {
         ownerListing: 'بيانات وتفاصيل الإعلان',
         ownerMap: 'موقع الإعلان على الخريطة',
         ownerGallery: 'معرض صور الإعلان',
+        ownerSpaces: 'مساحات الوحدة والخدمات',
         ownerBookings: 'الحجوزات والطلبات',
         ownerClosures: 'إغلاق المواعيد',
         ownerProfile: 'بيانات حسابي والأمان',
@@ -512,6 +513,7 @@ const I18N = {
         ownerListing: 'Listing Details',
         ownerMap: 'Listing Map',
         ownerGallery: 'Photo Gallery',
+        ownerSpaces: 'Spaces & Services',
         ownerBookings: 'Bookings & Orders',
         ownerClosures: 'Close Availability',
         ownerProfile: 'My Profile & Security',
@@ -1142,6 +1144,7 @@ const PAGE_TITLES = {
     'owner-listing': 'ownerListing',
     'owner-map': 'ownerMap',
     'owner-gallery': 'ownerGallery',
+    'owner-spaces': 'ownerSpaces',
     'owner-bookings': 'ownerBookings',
     'owner-closures': 'ownerClosures',
     'owner-profile': 'ownerProfile',
@@ -1155,7 +1158,7 @@ function updatePageTitle() {
     el.textContent = t(key);
 }
 
-const LISTING_WORKSPACE_TABS = ['owner-overview', 'owner-listing', 'owner-map', 'owner-gallery', 'owner-bookings', 'owner-closures'];
+const LISTING_WORKSPACE_TABS = ['owner-overview', 'owner-listing', 'owner-map', 'owner-gallery', 'owner-spaces', 'owner-bookings', 'owner-closures'];
 const OWNER_MAIN_TABS = ['owner-home', 'owner-ads', 'owner-my-bookings', 'owner-add-ad', 'owner-profile'];
 
 function navTabFor(tab) {
@@ -1237,6 +1240,8 @@ function loadCurrentTab() {
         loadOwnerMapTab();
     } else if (state.currentTab === 'owner-gallery') {
         loadOwnerGalleryTab();
+    } else if (state.currentTab === 'owner-spaces') {
+        if (typeof loadListingSpacesTab === 'function') loadListingSpacesTab();
     } else if (state.currentTab === 'owner-bookings') {
         loadOwnerBookingsTab();
     } else if (state.currentTab === 'owner-closures') {
@@ -8419,7 +8424,7 @@ async function openBookingDetailsModal(bookingId) {
         booking = state.ownerBookings.find(b => (b.id || b._id) === bookingId);
     }
 
-    if (!booking || !booking.room) {
+    if (!booking || !booking.room || !booking.guestAccess) {
         try {
             const res = await apiFetch('/api/v1/admin/bookings/' + bookingId);
             if (res.data?.booking || res.data) {
@@ -8512,6 +8517,15 @@ async function openBookingDetailsModal(bookingId) {
                     <p class="text-xs text-slate-500 mt-0.5"><i class="fas fa-location-dot text-[#2D4F2E] me-1"></i>${escapeHtmlText(ad.location || ad.address || 'العنوان غير محدد')}</p>
                 </div>
             </div>
+
+            ${booking.guestAccess?.wifi?.available ? `
+                <div class="p-3 bg-emerald-50 border border-emerald-200 rounded-xl text-xs space-y-1">
+                    <div class="font-bold text-emerald-800"><i class="fas fa-wifi me-1"></i>بيانات الواي فاي للضيف</div>
+                    <div>الشبكة: <b dir="ltr">${escapeHtmlText(booking.guestAccess.wifi.networkName || '--')}</b></div>
+                    <div>كلمة المرور: <b dir="ltr">${escapeHtmlText(booking.guestAccess.wifi.password || '--')}</b></div>
+                    ${booking.guestAccess.wifi.speed ? ('<div>السرعة: <b dir="ltr">' + escapeHtmlText(booking.guestAccess.wifi.speed) + '</b></div>') : ''}
+                </div>
+            ` : ''}
 
             ${room && !isPlanBooking(booking) ? `
                 <div class="mt-2 p-3 bg-purple-50/80 border border-purple-200 rounded-lg space-y-1.5">
@@ -8760,7 +8774,7 @@ async function loadHotelRooms(hotelId) {
 
         tbody.innerHTML = rooms.map(r => {
             const rId = r.id || r._id;
-            const gallery = (Array.isArray(r.images) && r.images.length ? r.images : (r.image ? [r.image] : [])).slice(0, 3);
+            const gallery = (Array.isArray(r.images) && r.images.length ? r.images : (r.image ? [r.image] : [])).slice(0, 6);
             const thumbs = gallery.length
                 ? gallery.map((img) => `<img src="${roomImageSrc(img)}" class="w-9 h-9 rounded-lg object-cover border border-slate-200 shrink-0" onerror="this.src='images/kuba-logo.jpeg'">`).join('')
                 : `<span class="w-9 h-9 rounded-lg border border-dashed border-slate-300 text-slate-300 flex items-center justify-center shrink-0"><i class="fas fa-image text-[10px]"></i></span>`;
@@ -8777,7 +8791,7 @@ async function loadHotelRooms(hotelId) {
                             <div class="flex items-center gap-1">${thumbs}</div>
                             <div>
                                 <div class="font-bold text-slate-800">${r.title || 'غرفة فندقية'}</div>
-                                <div class="text-[10px] text-slate-400 font-mono">رقم: ${r.roomNumber || '--'} · صور ${gallery.length}/3</div>
+                                <div class="text-[10px] text-slate-400 font-mono">رقم: ${r.roomNumber || '--'} · صور ${gallery.length}/6</div>
                                 ${r.detailsHtml ? `<div class="room-details-preview">${r.detailsHtml}</div>` : ''}
                             </div>
                         </div>
@@ -8797,7 +8811,7 @@ async function loadHotelRooms(hotelId) {
                     </td>
                     <td class="p-2.5 text-center">
                         <div class="inline-flex items-center justify-center gap-1">
-                            <label class="text-slate-400 hover:text-purple-700 p-1.5 transition rounded hover:bg-purple-50 cursor-pointer" title="رفع صور الغرفة (حتى 3)">
+                            <label class="text-slate-400 hover:text-purple-700 p-1.5 transition rounded hover:bg-purple-50 cursor-pointer" title="رفع صور الغرفة (حتى 6)">
                                 <i class="fas fa-images text-xs"></i>
                                 <input type="file" accept="image/jpeg,image/png,image/webp,image/gif" multiple class="hidden" onchange="uploadHotelRoomImages('${rId}', this)">
                             </label>
@@ -8842,24 +8856,33 @@ async function handleCreateHotelRoomSubmit(e) {
     const descriptionAr = document.getElementById('hroom-description-ar')?.value.trim() || '';
     const description = englishContent(document.getElementById('hroom-description')?.value);
     if (description == null) return;
-    const amenitiesStr = document.getElementById('hroom-amenities')?.value.trim() || '';
-    const amenitiesArStr = document.getElementById('hroom-amenities-ar')?.value.trim() || '';
     const areaRaw = document.getElementById('hroom-area')?.value;
+    const bathrooms = Number(document.getElementById('hroom-bathrooms')?.value || 1);
 
     if (price <= 0) {
         showToast(state.lang === 'ar' ? 'اكتب سعر الليلة' : 'Enter the nightly price', 'error');
         return;
     }
 
-    const amenitiesAr = amenitiesArStr ? amenitiesArStr.split(',').map(s => s.trim()).filter(Boolean) : [];
-    const amenities = englishList(amenitiesStr);
-    if (amenities == null) return;
     const imageInput = document.getElementById('hroom-images');
     const imageFiles = Array.from(imageInput?.files || []);
 
-    if (imageFiles.length > 3) {
-        showToast('يمكن إضافة 3 صور كحد أقصى للغرفة', 'error');
+    if (!imageFiles.length) {
+        showToast(state.lang === 'ar' ? 'أضف صورة واحدة على الأقل للغرفة' : 'Add at least one room photo', 'error');
         return;
+    }
+    if (imageFiles.length > 6) {
+        showToast('يمكن إضافة 6 صور كحد أقصى للغرفة', 'error');
+        return;
+    }
+    const selectedAmenities = typeof selectedHotelRoomAmenities === 'function' ? selectedHotelRoomAmenities() : { wifi: false };
+    if (selectedAmenities.wifi) {
+        const ssid = document.getElementById('hroom-wifi-ssid')?.value.trim();
+        const pass = document.getElementById('hroom-wifi-password')?.value;
+        if (!ssid || !pass) {
+            showToast(state.lang === 'ar' ? 'اكتب اسم شبكة الواي فاي وكلمة المرور' : 'Enter the Wi-Fi name and password', 'error');
+            return;
+        }
     }
 
     const payload = new FormData();
@@ -8887,13 +8910,13 @@ async function handleCreateHotelRoomSubmit(e) {
         bedType,
         bedTypeAr,
     }));
-    payload.append('amenities', JSON.stringify(amenities));
-    payload.append('amenitiesAr', JSON.stringify(amenitiesAr));
+    payload.append('bathrooms', String(bathrooms || 1));
     if (areaRaw !== undefined && areaRaw !== '' && !Number.isNaN(Number(areaRaw))) {
         payload.append('area', String(Number(areaRaw)));
     }
     payload.append('active', 'true');
     imageFiles.forEach((file) => payload.append('images', file));
+    if (typeof collectHotelRoomMediaPayload === 'function') collectHotelRoomMediaPayload(payload);
 
     const submitBtn = document.getElementById('hroom-submit-btn');
     const originalBtnHtml = submitBtn?.innerHTML;
@@ -8911,6 +8934,12 @@ async function handleCreateHotelRoomSubmit(e) {
         showToast('تمت إضافة الغرفة الفندقية بنجاح!', 'success');
         document.getElementById('hotel-room-add-form')?.reset();
         clearHotelRoomImagePreview();
+        document.getElementById('hroom-wifi-fields')?.classList.add('hidden');
+        document.getElementById('hroom-kitchen-photos-wrap')?.classList.add('hidden');
+        const bathPreview = document.getElementById('hroom-bathroom-preview');
+        const kitchenPreview = document.getElementById('hroom-kitchen-preview');
+        if (bathPreview) bathPreview.innerHTML = '';
+        if (kitchenPreview) kitchenPreview.innerHTML = '';
         switchHotelRoomsSubTab('list');
         loadHotelRooms(state.activeHotelId);
     } catch (err) {
@@ -8941,10 +8970,10 @@ function previewHotelRoomImages(input) {
     if (!input || !preview) return;
 
     let files = Array.from(input.files || []);
-    if (files.length > 3) {
-        showToast('يمكن إضافة 3 صور كحد أقصى للغرفة', 'warning');
+    if (files.length > 6) {
+        showToast('يمكن إضافة 6 صور كحد أقصى للغرفة', 'warning');
         const dt = new DataTransfer();
-        files.slice(0, 3).forEach((file) => dt.items.add(file));
+        files.slice(0, 6).forEach((file) => dt.items.add(file));
         input.files = dt.files;
         files = Array.from(input.files);
     }
@@ -8961,8 +8990,8 @@ function previewHotelRoomImages(input) {
 async function uploadHotelRoomImages(roomId, input) {
     const files = Array.from(input?.files || []);
     if (!files.length) return;
-    if (files.length > 3) {
-        showToast('يمكن إضافة 3 صور كحد أقصى للغرفة', 'error');
+    if (files.length > 6) {
+        showToast('يمكن إضافة 6 صور كحد أقصى للغرفة', 'error');
         input.value = '';
         return;
     }

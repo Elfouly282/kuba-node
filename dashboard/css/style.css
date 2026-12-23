@@ -2705,6 +2705,11 @@ textarea.policy-compact-area {
     gap: 0.5rem 0.65rem;
 }
 
+.kuba-form-grid.hidden,
+.hidden.kuba-form-grid {
+    display: none;
+}
+
 .kuba-form-grid-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .kuba-form-grid-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .kuba-form-grid-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
@@ -3751,6 +3756,119 @@ textarea.policy-compact-area {
     .notify-side {
         position: static;
     }
+}
+
+.listing-amenity-grid {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+}
+
+.listing-amenity-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0.4rem 0.7rem;
+    border: 1px solid #e2e8f0;
+    border-radius: 999px;
+    background: #fff;
+    font-size: 0.75rem;
+    font-weight: 700;
+    color: #334155;
+    cursor: pointer;
+}
+
+.listing-amenity-toggle:has(input:checked) {
+    border-color: #2D4F2E;
+    background: #eaf1ea;
+    color: #2D4F2E;
+}
+
+.listing-spaces-progress {
+    height: 8px;
+    border-radius: 999px;
+    background: #e2e8f0;
+    overflow: hidden;
+}
+
+.listing-spaces-progress span {
+    display: block;
+    height: 100%;
+    width: 0;
+    background: #2D4F2E;
+    transition: width 0.2s ease;
+}
+
+.listing-spaces-list {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    gap: 0.85rem;
+}
+
+.listing-space-card {
+    display: flex;
+    flex-direction: column;
+    gap: 0.7rem;
+    padding: 0.9rem;
+    border: 1px solid #e2e8f0;
+    border-radius: 14px;
+    background: #fff;
+}
+
+.listing-space-card-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+}
+
+.listing-space-card-head strong {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    font-size: 0.82rem;
+    color: #0f172a;
+}
+
+.listing-space-thumbs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.45rem;
+    margin-top: 0.45rem;
+}
+
+.listing-space-thumb {
+    position: relative;
+    width: 64px;
+    height: 64px;
+    border-radius: 10px;
+    overflow: hidden;
+    border: 1px solid #e2e8f0;
+}
+
+.listing-space-thumb img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.listing-space-thumb button {
+    position: absolute;
+    top: 2px;
+    inset-inline-end: 2px;
+    width: 18px;
+    height: 18px;
+    border: 0;
+    border-radius: 999px;
+    background: rgba(15, 23, 42, 0.72);
+    color: #fff;
+    font-size: 12px;
+    line-height: 18px;
+    cursor: pointer;
+}
+
+.listing-space-thumb.is-pending {
+    border-style: dashed;
 }
 
 @media (max-width: 640px) {

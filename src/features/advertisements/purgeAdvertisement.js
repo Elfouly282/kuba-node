@@ -6,6 +6,7 @@ const Room = require('../rooms/models/roomModel');
 const User = require('../auth/models/userModel');
 const OwnerRegistrationRequest = require('../owner-requests/models/ownerRegistrationRequestModel');
 const { deleteImageFile } = require('../../utils/imageUrl');
+const { deleteSpaceImages } = require('../listings/listingSpaces');
 
 const deleteStoredImages = (doc, fields) => {
     fields.forEach((field) => {
@@ -39,10 +40,16 @@ const purgeAdvertisements = async (seedIds) => {
 
     const allIds = await collectAdvertisementIds(ids);
     const ads = await Advertisement.find({ _id: { $in: allIds } });
-    ads.forEach((ad) => deleteStoredImages(ad, ['image', 'images']));
+    ads.forEach((ad) => {
+        deleteStoredImages(ad, ['image', 'images']);
+        deleteSpaceImages(ad);
+    });
 
     const rooms = await Room.find({ hotel: { $in: allIds } });
-    rooms.forEach((room) => deleteStoredImages(room, ['image', 'images']));
+    rooms.forEach((room) => {
+        deleteStoredImages(room, ['image', 'images']);
+        deleteSpaceImages(room);
+    });
 
     const banners = await Banner.find({ advertisementId: { $in: allIds } });
     banners.forEach((banner) => deleteStoredImages(banner, ['image']));

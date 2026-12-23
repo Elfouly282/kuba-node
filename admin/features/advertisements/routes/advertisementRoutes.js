@@ -18,15 +18,28 @@ const {
 const { uploadMultiple, uploadFields } = require('../../../middleware/uploadMiddleware');
 const { protectAdmin, requireAdmin, maybeAuth } = require('../../../middleware/authMiddleware');
 const buildBlockedPeriodRoutes = require('../../../../src/features/bookings/routes/blockedPeriodRoutes');
+const {
+    createRoom,
+    getRoomsByHotel,
+    getAvailableRoomsForHotel,
+} = require('../../../../src/features/rooms/controllers/roomController');
 
 router.get('/', maybeAuth, getAll);
 router.get('/search', maybeAuth, search);
 router.post('/search', maybeAuth, search);
+router.get('/:id/rooms', maybeAuth, getRoomsByHotel);
+router.get('/:id/available-rooms', maybeAuth, getAvailableRoomsForHotel);
+router.post('/:id/rooms', protectAdmin, ...uploadFields([
+    { name: 'images', maxCount: 6 },
+    { name: 'image', maxCount: 1 },
+    { name: 'spaceImages', maxCount: 24 },
+], 'rooms'), createRoom);
 router.get('/:id', maybeAuth, getOne);
 router.use(buildBlockedPeriodRoutes(protectAdmin));
 const advertisementUploads = uploadFields([
     { name: 'image', maxCount: 1 },
     { name: 'images', maxCount: 4 },
+    { name: 'spaceImages', maxCount: 32 },
 ], 'advertisements');
 
 router.post('/', protectAdmin, requireAdmin, ...advertisementUploads, create);

@@ -12,7 +12,7 @@ const {
 } = require('../controllers/advertisementController');
 
 const { uploadFields } = require('../../../middleware/uploadMiddleware');
-const { protect, restrictTo } = require('../../auth/middleware/authMiddleware');
+const { protect, restrictTo, maybeAuth } = require('../../auth/middleware/authMiddleware');
 const buildBlockedPeriodRoutes = require('../../bookings/routes/blockedPeriodRoutes');
 const {
     validateAdvertisementId,
@@ -39,16 +39,18 @@ router.post('/:id/wishlist', protect, validateAdvertisementId, toggleWishlist);
 router.post('/:id/wishlist/toggle', protect, validateAdvertisementId, toggleWishlist);
 
 // Hotel Rooms
-router.get('/:id/rooms', validateAdvertisementId, getRoomsByHotel);
-router.get('/:id/available-rooms', validateAdvertisementId, getAvailableRoomsForHotel);
+router.get('/:id/rooms', maybeAuth, validateAdvertisementId, getRoomsByHotel);
+router.get('/:id/available-rooms', maybeAuth, validateAdvertisementId, getAvailableRoomsForHotel);
 router.post('/:id/rooms', protect, validateAdvertisementId, ...uploadFields([
-    { name: 'images', maxCount: 3 },
+    { name: 'images', maxCount: 6 },
     { name: 'image', maxCount: 1 },
+    { name: 'spaceImages', maxCount: 24 },
 ], 'rooms'), createRoom);
 
 const advertisementUploads = uploadFields([
     { name: 'image', maxCount: 1 },
     { name: 'images', maxCount: 4 },
+    { name: 'spaceImages', maxCount: 32 },
 ], 'advertisements');
 
 router.post('/', protect, restrictTo('admin'), ...advertisementUploads, validateCreateAdvertisement, create);
