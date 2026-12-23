@@ -16,8 +16,12 @@
     <noscript><link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css"></noscript>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="preconnect" href="https://maps.googleapis.com">
+    <link rel="preconnect" href="https://maps.gstatic.com" crossorigin>
+    <link rel="dns-prefetch" href="https://maps.googleapis.com">
+    <link rel="dns-prefetch" href="https://maps.gstatic.com">
     <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="css/style.css?v=20261223g">
+    <link rel="stylesheet" href="css/style.css?v=20261223k">
     <link rel="icon" type="image/jpeg" href="images/kuba-logo.jpeg">
 </head>
 <body class="bg-[#f8faf9] text-slate-900">
@@ -331,6 +335,7 @@
                         <div class="listing-tabs" id="listing-workspace-tabs">
                             <button type="button" class="listing-tab" data-listing-tab="owner-overview" onclick="switchTab('owner-overview')">نظرة عامة</button>
                             <button type="button" class="listing-tab" data-listing-tab="owner-listing" onclick="switchTab('owner-listing')">البيانات</button>
+                            <button type="button" class="listing-tab" data-listing-tab="owner-map" onclick="switchTab('owner-map')">الخريطة</button>
                             <button type="button" class="listing-tab" data-listing-tab="owner-gallery" onclick="switchTab('owner-gallery')">الصور</button>
                             <button type="button" class="listing-tab" data-listing-tab="owner-bookings" onclick="switchTab('owner-bookings')">الحجوزات</button>
                             <button type="button" class="listing-tab" data-listing-tab="owner-closures" onclick="switchTab('owner-closures')">المواعيد</button>
@@ -1674,7 +1679,12 @@
                                     <button type="button" onclick="switchTab('owner-listing')" class="card listing-shortcut">
                                         <i class="fas fa-pen-to-square"></i>
                                         <strong>البيانات</strong>
-                                        <span>العنوان والأسعار والموقع</span>
+                                        <span>العنوان والأسعار والمواصفات</span>
+                                    </button>
+                                    <button type="button" onclick="switchTab('owner-map')" class="card listing-shortcut">
+                                        <i class="fas fa-map-location-dot"></i>
+                                        <strong>الخريطة</strong>
+                                        <span>موقع الإعلان على الخريطة</span>
                                     </button>
                                     <button type="button" onclick="switchTab('owner-gallery')" class="card listing-shortcut">
                                         <i class="fas fa-camera"></i>
@@ -1711,7 +1721,7 @@
                         <div class="page-head">
                             <div>
                                 <h2>بيانات الإعلان</h2>
-                                <p>عدّل العنوان والأسعار والمواصفات والموقع، ثم احفظ من الشريط السفلي.</p>
+                                <p>عدّل العنوان والأسعار والمواصفات، ثم احفظ من الشريط السفلي. الموقع من تاب الخريطة.</p>
                             </div>
                             <div class="page-actions">
                                 <button type="button" id="owner-manage-hotel-rooms-btn" onclick="openOwnerHotelRoomsModal()" class="hidden btn-secondary text-xs">
@@ -1725,13 +1735,7 @@
                             </div>
                         </div>
 
-                        <div class="kuba-form-tabs" id="owner-form-tabs">
-                            <button type="button" id="owner-tab-details" class="kuba-form-tab active" onclick="switchFormMapTab('owner','details')">بيانات الإعلان</button>
-                            <button type="button" id="owner-tab-map" class="kuba-form-tab" onclick="switchFormMapTab('owner','map')">الخريطة</button>
-                        </div>
-
                         <form id="owner-listing-form" onsubmit="return handleOwnerListingSubmit(event)" class="listing-editor-form kuba-compact-form">
-                            <div id="owner-details-pane" class="kuba-details-pane">
                             <!-- Card 1: Main Info -->
                             <div class="card listing-section">
                                 <h3 class="listing-section-title"><i class="fas fa-circle-info"></i> المعلومات الأساسية</h3>
@@ -1911,71 +1915,7 @@
 
                             <div class="kuba-map-shortcut">
                                 <span id="owner-map-status-text">الموقع على الخريطة</span>
-                                <button type="button" class="gold-btn text-xs" onclick="switchFormMapTab('owner','map')">فتح تاب الخريطة</button>
-                            </div>
-                            </div>
-
-                            <!-- Card 4: Location & Interactive Map -->
-                            <div id="owner-map-pane" class="kuba-map-pane hidden">
-                            <div class="card listing-section">
-                                <div class="listing-section-head">
-                                    <h3 class="listing-section-title"><i class="fas fa-map-location-dot"></i> الموقع على الخريطة</h3>
-                                    <button type="button" onclick="getOwnerCurrentLocation()" class="btn-secondary text-xs">
-                                        <i class="fas fa-crosshairs"></i>
-                                        <span>موقعي الحالي</span>
-                                    </button>
-                                </div>
-
-                                <div class="kuba-form-grid kuba-form-grid-4">
-                                    <div>
-                                        <label class="block text-xs font-semibold text-slate-700 mb-1">الموقع (English)</label>
-                                        <input type="text" id="owner-form-location" class="form-input text-xs" dir="ltr" placeholder="North Coast, km 120">
-                                    </div>
-                                    <div>
-                                        <label class="block text-xs font-semibold text-slate-700 mb-1">الموقع (عربي)</label>
-                                        <input type="text" id="owner-form-location-ar" class="form-input text-xs" placeholder="الساحل الشمالي - الكيلو 120">
-                                    </div>
-                                    <div>
-                                        <label class="block text-xs font-semibold text-slate-700 mb-1">العنوان (English)</label>
-                                        <input type="text" id="owner-form-address" class="form-input text-xs" dir="ltr" placeholder="Marassi, villa 15">
-                                    </div>
-                                    <div>
-                                        <label class="block text-xs font-semibold text-slate-700 mb-1">العنوان (عربي)</label>
-                                        <input type="text" id="owner-form-address-ar" class="form-input text-xs" placeholder="قرية مراسي، فيلا 15">
-                                    </div>
-                                </div>
-
-                                <div id="owner-map-box" class="relative rounded-xl border border-slate-300 bg-white p-2 shadow-sm space-y-2">
-                                    <div class="kuba-map-row text-xs">
-                                        <div>
-                                            <label class="block text-[11px] font-semibold text-slate-700 mb-1">رابط الإعلان / خرائط جوجل</label>
-                                            <div class="flex gap-1.5">
-                                                <input type="url" id="owner-form-map-url" class="form-input text-xs flex-1" dir="ltr" placeholder="https://maps.app.goo.gl/...">
-                                                <button type="button" onclick="applyOwnerLocationLink(document.getElementById('owner-form-map-url')?.value)" class="bg-[#2D4F2E] hover:bg-[#223e23] text-white text-xs px-2.5 py-1.5 rounded-lg whitespace-nowrap">استخراج</button>
-                                            </div>
-                                        </div>
-                                        <div>
-                                            <label class="block text-[11px] font-semibold text-slate-700 mb-1">خط العرض</label>
-                                            <input type="text" id="owner-form-latitude" class="form-input text-xs">
-                                        </div>
-                                        <div>
-                                            <label class="block text-[11px] font-semibold text-slate-700 mb-1">خط الطول</label>
-                                            <input type="text" id="owner-form-longitude" class="form-input text-xs">
-                                        </div>
-                                        <button type="button" onclick="toggleMapFullscreen('owner')" id="owner-map-fullscreen-btn" class="text-[11px] bg-[#2D4F2E] text-white hover:bg-[#223e23] px-2.5 py-1.5 rounded-lg transition flex items-center gap-1 shadow-sm cursor-pointer whitespace-nowrap" title="فتح الخريطة كاملة">
-                                            <i class="fas fa-expand"></i>
-                                            <span id="owner-map-fullscreen-text">كاملة</span>
-                                        </button>
-                                    </div>
-                                    <div class="relative rounded-lg overflow-hidden border border-slate-200">
-                                        <div id="owner-map-picker" class="kuba-map-canvas w-full h-52 bg-slate-100"></div>
-                                        <button type="button" id="owner-map-open-full-btn" class="kuba-map-open-full" onclick="toggleMapFullscreen('owner')">
-                                            <i class="fas fa-expand"></i>
-                                            <span>فتح الخريطة كاملة</span>
-                                        </button>
-                                    </div>
-                                </div>
-                            </div>
+                                <button type="button" class="gold-btn text-xs" onclick="switchTab('owner-map')">فتح تاب الخريطة</button>
                             </div>
 
                             <!-- Card 5: Listing Status & Submit -->
@@ -1996,6 +1936,79 @@
                                 </button>
                             </div>
                         </form>
+                    </section>
+
+                    <!-- OWNER MAP TAB -->
+                    <section id="view-owner-map" class="tab-view hidden listing-map">
+                        <div class="card listing-section listing-map-card">
+                            <div class="listing-map-toolbar">
+                                <div>
+                                    <h2>موقع الإعلان</h2>
+                                    <p>حدد الموقع على الخريطة أو الصق رابط الإعلان، ثم احفظ.</p>
+                                </div>
+                                <div class="page-actions">
+                                    <button type="button" onclick="getOwnerCurrentLocation()" class="btn-secondary text-xs">
+                                        <i class="fas fa-crosshairs"></i>
+                                        <span>موقعي الحالي</span>
+                                    </button>
+                                    <button type="button" onclick="saveOwnerMapLocation()" class="gold-btn text-xs">
+                                        <i class="fas fa-floppy-disk"></i>
+                                        <span>حفظ الموقع</span>
+                                    </button>
+                                </div>
+                            </div>
+                            <div id="owner-map-box" class="relative rounded-xl border border-slate-300 bg-white p-2 shadow-sm space-y-2 listing-map-box">
+                                <div class="kuba-map-row text-xs">
+                                    <div>
+                                        <label class="block text-[11px] font-semibold text-slate-700 mb-1">رابط الإعلان / خرائط جوجل</label>
+                                        <div class="flex gap-1.5">
+                                            <input type="url" id="owner-form-map-url" class="form-input text-xs flex-1" dir="ltr" placeholder="https://maps.app.goo.gl/...">
+                                            <button type="button" onclick="applyOwnerLocationLink(document.getElementById('owner-form-map-url')?.value)" class="bg-[#2D4F2E] hover:bg-[#223e23] text-white text-xs px-2.5 py-1.5 rounded-lg whitespace-nowrap">استخراج</button>
+                                        </div>
+                                    </div>
+                                    <div>
+                                        <label class="block text-[11px] font-semibold text-slate-700 mb-1">خط العرض</label>
+                                        <input type="text" id="owner-form-latitude" class="form-input text-xs">
+                                    </div>
+                                    <div>
+                                        <label class="block text-[11px] font-semibold text-slate-700 mb-1">خط الطول</label>
+                                        <input type="text" id="owner-form-longitude" class="form-input text-xs">
+                                    </div>
+                                    <button type="button" onclick="toggleMapFullscreen('owner')" id="owner-map-fullscreen-btn" class="text-[11px] bg-[#2D4F2E] text-white hover:bg-[#223e23] px-2.5 py-1.5 rounded-lg transition flex items-center gap-1 shadow-sm cursor-pointer whitespace-nowrap" title="فتح الخريطة كاملة">
+                                        <i class="fas fa-expand"></i>
+                                        <span id="owner-map-fullscreen-text">كاملة</span>
+                                    </button>
+                                </div>
+                                <div class="relative rounded-lg overflow-hidden border border-slate-200 listing-map-canvas-wrap">
+                                    <div id="owner-map-picker" class="kuba-map-canvas w-full bg-slate-100">
+                                        <div class="kuba-map-loading">جاري تحميل الخريطة...</div>
+                                    </div>
+                                    <button type="button" id="owner-map-open-full-btn" class="kuba-map-open-full" onclick="toggleMapFullscreen('owner')">
+                                        <i class="fas fa-expand"></i>
+                                        <span>فتح الخريطة كاملة</span>
+                                    </button>
+                                </div>
+                            </div>
+
+                            <div class="kuba-form-grid kuba-form-grid-4">
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-700 mb-1">الموقع (English)</label>
+                                    <input type="text" id="owner-form-location" class="form-input text-xs" dir="ltr" placeholder="North Coast, km 120">
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-700 mb-1">الموقع (عربي)</label>
+                                    <input type="text" id="owner-form-location-ar" class="form-input text-xs" placeholder="الساحل الشمالي - الكيلو 120">
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-700 mb-1">العنوان (English)</label>
+                                    <input type="text" id="owner-form-address" class="form-input text-xs" dir="ltr" placeholder="Marassi, villa 15">
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-700 mb-1">العنوان (عربي)</label>
+                                    <input type="text" id="owner-form-address-ar" class="form-input text-xs" placeholder="قرية مراسي، فيلا 15">
+                                </div>
+                            </div>
+                        </div>
                     </section>
 
                     <!-- OWNER 3: IMAGE GALLERY MANAGER -->
@@ -2553,13 +2566,7 @@
                 <button onclick="closeModal('city-modal')" class="text-slate-400 hover:text-slate-700 text-xl font-bold">&times;</button>
             </div>
 
-            <div class="kuba-form-tabs">
-                <button type="button" id="city-tab-details" class="kuba-form-tab active" onclick="switchFormMapTab('city','details')">بيانات المدينة</button>
-                <button type="button" id="city-tab-map" class="kuba-form-tab" onclick="switchFormMapTab('city','map')">الخريطة</button>
-            </div>
-
             <form id="city-form" class="kuba-form-stack">
-                <div id="city-details-pane" class="kuba-details-pane kuba-form-stack">
                 <div class="kuba-form-grid kuba-form-grid-4">
                     <div>
                         <label class="block text-xs font-semibold text-slate-700 mb-1">اسم المدينة (English) *</label>
@@ -2590,13 +2597,6 @@
                     <div id="city-modal-preview" class="mt-2"></div>
                 </div>
 
-                <div class="kuba-map-shortcut">
-                    <span id="city-map-status-text">نطاق المدينة على الخريطة</span>
-                    <button type="button" class="gold-btn text-xs" onclick="switchFormMapTab('city','map')">فتح تاب الخريطة</button>
-                </div>
-                </div>
-
-                <div id="city-map-pane" class="kuba-map-pane hidden">
                 <div class="kuba-section" id="city-map-section">
                     <div class="kuba-section-head">
                         <div class="kuba-section-title">
@@ -2658,7 +2658,6 @@
 
                     <input type="hidden" id="city-modal-points" value="[]">
                 </div>
-                </div>
 
                 <div class="flex justify-end gap-2 pt-2 border-t border-slate-100">
                     <button type="button" onclick="closeModal('city-modal')" class="btn-secondary text-xs">إلغاء</button>
@@ -2676,13 +2675,7 @@
                 <button onclick="closeModal('region-modal')" class="text-slate-400 hover:text-slate-700 text-xl font-bold">&times;</button>
             </div>
 
-            <div class="kuba-form-tabs">
-                <button type="button" id="region-tab-details" class="kuba-form-tab active" onclick="switchFormMapTab('region','details')">بيانات المنطقة</button>
-                <button type="button" id="region-tab-map" class="kuba-form-tab" onclick="switchFormMapTab('region','map')">الخريطة</button>
-            </div>
-
             <form id="region-form" class="kuba-form-stack">
-                <div id="region-details-pane" class="kuba-details-pane kuba-form-stack">
                 <div class="kuba-form-grid kuba-form-grid-4">
                     <div>
                         <label class="block text-xs font-semibold text-slate-700 mb-1">المدينة التابعة لها *</label>
@@ -2718,13 +2711,6 @@
                     <div id="region-modal-preview" class="mt-2"></div>
                 </div>
 
-                <div class="kuba-map-shortcut">
-                    <span id="region-map-status-text">نطاق المنطقة على الخريطة</span>
-                    <button type="button" class="gold-btn text-xs" onclick="switchFormMapTab('region','map')">فتح تاب الخريطة</button>
-                </div>
-                </div>
-
-                <div id="region-map-pane" class="kuba-map-pane hidden">
                 <div class="kuba-section" id="region-map-section">
                     <div class="kuba-section-head">
                         <div class="kuba-section-title">
@@ -2785,7 +2771,6 @@
                     </div>
 
                     <input type="hidden" id="region-modal-points" value="[]">
-                </div>
                 </div>
 
                 <div class="flex justify-end gap-2 pt-2 border-t border-slate-100">
@@ -3154,13 +3139,7 @@
                 <button onclick="closeModal('advertisement-modal')" class="text-slate-400 hover:text-slate-700 text-xl font-bold">&times;</button>
             </div>
 
-            <div class="kuba-form-tabs">
-                <button type="button" id="ad-tab-details" class="kuba-form-tab active" onclick="switchFormMapTab('ad','details')">بيانات الإعلان</button>
-                <button type="button" id="ad-tab-map" class="kuba-form-tab" onclick="switchFormMapTab('ad','map')">الخريطة</button>
-            </div>
-
             <form id="advertisement-form" class="kuba-form-stack">
-                <div id="ad-details-pane" class="kuba-details-pane kuba-form-stack">
                 <!-- 1. Basic Info -->
                 <div class="kuba-form-grid kuba-form-grid-3">
                     <div>
@@ -3338,11 +3317,6 @@
                     </div>
                 </div>
 
-                <div class="kuba-map-shortcut">
-                    <span id="ad-map-status-text">الموقع على الخريطة</span>
-                    <button type="button" class="gold-btn text-xs" onclick="switchFormMapTab('ad','map')">فتح تاب الخريطة</button>
-                </div>
-
                 <!-- 5. Description -->
                 <div class="kuba-form-grid kuba-form-grid-2">
                 <div>
@@ -3411,9 +3385,7 @@
                         <span>عرض فلاش في الصفحة الرئيسية</span>
                     </label>
                 </div>
-                </div>
 
-                <div id="ad-map-pane" class="kuba-map-pane hidden">
                 <div class="kuba-section" id="ad-map-section">
                     <div class="kuba-section-head">
                         <div class="kuba-section-title">
@@ -3461,7 +3433,7 @@
                         </div>
 
                         <div class="relative rounded-lg overflow-hidden border border-slate-200 kuba-map-canvas-wrap">
-                            <div id="ad-map-picker" class="kuba-map-canvas w-full h-52 rounded-lg bg-slate-100 transition-all duration-300" style="z-index: 1;"></div>
+                            <div id="ad-map-picker" class="kuba-map-canvas w-full h-56 rounded-lg bg-slate-100 transition-all duration-300" style="z-index: 1;"></div>
                             <button type="button" id="ad-map-open-full-btn" class="kuba-map-open-full" onclick="toggleMapFullscreen('ad')">
                                 <i class="fas fa-expand"></i>
                                 <span>فتح الخريطة كاملة</span>
@@ -3472,7 +3444,6 @@
                             </div>
                         </div>
                     </div>
-                </div>
                 </div>
 
                 <div class="flex justify-end gap-2 pt-2 border-t border-slate-100">
@@ -3780,7 +3751,7 @@
         </div>
     </div>
 
-    <script src="js/ui-phrases.js?v=20261221a" defer></script>
-    <script src="js/app.js?v=20261223c" defer></script>
+    <script src="js/ui-phrases.js?v=20261223a" defer></script>
+    <script src="js/app.js?v=20261223e" defer></script>
 </body>
 </html>
