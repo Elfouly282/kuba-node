@@ -21,7 +21,7 @@
     <link rel="dns-prefetch" href="https://maps.googleapis.com">
     <link rel="dns-prefetch" href="https://maps.gstatic.com">
     <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="css/style.css?v=20261223l">
+    <link rel="stylesheet" href="css/style.css?v=20261223n">
     <link rel="icon" type="image/jpeg" href="images/kuba-logo.jpeg">
 </head>
 <body class="bg-[#f8faf9] text-slate-900">
@@ -237,8 +237,16 @@
                         <div class="nav-group">
                             <span class="nav-group-label">لوحة التحكم</span>
                             <a href="#" class="nav-link" data-tab="owner-home">
-                                <i class="fas fa-table-cells-large w-5 text-center"></i>
+                                <i class="fas fa-chart-pie w-5 text-center"></i>
+                                <span>الداشبورد</span>
+                            </a>
+                            <a href="#" class="nav-link" data-tab="owner-ads">
+                                <i class="fas fa-hotel w-5 text-center"></i>
                                 <span>إعلاناتي</span>
+                            </a>
+                            <a href="#" class="nav-link" data-tab="owner-my-bookings">
+                                <i class="fas fa-calendar-check w-5 text-center"></i>
+                                <span>حجوزاتي</span>
                             </a>
                             <a href="#" class="nav-link" data-tab="owner-profile">
                                 <i class="fas fa-user-gear w-5 text-center"></i>
@@ -1610,12 +1618,12 @@
 
                     <!-- ──────────────── OWNER PORTAL VIEWS ──────────────── -->
 
-                    <!-- OWNER HOME: ALL LISTINGS TOGETHER -->
+                    <!-- OWNER DASHBOARD -->
                     <section id="view-owner-home" class="tab-view hidden owner-home">
                         <div class="page-head">
                             <div>
-                                <h2 id="owner-home-title">إعلاناتي</h2>
-                                <p id="owner-home-subtitle">كل إعلاناتك في لوحة واحدة. اختَر أي إعلان وعدّله من هنا.</p>
+                                <h2 id="owner-home-title">الداشبورد</h2>
+                                <p id="owner-home-subtitle">ملخص إعلاناتك وحجوزاتك في مكان واحد.</p>
                             </div>
                             <div class="page-actions">
                                 <button type="button" onclick="loadOwnerHomeTab()" class="btn-secondary text-xs" title="تحديث">
@@ -1625,18 +1633,18 @@
                             </div>
                         </div>
 
-                        <div class="listing-kpis">
-                            <div class="card listing-kpi">
+                        <div class="listing-kpis owner-dash-kpis">
+                            <div class="card listing-kpi" onclick="switchTab('owner-ads')">
                                 <span>إعلاناتي</span>
                                 <strong id="owner-home-kpi-ads">0</strong>
                                 <small id="owner-home-kpi-ads-hint">كل الوحدات المرتبطة بحسابك</small>
                             </div>
-                            <div class="card listing-kpi">
+                            <div class="card listing-kpi" onclick="switchTab('owner-my-bookings')">
                                 <span>إجمالي الحجوزات</span>
                                 <strong id="owner-home-kpi-bookings">0</strong>
                                 <small>على كل الإعلانات</small>
                             </div>
-                            <div class="card listing-kpi is-pending">
+                            <div class="card listing-kpi is-pending" onclick="switchTab('owner-my-bookings')">
                                 <span>قيد الانتظار</span>
                                 <strong id="owner-home-kpi-pending">0</strong>
                                 <small>طلبات تحتاج تأكيد</small>
@@ -1645,6 +1653,70 @@
                                 <span>الإيرادات</span>
                                 <strong id="owner-home-kpi-revenue">0 ج.م</strong>
                                 <small>من المؤكد والمكتمل</small>
+                            </div>
+                        </div>
+
+                        <div class="owner-dash-shortcuts">
+                            <button type="button" class="card owner-dash-shortcut" onclick="switchTab('owner-ads')">
+                                <i class="fas fa-hotel"></i>
+                                <div>
+                                    <strong>إعلاناتي</strong>
+                                    <span>شوف كل الإعلانات وعدّل أي إعلان</span>
+                                </div>
+                            </button>
+                            <button type="button" class="card owner-dash-shortcut" onclick="switchTab('owner-my-bookings')">
+                                <i class="fas fa-calendar-check"></i>
+                                <div>
+                                    <strong>حجوزاتي</strong>
+                                    <span>أكد الطلبات وتابع كل الحجوزات</span>
+                                </div>
+                            </button>
+                        </div>
+
+                        <div class="owner-dash-grid">
+                            <div class="card owner-dash-panel">
+                                <div class="listing-section-head">
+                                    <h3>إعلاناتي</h3>
+                                    <button type="button" onclick="switchTab('owner-ads')" class="listing-text-btn">عرض الكل</button>
+                                </div>
+                                <div id="owner-home-ads-preview" class="owner-dash-ads">
+                                    <div class="listing-empty">جاري تحميل إعلاناتك...</div>
+                                </div>
+                            </div>
+                            <div class="card listing-pending-card">
+                                <div class="listing-section-head">
+                                    <h3>طلبات بانتظار التأكيد</h3>
+                                    <button type="button" onclick="switchTab('owner-my-bookings')" class="listing-text-btn">عرض الكل</button>
+                                </div>
+                                <div id="owner-home-pending-bookings">
+                                    <div class="listing-empty">لا توجد طلبات جديدة بانتظار التأكيد حالياً</div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="card owner-dash-panel">
+                            <div class="listing-section-head">
+                                <h3>أحدث الحجوزات</h3>
+                                <button type="button" onclick="switchTab('owner-my-bookings')" class="listing-text-btn">عرض الكل</button>
+                            </div>
+                            <div id="owner-home-recent-bookings">
+                                <div class="listing-empty">لا توجد حجوزات بعد</div>
+                            </div>
+                        </div>
+                    </section>
+
+                    <!-- OWNER ADS PAGE -->
+                    <section id="view-owner-ads" class="tab-view hidden owner-home">
+                        <div class="page-head">
+                            <div>
+                                <h2>إعلاناتي</h2>
+                                <p>كل إعلاناتك ظاهرة مع بعض. اختَر أي إعلان وعدّله من هنا.</p>
+                            </div>
+                            <div class="page-actions">
+                                <button type="button" onclick="loadOwnerAdsTab()" class="btn-secondary text-xs" title="تحديث">
+                                    <i class="fas fa-sync-alt"></i>
+                                    <span>تحديث</span>
+                                </button>
                             </div>
                         </div>
 
@@ -1665,19 +1737,70 @@
                                 <h3>كل الإعلانات</h3>
                                 <span id="owner-home-ads-count" class="owner-home-count">0 إعلان</span>
                             </div>
-                            <div id="owner-home-ads-grid" class="ads-grid">
+                            <div id="owner-home-ads-grid" class="owner-ads-grid">
                                 <div class="ads-grid-empty">جاري تحميل إعلاناتك...</div>
                             </div>
                         </div>
+                    </section>
 
-                        <div class="card listing-pending-card">
-                            <div class="listing-section-head">
-                                <h3>طلبات بانتظار التأكيد</h3>
-                                <span class="owner-home-count">من كل الإعلانات</span>
+                    <!-- OWNER ALL BOOKINGS PAGE -->
+                    <section id="view-owner-my-bookings" class="tab-view hidden owner-home listing-bookings">
+                        <div class="page-head">
+                            <div>
+                                <h2>حجوزاتي</h2>
+                                <p>كل حجوزات إعلاناتك في صفحة واحدة. أكد الطلب أو ألغه من هنا.</p>
                             </div>
-                            <div id="owner-home-pending-bookings">
-                                <div class="listing-empty">لا توجد طلبات جديدة بانتظار التأكيد حالياً</div>
+                            <button type="button" onclick="loadOwnerMyBookingsTab()" class="btn-secondary text-xs" title="تحديث">
+                                <i class="fas fa-sync-alt"></i>
+                                <span>تحديث الحجوزات</span>
+                            </button>
+                        </div>
+
+                        <div class="listing-kpis owner-dash-kpis">
+                            <div class="card listing-kpi">
+                                <span>كل الحجوزات</span>
+                                <strong id="owner-my-kpi-total">0</strong>
+                                <small>على كل الإعلانات</small>
                             </div>
+                            <div class="card listing-kpi is-pending">
+                                <span>قيد الانتظار</span>
+                                <strong id="owner-my-kpi-pending">0</strong>
+                                <small>طلبات تحتاج تأكيد</small>
+                            </div>
+                            <div class="card listing-kpi">
+                                <span>مؤكدة</span>
+                                <strong id="owner-my-kpi-confirmed">0</strong>
+                                <small>حجوزات مقبولة</small>
+                            </div>
+                            <div class="card listing-kpi">
+                                <span>الإيرادات</span>
+                                <strong id="owner-my-kpi-revenue">0 ج.م</strong>
+                                <small>من المؤكد والمكتمل</small>
+                            </div>
+                        </div>
+
+                        <div class="card filter-bar listing-bookings-bar owner-my-bookings-bar">
+                            <div class="segmented-tabs">
+                                <button type="button" onclick="filterOwnerBookings('all')" class="owner-my-booking-tab-btn active px-3 py-1.5 rounded-lg text-xs font-bold transition bg-[#2D4F2E] text-white cursor-pointer">الكل</button>
+                                <button type="button" onclick="filterOwnerBookings('pending')" class="owner-my-booking-tab-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition bg-slate-100 text-slate-700 hover:bg-slate-200 cursor-pointer">
+                                    <span>قيد الانتظار</span>
+                                    <span id="owner-my-pending-badge-count" class="ms-1 px-1.5 py-0.2 rounded-full bg-amber-500 text-white text-[10px] hidden">0</span>
+                                </button>
+                                <button type="button" onclick="filterOwnerBookings('confirmed')" class="owner-my-booking-tab-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition bg-slate-100 text-slate-700 hover:bg-slate-200 cursor-pointer">مؤكدة</button>
+                                <button type="button" onclick="filterOwnerBookings('completed')" class="owner-my-booking-tab-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition bg-slate-100 text-slate-700 hover:bg-slate-200 cursor-pointer">مكتملة</button>
+                                <button type="button" onclick="filterOwnerBookings('cancelled')" class="owner-my-booking-tab-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition bg-slate-100 text-slate-700 hover:bg-slate-200 cursor-pointer">ملغية</button>
+                            </div>
+                            <select id="owner-my-booking-ad-filter" onchange="renderOwnerBookings()" class="form-select text-xs">
+                                <option value="">كل الإعلانات</option>
+                            </select>
+                            <div class="relative listing-bookings-search">
+                                <input type="text" id="owner-my-booking-search-input" oninput="filterOwnerBookingsText(this.value)" class="form-input text-xs ps-8 py-1.5" placeholder="ابحث باسم العميل أو الإعلان...">
+                                <i class="fas fa-search absolute top-2.5 start-2.5 text-slate-400 text-xs"></i>
+                            </div>
+                        </div>
+
+                        <div id="owner-my-bookings-cards-container" class="listing-bookings-list">
+                            <div class="card listing-empty">جاري تحميل طلبات الحجز...</div>
                         </div>
                     </section>
 
@@ -3815,7 +3938,7 @@
         </div>
     </div>
 
-    <script src="js/ui-phrases.js?v=20261223b" defer></script>
-    <script src="js/app.js?v=20261223f" defer></script>
+    <script src="js/ui-phrases.js?v=20261223c" defer></script>
+    <script src="js/app.js?v=20261223g" defer></script>
 </body>
 </html>

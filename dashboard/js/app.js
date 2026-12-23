@@ -220,7 +220,9 @@ const I18N = {
         page: 'صفحة',
         of: 'من',
         bookings: 'الحجوزات والطلبات',
-        ownerHome: 'إعلاناتي',
+        ownerHome: 'الداشبورد',
+        ownerAds: 'إعلاناتي',
+        ownerMyBookings: 'حجوزاتي',
         ownerOverview: 'إدارة الإعلان',
         ownerListing: 'بيانات وتفاصيل الإعلان',
         ownerMap: 'موقع الإعلان على الخريطة',
@@ -451,7 +453,9 @@ const I18N = {
         page: 'Page',
         of: 'of',
         bookings: 'Bookings & Orders',
-        ownerHome: 'My listings',
+        ownerHome: 'Dashboard',
+        ownerAds: 'My listings',
+        ownerMyBookings: 'My bookings',
         ownerOverview: 'Manage listing',
         ownerListing: 'Listing Details',
         ownerMap: 'Listing Map',
@@ -513,6 +517,7 @@ const state = {
     ownerBookings: [],
     ownerClosureMonth: '',
     ownerCurrentBookingFilter: 'all',
+    ownerReturnTab: 'owner-ads',
     selectedAdForOwnerModal: null,
     ownerMapInstance: null,
     ownerMapMarker: null,
@@ -1065,6 +1070,8 @@ const PAGE_TITLES = {
     flashsale: 'flashsaleTitle',
     system: 'systemStatus',
     'owner-home': 'ownerHome',
+    'owner-ads': 'ownerAds',
+    'owner-my-bookings': 'ownerMyBookings',
     'owner-overview': 'ownerOverview',
     'owner-listing': 'ownerListing',
     'owner-map': 'ownerMap',
@@ -1083,17 +1090,18 @@ function updatePageTitle() {
 }
 
 const LISTING_WORKSPACE_TABS = ['owner-overview', 'owner-listing', 'owner-map', 'owner-gallery', 'owner-bookings', 'owner-closures'];
+const OWNER_MAIN_TABS = ['owner-home', 'owner-ads', 'owner-my-bookings', 'owner-profile'];
 
 function navTabFor(tab) {
     if (LISTING_WORKSPACE_TABS.includes(tab)) {
-        return isOwnerUser() ? 'owner-home' : 'advertisements';
+        return isOwnerUser() ? 'owner-ads' : 'advertisements';
     }
     return tab;
 }
 
 function switchTab(tab) {
     if (isOwnerUser()) {
-        if (tab === 'owner-home') {
+        if (OWNER_MAIN_TABS.includes(tab)) {
             state.activeOwnerAdId = null;
             state.managingAdId = null;
         } else if (LISTING_WORKSPACE_TABS.includes(tab) && !state.activeOwnerAdId) {
@@ -1149,6 +1157,10 @@ function loadCurrentTab() {
         loadFlashSaleTab();
     } else if (state.currentTab === 'owner-home') {
         loadOwnerHomeTab();
+    } else if (state.currentTab === 'owner-ads') {
+        loadOwnerAdsTab();
+    } else if (state.currentTab === 'owner-my-bookings') {
+        loadOwnerMyBookingsTab();
     } else if (state.currentTab === 'owner-overview') {
         loadOwnerOverviewTab();
     } else if (state.currentTab === 'owner-listing') {
@@ -1239,6 +1251,7 @@ async function openAdWorkspace(adId, tab = 'owner-overview') {
         return;
     }
 
+    if (OWNER_MAIN_TABS.includes(state.currentTab)) state.ownerReturnTab = state.currentTab;
     state.managingAdId = adId;
     state.activeOwnerAdId = adId;
     const existing = (state.ownerAds || []).some((item) => String(item.id || item._id) === String(adId));
@@ -1252,7 +1265,7 @@ async function openAdWorkspace(adId, tab = 'owner-overview') {
 function closeAdWorkspace() {
     state.managingAdId = null;
     state.activeOwnerAdId = null;
-    switchTab(isOwnerUser() ? 'owner-home' : 'advertisements');
+    switchTab(isOwnerUser() ? (state.ownerReturnTab || 'owner-ads') : 'advertisements');
 }
 
 function openListingRoomsTab() {
@@ -8955,6 +8968,9 @@ async function initOwnerPortal() {
         if (LISTING_WORKSPACE_TABS.includes(state.currentTab) && !state.activeOwnerAdId) {
             state.currentTab = 'owner-home';
         }
+        if (state.currentTab && !state.currentTab.startsWith('owner-')) {
+            state.currentTab = 'owner-home';
+        }
 
         loadCurrentTab();
     } catch (err) {
@@ -8996,31 +9012,51 @@ function bookingAdvertisementTitle(booking) {
     return match?.title || '';
 }
 
+async function loadOwnerPortalData() {
+    const adsRes = await apiFetch('/api/v1/admin/advertisements?limit=0');
+    state.ownerAds = adsRes.data?.advertisements || (Array.isArray(adsRes.data) ? adsRes.data : []);
+    const bookingsRes = await apiFetch('/api/v1/admin/bookings');
+    state.ownerBookings = bookingsRes.data?.bookings || bookingsRes.data || [];
+}
+
 async function loadOwnerHomeTab() {
+    try {
+        await loadOwnerPortalData();
+    } catch (err) {
+        console.warn('Failed to load owner dashboard:', err);
+    }
+    renderOwnerHome();
+}
+
+async function loadOwnerAdsTab() {
     const grid = document.getElementById('owner-home-ads-grid');
     if (grid && !(state.ownerAds || []).length) {
         grid.innerHTML = '<div class="ads-grid-empty">جاري تحميل إعلاناتك...</div>';
     }
-
     try {
-        const adsRes = await apiFetch('/api/v1/admin/advertisements?limit=0');
-        state.ownerAds = adsRes.data?.advertisements || (Array.isArray(adsRes.data) ? adsRes.data : []);
-        const bookingsRes = await apiFetch('/api/v1/admin/bookings');
-        state.ownerBookings = bookingsRes.data?.bookings || bookingsRes.data || [];
+        await loadOwnerPortalData();
     } catch (err) {
-        console.warn('Failed to load owner dashboard:', err);
+        console.warn('Failed to load owner listings:', err);
     }
+    renderOwnerHomeAds();
+}
 
-    renderOwnerHome();
+function ownerBookingStats(bookings) {
+    const list = bookings || [];
+    return {
+        total: list.length,
+        pending: list.filter((b) => b.status === 'pending').length,
+        confirmed: list.filter((b) => b.status === 'confirmed').length,
+        revenue: list
+            .filter((b) => b.status === 'confirmed' || b.status === 'completed')
+            .reduce((sum, b) => sum + (Number(b.totalPrice) || 0), 0),
+    };
 }
 
 function renderOwnerHome() {
     const ads = state.ownerAds || [];
     const bookings = state.ownerBookings || [];
-    const pending = bookings.filter((b) => b.status === 'pending').length;
-    const revenue = bookings
-        .filter((b) => b.status === 'confirmed' || b.status === 'completed')
-        .reduce((sum, b) => sum + (Number(b.totalPrice) || 0), 0);
+    const stats = ownerBookingStats(bookings);
     const activeCount = ads.filter((ad) => ad.active !== false).length;
 
     const adsEl = document.getElementById('owner-home-kpi-ads');
@@ -9030,13 +9066,63 @@ function renderOwnerHome() {
     const revenueEl = document.getElementById('owner-home-kpi-revenue');
     if (adsEl) adsEl.textContent = ads.length;
     if (adsHint) adsHint.textContent = ads.length ? `${activeCount} نشط من ${ads.length}` : 'كل الوحدات المرتبطة بحسابك';
-    if (bookingsEl) bookingsEl.textContent = bookings.length;
-    if (pendingEl) pendingEl.textContent = pending;
-    if (revenueEl) revenueEl.textContent = `${Number(revenue).toLocaleString()} ج.م`;
+    if (bookingsEl) bookingsEl.textContent = stats.total;
+    if (pendingEl) pendingEl.textContent = stats.pending;
+    if (revenueEl) revenueEl.textContent = `${Number(stats.revenue).toLocaleString()} ج.م`;
 
     if (!ads.length) renderOwnerEmptyState();
-    renderOwnerHomeAds();
+    renderOwnerHomeAdsPreview();
     renderOwnerHomePending();
+    renderOwnerHomeRecentBookings();
+}
+
+function renderOwnerHomeAdsPreview() {
+    const container = document.getElementById('owner-home-ads-preview');
+    if (!container) return;
+    const ads = (state.ownerAds || []).slice(0, 4);
+    if (!ads.length) {
+        container.innerHTML = '<div class="listing-empty">لا توجد إعلانات مرتبطة بحسابك بعد.</div>';
+        return;
+    }
+    container.innerHTML = ads.map((ad) => {
+        const adId = ad.id || ad._id;
+        const imgSrc = ad.image?.startsWith('http') ? ad.image : (ad.image ? `/uploads/${ad.image}` : 'images/kuba-logo.jpeg');
+        const price = ad.pricing?.finalPrice || ad.price || 0;
+        return `
+            <button type="button" class="owner-dash-ad" onclick="openAdWorkspace('${adId}', 'owner-listing')">
+                <img src="${imgSrc}" alt="${escapeHtmlText(ad.title || '')}" onerror="this.src='images/kuba-logo.jpeg'">
+                <div>
+                    <strong>${escapeHtmlText(ad.title || 'إعلان بدون عنوان')}</strong>
+                    <span>${escapeHtmlText(ownerHomeAdPlace(ad))} · ${Number(price).toLocaleString()} ج.م</span>
+                </div>
+            </button>
+        `;
+    }).join('');
+}
+
+function renderOwnerHomeRecentBookings() {
+    const container = document.getElementById('owner-home-recent-bookings');
+    if (!container) return;
+    const list = (state.ownerBookings || []).slice(0, 5);
+    if (!list.length) {
+        container.innerHTML = '<div class="listing-empty">لا توجد حجوزات بعد</div>';
+        return;
+    }
+    const statusLabel = { pending: 'قيد الانتظار', confirmed: 'مؤكد', completed: 'مكتمل', cancelled: 'ملغي' };
+    container.innerHTML = list.map((b) => {
+        const guestName = b.guestDetails?.fullName || b.user?.name || 'عميل';
+        const listingTitle = bookingAdvertisementTitle(b);
+        const startStr = b.startDate ? new Date(b.startDate).toLocaleDateString('ar-EG', { month: 'short', day: 'numeric' }) : '';
+        return `
+            <div class="listing-pending-item">
+                <div>
+                    <div class="font-bold text-slate-900 text-xs">${escapeHtmlText(guestName)}</div>
+                    <div class="text-[11px] text-slate-500">${listingTitle ? `${escapeHtmlText(listingTitle)} · ` : ''}${startStr} · <span class="font-bold text-[#2D4F2E]">${Number(b.totalPrice || 0).toLocaleString()} ج.م</span></div>
+                </div>
+                <span class="badge ${b.status === 'pending' ? 'badge-brand' : 'badge-success'}">${statusLabel[b.status] || b.status}</span>
+            </div>
+        `;
+    }).join('');
 }
 
 function renderOwnerHomeAds() {
@@ -9189,7 +9275,7 @@ async function toggleOwnerListingActive(adId, input) {
 async function loadOwnerOverviewTab() {
     const ad = getActiveOwnerAd();
     if (!ad) {
-        if (isOwnerUser()) switchTab('owner-home');
+        if (isOwnerUser()) switchTab('owner-ads');
         else renderOwnerEmptyState();
         return;
     }
@@ -10064,6 +10150,10 @@ async function setOwnerMainImage(imagePath) {
 
 // ── OWNER TAB 4: BOOKINGS ──
 
+function ownerBookingsContainerId() {
+    return state.currentTab === 'owner-my-bookings' ? 'owner-my-bookings-cards-container' : 'owner-bookings-cards-container';
+}
+
 async function loadOwnerBookingsTab() {
     const container = document.getElementById('owner-bookings-cards-container');
     if (container) {
@@ -10093,15 +10183,63 @@ async function loadOwnerBookingsTab() {
     }
 }
 
+async function loadOwnerMyBookingsTab() {
+    const container = document.getElementById('owner-my-bookings-cards-container');
+    if (container) {
+        container.innerHTML = '<div class="card p-8 text-center text-xs text-slate-400">جاري تحميل طلبات الحجز...</div>';
+    }
+
+    try {
+        await loadOwnerPortalData();
+        populateOwnerMyBookingAdFilter();
+        renderOwnerMyBookingsKpis();
+        renderOwnerBookings();
+    } catch (err) {
+        if (container) {
+            container.innerHTML = `<div class="card p-8 text-center text-xs text-red-500">فشل في تحميل الحجوزات: ${err.message}</div>`;
+        }
+    }
+}
+
+function populateOwnerMyBookingAdFilter() {
+    const select = document.getElementById('owner-my-booking-ad-filter');
+    if (!select) return;
+    const current = select.value;
+    select.innerHTML = `<option value="">كل الإعلانات</option>${(state.ownerAds || []).map((ad) => {
+        const id = ad.id || ad._id;
+        return `<option value="${id}">${escapeHtmlText(ad.title || 'إعلان بدون عنوان')}</option>`;
+    }).join('')}`;
+    if ([...select.options].some((opt) => opt.value === current)) select.value = current;
+}
+
+function renderOwnerMyBookingsKpis() {
+    const stats = ownerBookingStats(state.ownerBookings || []);
+    const totalEl = document.getElementById('owner-my-kpi-total');
+    const pendingEl = document.getElementById('owner-my-kpi-pending');
+    const confirmedEl = document.getElementById('owner-my-kpi-confirmed');
+    const revenueEl = document.getElementById('owner-my-kpi-revenue');
+    const badge = document.getElementById('owner-my-pending-badge-count');
+    if (totalEl) totalEl.textContent = stats.total;
+    if (pendingEl) pendingEl.textContent = stats.pending;
+    if (confirmedEl) confirmedEl.textContent = stats.confirmed;
+    if (revenueEl) revenueEl.textContent = `${Number(stats.revenue).toLocaleString()} ج.م`;
+    if (badge) {
+        badge.textContent = stats.pending;
+        badge.classList.toggle('hidden', stats.pending === 0);
+    }
+}
+
 function filterOwnerBookings(status) {
     state.ownerCurrentBookingFilter = status || 'all';
+    const selector = state.currentTab === 'owner-my-bookings' ? '.owner-my-booking-tab-btn' : '.owner-booking-tab-btn';
 
-    document.querySelectorAll('.owner-booking-tab-btn').forEach(btn => {
+    document.querySelectorAll(selector).forEach(btn => {
         const isMatch = btn.getAttribute('onclick')?.includes(`'${status}'`);
+        const base = selector.slice(1);
         if (isMatch) {
-            btn.className = 'owner-booking-tab-btn active px-3 py-1.5 rounded-lg text-xs font-bold transition bg-[#2D4F2E] text-white cursor-pointer';
+            btn.className = `${base} active px-3 py-1.5 rounded-lg text-xs font-bold transition bg-[#2D4F2E] text-white cursor-pointer`;
         } else {
-            btn.className = 'owner-booking-tab-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition bg-slate-100 text-slate-700 hover:bg-slate-200 cursor-pointer';
+            btn.className = `${base} px-3 py-1.5 rounded-lg text-xs font-semibold transition bg-slate-100 text-slate-700 hover:bg-slate-200 cursor-pointer`;
         }
     });
 
@@ -10112,17 +10250,31 @@ function filterOwnerBookingsText() {
     renderOwnerBookings();
 }
 
+function bookingAdvertisementId(booking) {
+    const ad = booking?.advertisement;
+    if (ad && typeof ad === 'object') return String(ad.id || ad._id || '');
+    if (ad) return String(ad);
+    const itemAd = booking?.items?.[0]?.advertisement;
+    if (itemAd && typeof itemAd === 'object') return String(itemAd.id || itemAd._id || '');
+    return itemAd ? String(itemAd) : '';
+}
+
 function renderOwnerBookings() {
-    const container = document.getElementById('owner-bookings-cards-container');
+    const container = document.getElementById(ownerBookingsContainerId());
     if (!container) return;
 
     const list = state.ownerBookings || [];
     const filter = state.ownerCurrentBookingFilter || 'all';
-    const search = document.getElementById('owner-booking-search-input')?.value.trim().toLowerCase() || '';
+    const isAllBookings = state.currentTab === 'owner-my-bookings';
+    const search = document.getElementById(isAllBookings ? 'owner-my-booking-search-input' : 'owner-booking-search-input')?.value.trim().toLowerCase() || '';
+    const adFilter = isAllBookings ? (document.getElementById('owner-my-booking-ad-filter')?.value || '') : '';
 
     let filtered = list;
     if (filter !== 'all') {
         filtered = filtered.filter(b => b.status === filter);
+    }
+    if (adFilter) {
+        filtered = filtered.filter((b) => bookingAdvertisementId(b) === String(adFilter));
     }
     if (search) {
         filtered = filtered.filter(b => {
@@ -10131,8 +10283,9 @@ function renderOwnerBookings() {
             const guestName = b.guestDetails?.fullName?.toLowerCase() || '';
             const reference = (b.reference || '').toLowerCase();
             const bId = (b.id || b._id || '').toLowerCase();
+            const listingTitle = bookingAdvertisementTitle(b).toLowerCase();
             const planTitle = bookingPlanItems(b).map((item) => planItemTitle(item).toLowerCase()).join(' ');
-            return userName.includes(search) || userPhone.includes(search) || guestName.includes(search) || reference.includes(search) || bId.includes(search) || planTitle.includes(search);
+            return userName.includes(search) || userPhone.includes(search) || guestName.includes(search) || reference.includes(search) || bId.includes(search) || planTitle.includes(search) || listingTitle.includes(search);
         });
     }
 
@@ -10176,6 +10329,7 @@ function renderOwnerBookings() {
                         <div>
                             <span class="text-xs text-slate-400">تاريخ الطلب:</span>
                             <span class="text-xs font-semibold text-slate-700">${b.createdAt ? new Date(b.createdAt).toLocaleDateString('ar-EG') : '--'}</span>
+                            ${isAllBookings && bookingAdvertisementTitle(b) ? `<div class="text-[11px] font-bold text-[#2D4F2E] mt-0.5">${escapeHtmlText(bookingAdvertisementTitle(b))}</div>` : ''}
                         </div>
                     </div>
                     <div>${statusBadge[b.status] || b.status}</div>
@@ -10296,7 +10450,10 @@ async function updateOwnerBookingStatus(bookingId, newStatus) {
         if (item) item.status = newStatus;
 
         if (state.currentTab === 'owner-home') renderOwnerHome();
-        else {
+        else if (state.currentTab === 'owner-my-bookings') {
+            renderOwnerMyBookingsKpis();
+            renderOwnerBookings();
+        } else {
             renderOwnerOverviewKPIs();
             renderOwnerBookings();
         }
@@ -11091,7 +11248,10 @@ window.deleteOwnerClosure = deleteOwnerClosure;
 window.shiftOwnerClosureMonth = shiftOwnerClosureMonth;
 window.loadOwnerClosuresTab = loadOwnerClosuresTab;
 window.loadOwnerHomeTab = loadOwnerHomeTab;
+window.loadOwnerAdsTab = loadOwnerAdsTab;
+window.loadOwnerMyBookingsTab = loadOwnerMyBookingsTab;
 window.renderOwnerHomeAds = renderOwnerHomeAds;
+window.renderOwnerBookings = renderOwnerBookings;
 window.toggleOwnerListingActive = toggleOwnerListingActive;
 window.openAdWorkspace = openAdWorkspace;
 window.closeAdWorkspace = closeAdWorkspace;

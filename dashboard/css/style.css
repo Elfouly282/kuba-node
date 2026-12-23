@@ -2918,8 +2918,149 @@ textarea.policy-compact-area {
     flex: 1;
 }
 
+.owner-dash-kpis .listing-kpi {
+    cursor: pointer;
+}
+
+.owner-dash-shortcuts {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.75rem;
+}
+
+.owner-dash-shortcut {
+    display: flex;
+    align-items: center;
+    gap: 0.85rem;
+    padding: 1rem 1.05rem;
+    text-align: start;
+    cursor: pointer;
+    border: 1px solid #e4ebe5;
+}
+
+.owner-dash-shortcut i {
+    width: 2.4rem;
+    height: 2.4rem;
+    border-radius: 12px;
+    background: #eaf1ea;
+    color: #2D4F2E;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+.owner-dash-shortcut strong,
+.owner-dash-shortcut span {
+    display: block;
+}
+
+.owner-dash-shortcut strong {
+    font-size: 0.92rem;
+    color: #0f172a;
+}
+
+.owner-dash-shortcut span {
+    margin-top: 0.15rem;
+    font-size: 0.74rem;
+    color: #64748b;
+}
+
+.owner-dash-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+    gap: 0.8rem;
+}
+
+.owner-dash-panel {
+    padding: 1rem 1.05rem 1.1rem;
+}
+
+.owner-dash-ads {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.7rem;
+    margin-top: 0.75rem;
+}
+
+.owner-dash-ad {
+    display: flex;
+    gap: 0.7rem;
+    align-items: center;
+    padding: 0.55rem;
+    border: 1px solid #e4ebe5;
+    border-radius: 12px;
+    background: #f8faf9;
+    cursor: pointer;
+}
+
+.owner-dash-ad img {
+    width: 4.2rem;
+    height: 4.2rem;
+    object-fit: cover;
+    border-radius: 10px;
+    background: #eef2ef;
+    flex-shrink: 0;
+}
+
+.owner-dash-ad strong,
+.owner-dash-ad span {
+    display: block;
+}
+
+.owner-dash-ad strong {
+    font-size: 0.8rem;
+    color: #0f172a;
+}
+
+.owner-dash-ad span {
+    margin-top: 0.12rem;
+    font-size: 0.7rem;
+    color: #64748b;
+}
+
+.owner-ads-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 0.85rem;
+}
+
+.owner-my-bookings-bar {
+    display: grid;
+    grid-template-columns: minmax(0, 1.4fr) 180px minmax(180px, 0.8fr);
+    gap: 0.65rem;
+    align-items: center;
+}
+
+@media (min-width: 760px) {
+    .owner-ads-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (min-width: 1100px) {
+    .owner-ads-grid {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+}
+
+@media (min-width: 1400px) {
+    .owner-ads-grid {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 900px) {
+    .owner-dash-grid,
+    .owner-my-bookings-bar {
+        grid-template-columns: 1fr;
+    }
+}
+
 @media (max-width: 640px) {
-    .owner-home-toolbar {
+    .owner-home-toolbar,
+    .owner-dash-shortcuts,
+    .owner-dash-ads {
         grid-template-columns: 1fr;
     }
 }
