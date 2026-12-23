@@ -314,7 +314,7 @@ const buildQuote = ({
     const stayMode = pricingUnit === 'per_night' || pricingUnit === 'per_day';
 
     return {
-        currency: currency || 'EGP',
+        currency: currency || 'USD',
         duration,
         pricingUnit,
         unitPrice: money(chargedUnit),
@@ -367,7 +367,7 @@ const buildQuote = ({
 const legacyQuote = (booking) => {
     const amount = money(booking.totalPrice);
     return {
-        currency: 'EGP',
+        currency: booking.priceBreakdown?.currency || booking.currency || 'EGP',
         duration: booking.duration,
         pricingUnit: booking.pricingUnit,
         unitPrice: money(booking.unitPrice),
@@ -432,7 +432,7 @@ const presentConfirmation = (booking) => {
             methodLabel: booking.paymentMethodLabel || paymentLabel(booking.paymentMethod, 'en'),
             methodLabelAr: booking.paymentMethodLabelAr || paymentLabel(booking.paymentMethod, 'ar'),
             amount: quote.total,
-            currency: quote.currency || 'EGP',
+            currency: quote.currency || 'USD',
         },
         guest: {
             bookingFor: guest.bookingFor || 'me',

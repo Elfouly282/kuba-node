@@ -200,7 +200,7 @@ const I18N = {
         addAdvertisement: 'إضافة إعلان جديد',
         adTitle: 'عنوان الإعلان',
         adType: 'نوع الوحدة',
-        adPrice: 'السعر (ج.م)',
+        adPrice: 'السعر ($)',
         adLocation: 'الموقع',
         adRegion: 'المنطقة',
         adCategory: 'التصنيف',
@@ -434,7 +434,7 @@ const I18N = {
         addAdvertisement: 'Add Advertisement',
         adTitle: 'Advertisement Title',
         adType: 'Unit Type',
-        adPrice: 'Price (EGP)',
+        adPrice: 'Price (USD)',
         adLocation: 'Location',
         adRegion: 'Region',
         adCategory: 'Category',
@@ -470,6 +470,16 @@ const I18N = {
         noOwner: 'No Owner',
     }
 };
+
+function dashboardMoneyUnit() {
+    return state.lang === 'ar' ? 'دولار' : 'USD';
+}
+
+function formatDashboardMoney(amount) {
+    const value = Number(amount);
+    const safe = Number.isFinite(value) ? value : 0;
+    return `${safe.toLocaleString()} ${dashboardMoneyUnit()}`;
+}
 
 const state = {
     token: localStorage.getItem('kuba_admin_token') || '',
@@ -697,6 +707,7 @@ async function apiFetchLang(endpoint, lang, options = {}) {
             lang,
             'Accept-Language': lang,
             'x-locale-exact': '1',
+            currency: 'USD',
         },
     });
 }
@@ -741,6 +752,7 @@ async function apiFetch(endpoint, options = {}) {
 
     if (!headers.lang && !headers.Lang) headers.lang = state.lang;
     if (!headers['Accept-Language']) headers['Accept-Language'] = headers.lang || state.lang;
+    if (!headers.currency) headers.currency = 'USD';
 
     if (!(options.body instanceof FormData)) {
         headers['Content-Type'] = 'application/json';
@@ -1219,7 +1231,7 @@ function syncListingWorkspace() {
         const typeName = ad?.unitType ? fieldText(ad.unitType) : (ad?.type || '');
         const location = ad?.location || ad?.city?.name || '';
         const price = ad?.pricing?.finalPrice || ad?.price;
-        const priceText = price ? `${Number(price).toLocaleString()} ج.م` : '';
+        const priceText = price ? dashboardMoney(price) : '';
         metaEl.textContent = [typeName, location, priceText].filter(Boolean).join(' · ');
     }
     const cover = document.getElementById('listing-workspace-image');
@@ -2277,7 +2289,7 @@ async function viewListingRequest(requestId) {
                     <div class="text-xs text-slate-500 mt-1">${escapeHtmlText(ad.location || '')}</div>
                     ${ad.address || ad.addressAr ? `<div class="text-xs text-slate-600 mt-1 whitespace-pre-wrap">${escapeHtmlText(ad.addressAr || ad.address)}</div>` : ''}
                     ${ad.mapUrl ? `<a href="${escapeHtmlText(ad.mapUrl)}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 text-xs text-emerald-700 font-bold mt-1 underline">${state.lang === 'ar' ? 'الموقع على الخريطة' : 'View on map'}</a>` : ''}
-                    <div class="text-xs text-[#2D4F2E] font-bold mt-1">${price !== '—' ? `${price} EGP` : '—'}</div>
+                    <div class="text-xs text-[#2D4F2E] font-bold mt-1">${price !== '—' ? dashboardMoney(price) : '—'}</div>
                 </div>
             </div>
             <div class="text-xs text-slate-600 prose prose-sm max-w-none listing-request-desc"></div>
@@ -3451,8 +3463,8 @@ function renderFlashSale(total) {
                     </div>
                     <div class="font-bold text-slate-900 line-clamp-1 text-sm mb-2">${deal.title || ''}</div>
                     <div>
-                        ${hasDiscount ? `<div class="text-[11px] text-slate-400 line-through">${Number(deal.priceBefore || 0).toLocaleString()} ج.م</div>` : ''}
-                        <div class="font-black text-[#2D4F2E] text-base">${Number(deal.priceAfter || 0).toLocaleString()} ج.م <span class="text-[10px] text-slate-400 font-medium">${unit}</span></div>
+                        ${hasDiscount ? `<div class="text-[11px] text-slate-400 line-through">${dashboardMoney(deal.priceBefore || 0)}</div>` : ''}
+                        <div class="font-black text-[#2D4F2E] text-base">${dashboardMoney(deal.priceAfter || 0)} <span class="text-[10px] text-slate-400 font-medium">${unit}</span></div>
                     </div>
                     ${(cityName || regionName || deal.location) ? `
                         <div class="mt-2 text-[11px] text-slate-500 truncate">
@@ -4185,7 +4197,7 @@ async function openZonePreviewModal(type, id) {
                     const pin = L.marker([ad.latitude, ad.longitude], {
                         icon: getAdMarkerIcon() || undefined
                     }).addTo(regionPreviewMapInstance);
-                    pin.bindPopup(`<b>${ad.title}</b><br>${ad.location || ''}<br>${ad.price || 0} ج.م`);
+                    pin.bindPopup(`<b>${ad.title}</b><br>${ad.location || ''}<br>${dashboardMoney(ad.price || 0)}`);
                     regionPreviewMarkers.push(pin);
                 }
             });
@@ -5842,7 +5854,7 @@ function renderAdvertisementsGrid() {
                 <div class="ad-card-body">
                     <div class="ad-card-title">${escapeHtmlText(ad.title || 'إعلان بدون عنوان')}</div>
                     <div class="ad-card-meta">${escapeHtmlText(typeName)} · ${escapeHtmlText(place)}</div>
-                    <div class="ad-card-price">${Number(finalPrice).toLocaleString()} ج.م <span class="ad-card-meta">${pricingUnitLabel}</span></div>
+                    <div class="ad-card-price">${dashboardMoney(finalPrice)} <span class="ad-card-meta">${pricingUnitLabel}</span></div>
                     <div class="ad-card-meta">${escapeHtmlText(ownerName)}</div>
                     <label class="ad-card-status-row" title="تفعيل أو إيقاف الإعلان">
                         <span class="ad-card-status-label">${statusLabel}</span>
@@ -6093,7 +6105,7 @@ function calculateAdFinalPrice() {
     if (finalInput) finalInput.value = final;
 
     const summaryBadge = document.getElementById('ad-pricing-summary-badge');
-    if (summaryBadge) summaryBadge.textContent = `السعر النهائي: ${final.toLocaleString()} ج.م`;
+    if (summaryBadge) summaryBadge.textContent = `السعر النهائي: ${dashboardMoney(final)}`;
 }
 
 // ─── ADVERTISEMENT MAP PICKER ─────────────────────────────────────────────────
@@ -6897,10 +6909,14 @@ async function deletePaymentMethod(id) {
     loadPaymentMethods();
 }
 
+function dashboardMoney(amount) {
+    return formatDashboardMoney(amount);
+}
+
 function bookingMoney(amount) {
     const value = Number(amount) || 0;
     const sign = value < 0 ? '−' : '';
-    return `${sign}${Math.abs(value).toLocaleString()} ج.م`;
+    return `${sign}${dashboardMoney(Math.abs(value))}`;
 }
 
 function formatClock(value) {
@@ -6984,7 +7000,7 @@ function bookingPlanItemsHtml(booking) {
                     <div class="font-bold text-slate-900 text-xs">${escapeHtmlText(planItemTitle(item))}</div>
                     <div class="text-[11px] text-slate-500 mt-0.5">${escapeHtmlText(type)} · ${escapeHtmlText(planItemWhen(item))}</div>
                 </div>
-                <div class="font-bold text-[#2D4F2E] text-xs shrink-0">${Number(item.totalPrice || 0).toLocaleString()} ج.م</div>
+                <div class="font-bold text-[#2D4F2E] text-xs shrink-0">${dashboardMoney(item.totalPrice || 0)}</div>
             </div>`;
     }).join('');
     return `
@@ -7022,7 +7038,7 @@ function addStayAddonRow(prefix, addon = {}) {
         <input data-addon="titleAr" class="form-input text-xs sm:col-span-4" placeholder="اسم الإضافة" value="${escapeHtmlText(addon.titleAr || addon.title || '')}">
         <input data-addon="description" class="hidden" value="${escapeHtmlText(addon.description || '')}">
         <input data-addon="descriptionAr" class="form-input text-xs sm:col-span-4" placeholder="وصف الإضافة" value="${escapeHtmlText(addon.descriptionAr || addon.description || '')}">
-        <input data-addon="price" type="number" min="0" step="any" class="form-input text-xs sm:col-span-2" placeholder="السعر بالجنيه" value="${addon.price ?? ''}">
+        <input data-addon="price" type="number" min="0" step="any" class="form-input text-xs sm:col-span-2" placeholder="السعر بالدولار" value="${addon.price ?? ''}">
         <select data-addon="category" class="form-select text-xs sm:col-span-2">
             <option value="meal" ${addon.category === 'meal' ? 'selected' : ''}>وجبة</option>
             <option value="extra" ${addon.category !== 'meal' ? 'selected' : ''}>إضافة</option>
@@ -7592,6 +7608,7 @@ async function handleAdvertisementFormSubmit(e) {
         discountValue: Number(discountValue),
         pricingUnit,
         minDuration: Number(minDuration),
+        currency: 'USD',
     };
     const stay = readStayFields('ad-modal');
     if (!stay) return;
@@ -7608,6 +7625,7 @@ async function handleAdvertisementFormSubmit(e) {
         if (city) payload.append('city', city);
         if (region) payload.append('region', region);
         payload.append('pricing[basePrice]', basePrice);
+        payload.append('pricing[currency]', 'USD');
         payload.append('pricing[discountType]', discountType);
         payload.append('pricing[discountValue]', discountValue);
         payload.append('pricing[pricingUnit]', pricingUnit);
@@ -8246,7 +8264,7 @@ function renderAdminBookingsTable(list) {
                     <div class="text-[11px] text-slate-500">إلى: <span class="font-bold">${endStr}</span></div>
                 </td>
                 <td class="p-3">
-                    <div class="font-bold text-[#2D4F2E] text-sm">${Number(b.totalPrice || 0).toLocaleString()} ج.م</div>
+                    <div class="font-bold text-[#2D4F2E] text-sm">${dashboardMoney(b.totalPrice || 0)}</div>
                     <div class="text-[10px] text-slate-400">${b.duration || 1} ${b.pricingUnit === 'per_hour' ? 'ساعات' : 'أيام / ليال'}</div>
                 </td>
                 <td class="p-3">
@@ -8540,12 +8558,12 @@ async function openBookingDetailsModal(bookingId) {
             <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs pt-1">
                 <div class="p-2.5 rounded-lg bg-slate-50 border border-slate-100">
                     <div class="text-slate-400 text-[10px]">سعر الوحدة / الفترة</div>
-                    <div class="font-bold text-slate-800">${Number(booking.unitPrice || (booking.totalPrice / (booking.duration || 1)) || 0).toLocaleString()} ج.م</div>
+                    <div class="font-bold text-slate-800">${dashboardMoney(booking.unitPrice || (booking.totalPrice / (booking.duration || 1)) || 0)}</div>
                     <div class="text-[10px] text-slate-400">لكل ${booking.pricingUnit === 'per_hour' ? 'ساعة' : 'ليلة'}</div>
                 </div>
                 <div class="p-2.5 rounded-lg bg-slate-50 border border-slate-100">
                     <div class="text-slate-400 text-[10px]">إجمالي التكلفة</div>
-                    <div class="font-black text-[#2D4F2E] text-base">${Number(booking.totalPrice || 0).toLocaleString()} ج.م</div>
+                    <div class="font-black text-[#2D4F2E] text-base">${dashboardMoney(booking.totalPrice || 0)}</div>
                     <div class="text-[10px] text-slate-400">شامل الضرائب والرسوم</div>
                 </div>
                 <div class="p-2.5 rounded-lg bg-slate-50 border border-slate-100">
@@ -8724,7 +8742,7 @@ async function loadHotelRooms(hotelId) {
                         <div class="text-[10px] text-slate-400">${bedsCount} سرير (${bedType})${r.area ? ` · ${r.area} م²` : ''}</div>
                     </td>
                     <td class="p-2.5">
-                        <div class="font-bold text-[#2D4F2E] text-sm">${Number(priceVal).toLocaleString()} ج.م</div>
+                        <div class="font-bold text-[#2D4F2E] text-sm">${dashboardMoney(priceVal)}</div>
                         <div class="text-[10px] text-slate-400">لكل ليلة</div>
                     </td>
                     <td class="p-2.5 text-center">
@@ -8807,7 +8825,7 @@ async function handleCreateHotelRoomSubmit(e) {
         basePrice: price,
         finalPrice: price,
         pricingUnit: 'per_night',
-        currency: 'EGP',
+        currency: 'USD',
     }));
     payload.append('capacity', JSON.stringify({
         adults,
@@ -9167,6 +9185,8 @@ async function handleOwnerAddAdSubmit(event) {
     const price = document.getElementById('owner-add-price')?.value || '0';
     fd.set('price', price);
     fd.set('pricing[basePrice]', price);
+    fd.set('pricing[currency]', 'USD');
+    fd.set('currency', 'USD');
     fd.set('pricing[pricingUnit]', 'per_night');
 
     const mainImage = document.getElementById('owner-add-image')?.files?.[0];
@@ -9220,7 +9240,7 @@ function renderOwnerHome() {
     if (adsHint) adsHint.textContent = ads.length ? `${activeCount} نشط من ${ads.length}` : 'كل الوحدات المرتبطة بحسابك';
     if (bookingsEl) bookingsEl.textContent = stats.total;
     if (pendingEl) pendingEl.textContent = stats.pending;
-    if (revenueEl) revenueEl.textContent = `${Number(stats.revenue).toLocaleString()} ج.م`;
+    if (revenueEl) revenueEl.textContent = dashboardMoney(stats.revenue);
 
     if (!ads.length) renderOwnerEmptyState();
     renderOwnerHomeAdsPreview();
@@ -9245,7 +9265,7 @@ function renderOwnerHomeAdsPreview() {
                 <img src="${imgSrc}" alt="${escapeHtmlText(ad.title || '')}" onerror="this.src='images/kuba-logo.jpeg'">
                 <div>
                     <strong>${escapeHtmlText(ad.title || 'إعلان بدون عنوان')}</strong>
-                    <span>${escapeHtmlText(ownerHomeAdPlace(ad))} · ${Number(price).toLocaleString()} ج.م</span>
+                    <span>${escapeHtmlText(ownerHomeAdPlace(ad))} · ${dashboardMoney(price)}</span>
                 </div>
             </button>
         `;
@@ -9269,7 +9289,7 @@ function renderOwnerHomeRecentBookings() {
             <div class="listing-pending-item">
                 <div>
                     <div class="font-bold text-slate-900 text-xs">${escapeHtmlText(guestName)}</div>
-                    <div class="text-[11px] text-slate-500">${listingTitle ? `${escapeHtmlText(listingTitle)} · ` : ''}${startStr} · <span class="font-bold text-[#2D4F2E]">${Number(b.totalPrice || 0).toLocaleString()} ج.م</span></div>
+                    <div class="text-[11px] text-slate-500">${listingTitle ? `${escapeHtmlText(listingTitle)} · ` : ''}${startStr} · <span class="font-bold text-[#2D4F2E]">${dashboardMoney(b.totalPrice || 0)}</span></div>
                 </div>
                 <span class="badge ${b.status === 'pending' ? 'badge-brand' : 'badge-success'}">${statusLabel[b.status] || b.status}</span>
             </div>
@@ -9332,7 +9352,7 @@ function renderOwnerHomeAds() {
                 <div class="ad-card-body">
                     <div class="ad-card-title">${escapeHtmlText(ad.title || 'إعلان بدون عنوان')}</div>
                     <div class="ad-card-meta">${escapeHtmlText(typeName)} · ${escapeHtmlText(place)}</div>
-                    <div class="ad-card-price">${Number(finalPrice).toLocaleString()} ج.م <span class="ad-card-meta">${pricingUnitLabel}</span></div>
+                    <div class="ad-card-price">${dashboardMoney(finalPrice)} <span class="ad-card-meta">${pricingUnitLabel}</span></div>
                     <label class="ad-card-status-row" title="تفعيل أو إيقاف الإعلان">
                         <span class="ad-card-status-label">${statusLabel}</span>
                         <span class="switch">
@@ -9372,7 +9392,7 @@ function renderOwnerHomePending() {
             <div class="listing-pending-item">
                 <div>
                     <div class="font-bold text-slate-900 text-xs">${escapeHtmlText(guestName)}</div>
-                    <div class="text-[11px] text-slate-500">${listingTitle ? `${escapeHtmlText(listingTitle)} · ` : ''}${startStr} إلى ${endStr} · <span class="font-bold text-[#2D4F2E]">${Number(b.totalPrice || 0).toLocaleString()} ج.م</span></div>
+                    <div class="text-[11px] text-slate-500">${listingTitle ? `${escapeHtmlText(listingTitle)} · ` : ''}${startStr} إلى ${endStr} · <span class="font-bold text-[#2D4F2E]">${dashboardMoney(b.totalPrice || 0)}</span></div>
                 </div>
                 <div class="flex items-center gap-1.5">
                     <button type="button" onclick="updateOwnerBookingStatus('${bId}', 'confirmed')" class="gold-btn text-[11px]">تأكيد</button>
@@ -9451,7 +9471,7 @@ async function loadOwnerOverviewTab() {
 
     const finalP = ad.pricing?.finalPrice || ad.price || 0;
     const pUnit = ad.pricing?.pricingUnit === 'per_hour' ? 'ساعة' : 'ليلة';
-    if (previewPrice) previewPrice.textContent = `${Number(finalP).toLocaleString()} ج.م / ${pUnit}`;
+    if (previewPrice) previewPrice.textContent = `${dashboardMoney(finalP)} / ${pUnit}`;
     if (previewTitle) previewTitle.textContent = ad.title || '--';
     if (previewLoc) previewLoc.innerHTML = `<i class="fas fa-location-dot text-[#2D4F2E] me-1"></i>${ad.location || ad.city?.name || 'غير محدد'}`;
     const photosCount = (ad.image ? 1 : 0) + listingGalleryImages(ad).length;
@@ -9550,7 +9570,7 @@ function renderOwnerOverviewKPIs() {
     if (totalEl) totalEl.textContent = total;
     if (confEl) confEl.textContent = confirmed;
     if (pendEl) pendEl.textContent = pending;
-    if (revEl) revEl.textContent = `${Number(revenue).toLocaleString()} ج.م`;
+    if (revEl) revEl.textContent = dashboardMoney(revenue);
 
     const recentContainer = document.getElementById('owner-overview-recent-bookings');
     if (!recentContainer) return;
@@ -9573,7 +9593,7 @@ function renderOwnerOverviewKPIs() {
             <div class="listing-pending-item">
                 <div>
                     <div class="font-bold text-slate-900 text-xs">${escapeHtmlText(guestName)}</div>
-                    <div class="text-[11px] text-slate-500">${startStr} إلى ${endStr} · <span class="font-bold text-[#2D4F2E]">${Number(b.totalPrice || 0).toLocaleString()} ج.م</span></div>
+                    <div class="text-[11px] text-slate-500">${startStr} إلى ${endStr} · <span class="font-bold text-[#2D4F2E]">${dashboardMoney(b.totalPrice || 0)}</span></div>
                 </div>
                 <div class="flex items-center gap-1.5">
                     <button type="button" onclick="updateOwnerBookingStatus('${bId}', 'confirmed')" class="gold-btn text-[11px]">تأكيد</button>
@@ -9873,7 +9893,7 @@ function calcOwnerFinalPrice() {
     const finalBadge = document.getElementById('owner-form-final-badge');
 
     if (finalInput) finalInput.value = finalPrice;
-    if (finalBadge) finalBadge.textContent = `السعر النهائي: ${finalPrice.toLocaleString()} ج.م`;
+    if (finalBadge) finalBadge.textContent = `السعر النهائي: ${dashboardMoney(finalPrice)}`;
 }
 
 // ── Leaflet Map Picker for Owner Listing ──
@@ -10037,6 +10057,7 @@ async function handleOwnerListingSubmit(e) {
         active,
         basePrice,
         price: basePrice,
+        currency: 'USD',
         pricingUnit,
         minDuration,
         discountType,
@@ -10374,7 +10395,7 @@ function renderOwnerMyBookingsKpis() {
     if (totalEl) totalEl.textContent = stats.total;
     if (pendingEl) pendingEl.textContent = stats.pending;
     if (confirmedEl) confirmedEl.textContent = stats.confirmed;
-    if (revenueEl) revenueEl.textContent = `${Number(stats.revenue).toLocaleString()} ج.م`;
+    if (revenueEl) revenueEl.textContent = dashboardMoney(stats.revenue);
     if (badge) {
         badge.textContent = stats.pending;
         badge.classList.toggle('hidden', stats.pending === 0);
@@ -10530,7 +10551,7 @@ function renderOwnerBookings() {
                             <i class="fas fa-receipt text-[#2D4F2E]"></i>
                             <span>التكلفة والحساب</span>
                         </div>
-                        <div class="text-xl font-black text-[#2D4F2E]">${Number(b.totalPrice || 0).toLocaleString()} ج.م</div>
+                        <div class="text-xl font-black text-[#2D4F2E]">${dashboardMoney(b.totalPrice || 0)}</div>
                         <div class="text-[11px] text-slate-500">حالة الدفع: <span class="font-bold ${b.paymentStatus === 'paid' ? 'text-emerald-600' : 'text-amber-600'}">${b.paymentStatus === 'paid' ? 'مدفوع' : (b.paymentStatus === 'refunded' ? 'مسترجع' : 'غير مدفوع')}</span></div>
                         <div class="text-[11px] text-slate-500">الطريقة: <span class="font-bold text-slate-700">${escapeHtmlText(paymentMethodLabel(b))}</span></div>
                         ${linesHtml ? `<div class="pt-2 space-y-1">${linesHtml}</div>` : ''}

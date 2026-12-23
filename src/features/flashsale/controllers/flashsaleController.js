@@ -72,7 +72,7 @@ const formatFlashSale = (doc, prices) => ({
     discountPercent: prices.discountPercent,
     priceBefore: prices.priceBefore,
     priceAfter: prices.priceAfter,
-    currency: doc.pricing?.currency || 'EGP',
+    currency: doc.pricing?.currency || 'USD',
     pricingUnit: doc.pricing?.pricingUnit || 'per_night',
     city: refSummary(doc.city),
     region: refSummary(doc.region),

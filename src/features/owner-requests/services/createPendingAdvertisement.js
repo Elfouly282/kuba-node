@@ -8,6 +8,7 @@ const { findRegionForCoordinates } = require('../../../utils/geospatial');
 const { normalizeMapUrl, fillCoordinatesFromMapUrlAsync } = require('../../../utils/googleMapsUrl');
 const { normalizeDescriptionHtml } = require('../../../utils/descriptionHtml');
 const { normalizeStay } = require('../../advertisements/stayOptions');
+const { convertStayToUsd } = require('../../../../utils/exchangeRate');
 
 const GALLERY_MAX = 4;
 
@@ -180,7 +181,7 @@ const createPendingAdvertisement = async (req) => {
         owner: null,
         active: false,
         isFlashSale: false,
-        stay: normalizeStay(req.body.stay),
+        stay: await convertStayToUsd(normalizeStay(req.body.stay), req.body.currency || req.body.pricing?.currency || 'USD'),
     });
 };
 

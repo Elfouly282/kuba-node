@@ -1,6 +1,6 @@
 const { DEFAULT_LOCALE } = require('./i18n');
 const { lookupSync, hasArabic, registerUiPhrases, warmLocale, ensureCacheLoaded } = require('./translationService');
-const { applyDisplayCurrency } = require('./exchangeRate');
+const { applyDisplayCurrency, resolveRequestCurrency } = require('./exchangeRate');
 
 /**
  * Picks the En/Ar value for a bilingual field based on locale.
@@ -509,7 +509,9 @@ const localizeResponseMiddleware = (req, res, next) => {
                     exact: Boolean(req.localeExact),
                     loose: !admin,
                 });
-                if (!admin) payload = await applyDisplayCurrency(payload, locale);
+                payload = await applyDisplayCurrency(payload, locale, {
+                    currency: resolveRequestCurrency(req, { admin }),
+                });
                 return original(payload);
             })
             .catch((err) => {

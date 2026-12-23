@@ -24,7 +24,7 @@ const formatMoney = (amount, currency, isAr) => {
         minimumFractionDigits: 0,
         maximumFractionDigits: 2,
     }).format(Number(amount) || 0);
-    const unit = currency === 'EGP' ? (isAr ? 'ج.م' : 'EGP') : (currency || '');
+    const unit = currency === 'EGP' ? (isAr ? 'ج.م' : 'EGP') : (currency === 'USD' ? (isAr ? 'دولار' : 'USD') : (currency || ''));
     return `${formatted} ${unit}`.trim();
 };
 
@@ -53,7 +53,7 @@ const buildInvoiceModel = (booking, locale = 'ar') => {
     const guest = confirmation.guest || {};
     const stay = confirmation.stay || {};
     const payment = confirmation.payment || {};
-    const currency = payment.currency || 'EGP';
+    const currency = payment.currency || 'USD';
 
     const lines = (confirmation.price?.lines || [])
         .map((line) => presentReceiptLine(line, locale))

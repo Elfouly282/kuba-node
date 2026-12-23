@@ -237,7 +237,7 @@ const calculatePrice = async ({ ad, room, start, end, addOnIds = [], guests = { 
         pricingUnit,
         chargedUnit: unitPrice,
         listUnit,
-        currency: source.pricing?.currency || 'EGP',
+        currency: source.pricing?.currency || 'USD',
         addOnIds,
         guests,
         start,
@@ -349,7 +349,7 @@ const preparePlan = async (input) => {
         });
     }
 
-    const currency = prepared.find((item) => item.price.currency)?.price.currency || 'EGP';
+    const currency = prepared.find((item) => item.price.currency)?.price.currency || 'USD';
     const totalPrice = money(prepared.reduce((sum, item) => sum + Number(item.price.totalPrice || 0), 0));
     const unavailable = prepared.find((item) => !item.available);
 
@@ -677,7 +677,7 @@ const formatBookingReceipt = (doc, locale = 'en') => {
             method: payment.method,
             methodLabel: payment.methodLabel || '',
             amount: payment.amount,
-            currency: payment.currency || 'EGP',
+            currency: payment.currency || 'USD',
         },
         lines: (confirmation.price?.lines || []).map((line) => receiptLine(line, locale)).filter(Boolean),
         cancellation: confirmation.cancellation?.freeUntil
@@ -703,7 +703,7 @@ const formatBookingReceipt = (doc, locale = 'en') => {
                 startDate: item.startDate,
                 endDate: item.endDate,
                 totalPrice: item.totalPrice,
-                currency: item.priceBreakdown?.currency || 'EGP',
+                currency: item.priceBreakdown?.currency || 'USD',
             };
         });
     }

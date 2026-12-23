@@ -73,7 +73,7 @@ const roomSchema = new mongoose.Schema(
             },
             currency: {
                 type: String,
-                default: 'EGP',
+                default: 'USD',
                 trim: true,
             },
             pricingUnit: {

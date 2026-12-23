@@ -52,7 +52,7 @@ const T = {
         lat: 'خط العرض',
         lng: 'خط الطول',
         description: 'الوصف',
-        price: 'السعر الأساسي (EGP)',
+        price: 'السعر الأساسي (دولار)',
         mainImage: 'الصورة الرئيسية',
         gallery: 'صور إضافية (حتى 4)',
         submit: 'إرسال الطلب للمراجعة',
@@ -101,7 +101,7 @@ const T = {
         lat: 'Latitude',
         lng: 'Longitude',
         description: 'Description',
-        price: 'Base price (EGP)',
+        price: 'Base price (USD)',
         mainImage: 'Main image',
         gallery: 'Gallery (up to 4)',
         submit: 'Submit for review',
@@ -415,6 +415,8 @@ async function submitListing(e) {
     fd.set('contactEmail', state.contactEmail);
     fd.set('contactVerificationToken', token);
     fd.set('pricing[basePrice]', form.price.value || '0');
+    fd.set('pricing[currency]', 'USD');
+    fd.set('currency', 'USD');
     fd.set('pricing[pricingUnit]', 'per_night');
 
     const btn = document.getElementById('btn-submit-listing');
@@ -424,7 +426,7 @@ async function submitListing(e) {
     try {
         const res = await fetch(`${API}/register-as-owner`, {
             method: 'POST',
-            headers: { 'Accept-Language': state.lang, lang: state.lang },
+            headers: { 'Accept-Language': state.lang, lang: state.lang, currency: 'USD' },
             body: fd,
         });
         const data = await res.json().catch(() => ({}));

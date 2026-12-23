@@ -10,6 +10,7 @@ const Region = require('../regions/models/regionModel');
 const UnitType = require('../unit-types/models/unitTypeModel');
 const APIError = require('../../utils/apiError');
 const { isPointInPolygon, getPolygonBoundingBox } = require('../../utils/geospatial');
+const { convertFilterPriceToUsd, convertAmount, getRates } = require('../../../utils/exchangeRate');
 
 const HOUR_MS = 60 * 60 * 1000;
 const DAY_MS = 24 * HOUR_MS;
@@ -407,15 +408,35 @@ const buildMongoFilter = async (query, params, options) => {
     }
 
     if (query.minPrice !== undefined || query.maxPrice !== undefined) {
-        filter['pricing.finalPrice'] = {};
+        const usdRange = {};
+        const egpRange = {};
+        const rates = await getRates();
         if (query.minPrice !== undefined && query.minPrice !== '' && !Number.isNaN(Number(query.minPrice))) {
-            filter['pricing.finalPrice'].$gte = Number(query.minPrice);
+            usdRange.$gte = await convertFilterPriceToUsd(query.minPrice, options.locale, options.adminPrices, options.currency);
+            egpRange.$gte = rates ? convertAmount(usdRange.$gte, 'USD', 'EGP', rates) : usdRange.$gte;
         }
         if (query.maxPrice !== undefined && query.maxPrice !== '' && !Number.isNaN(Number(query.maxPrice))) {
-            filter['pricing.finalPrice'].$lte = Number(query.maxPrice);
+            usdRange.$lte = await convertFilterPriceToUsd(query.maxPrice, options.locale, options.adminPrices, options.currency);
+            egpRange.$lte = rates ? convertAmount(usdRange.$lte, 'USD', 'EGP', rates) : usdRange.$lte;
         }
-        if (!Object.keys(filter['pricing.finalPrice']).length) {
-            delete filter['pricing.finalPrice'];
+        if (Object.keys(usdRange).length) {
+            andClauses.push({
+                $or: [
+                    { 'pricing.currency': 'USD', 'pricing.finalPrice': usdRange },
+                    {
+                        $and: [
+                            {
+                                $or: [
+                                    { 'pricing.currency': 'EGP' },
+                                    { 'pricing.currency': { $exists: false } },
+                                    { 'pricing.currency': null },
+                                ],
+                            },
+                            { 'pricing.finalPrice': egpRange },
+                        ],
+                    },
+                ],
+            });
         }
     }
 

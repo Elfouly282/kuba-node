@@ -6,6 +6,7 @@ const OwnerRegistrationRequest = require('../models/ownerRegistrationRequestMode
 const OwnerListingContactVerification = require('../models/ownerListingContactVerificationModel');
 const APIError = require('../../../utils/apiError');
 const { buildPricingData } = require('../../advertisements/middleware/advertisementMiddleware');
+const { convertPricingToUsd } = require('../../../../utils/exchangeRate');
 const {
     hashToken,
     normalizeContactEmail,
@@ -121,7 +122,7 @@ const validateOwnerListingApplication = async (req, res, next) => {
         validUnitType,
         resolvedType,
         sanitizedAttributes: {},
-        pricing: buildPricingData(req.body),
+        pricing: await convertPricingToUsd(buildPricingData(req.body)),
     };
 
     next();
@@ -185,7 +186,7 @@ const validateAdditionalListingApplication = async (req, res, next) => {
         validUnitType,
         resolvedType,
         sanitizedAttributes: {},
-        pricing: buildPricingData(req.body),
+        pricing: await convertPricingToUsd(buildPricingData(req.body)),
     };
 
     next();

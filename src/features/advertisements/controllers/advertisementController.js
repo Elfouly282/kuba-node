@@ -17,6 +17,7 @@ const { resolveBooking } = require('../../bookings/bookingMode');
 const { attachHasRooms } = require('../hasRooms');
 const { findSuggestions } = require('../suggestions');
 const { isAdminApiRequest } = require('../../../utils/activeFilter');
+const { convertPricingToUsd, convertStayToUsd, convertListingDocToUsd, resolveRequestCurrency } = require('../../../../utils/exchangeRate');
 const { normalizeContactEmail, isValidEmail } = require('../../owner-requests/utils/ownerContactVerification');
 
 const OWNER_PUBLIC_FIELDS = 'name email phone avatar';
@@ -141,7 +142,7 @@ const formatAdvertisement = (doc, req) => {
             finalPrice: obj.price || 0,
             discountType: 'none',
             discountValue: 0,
-            currency: 'EGP',
+            currency: 'USD',
             pricingUnit: 'per_night',
             minDuration: 1,
         };
@@ -212,6 +213,9 @@ exports.getAll = async (req, res) => {
         defaultPublic: !canSeeInactive,
         defaultLimit: canSeeInactive ? 500 : 100,
         unbounded,
+        locale: req.locale,
+        adminPrices: canSeeInactive,
+        currency: resolveRequestCurrency(req, { admin: canSeeInactive }),
     });
 
     SuccessResponse.ok(res, {
@@ -242,6 +246,8 @@ exports.search = async (req, res) => {
         defaultPublic: true,
         defaultLimit: 20,
         maxLimit: 100,
+        locale: req.locale,
+        currency: resolveRequestCurrency(req),
     });
 
     SuccessResponse.ok(res, {
@@ -404,6 +410,9 @@ exports.create = async (req, res, next) => {
         pricing = buildPricingData(req.body);
     }
 
+    const incomingCurrency = req.body['pricing.currency'] || req.body.pricing?.currency || req.body.currency || pricing?.currency || 'USD';
+    pricing = await convertPricingToUsd({ ...(pricing || buildPricingData(req.body)), currency: incomingCurrency });
+
     const uploadedMain = collectUploaded(req, ['image'], 'advertisements');
     const uploadedGallery = collectUploaded(req, ['images'], 'advertisements');
     let mainImage = uploadedMain[0] || '';
@@ -496,7 +505,7 @@ exports.create = async (req, res, next) => {
         owner: (req.user?.role === 'admin' && req.body.owner && mongoose.Types.ObjectId.isValid(req.body.owner)) ? req.body.owner : (req.user?._id || null),
         active: active !== undefined ? (String(active) === 'true' || active === true) : true,
         isFlashSale: req.body.isFlashSale === true || req.body.isFlashSale === 'true',
-        stay: normalizeStay(req.body.stay),
+        stay: await convertStayToUsd(normalizeStay(req.body.stay), incomingCurrency),
     });
 
     const populated = await Advertisement.findById(advertisement._id)
@@ -528,6 +537,8 @@ exports.update = async (req, res, next) => {
             return next(new APIError('errors.adNotOwned', 403));
         }
     }
+
+    await convertListingDocToUsd(advertisement);
 
     if (req.user && req.user.role === 'admin' && req.body.owner !== undefined) {
         advertisement.owner = (req.body.owner && mongoose.Types.ObjectId.isValid(req.body.owner)) ? req.body.owner : null;
@@ -573,7 +584,8 @@ exports.update = async (req, res, next) => {
     }
 
     if (req.body.stay !== undefined) {
-        const nextStay = normalizeStay(req.body.stay);
+        const incomingCurrency = req.body['pricing.currency'] || req.body.pricing?.currency || req.body.currency || 'USD';
+        const nextStay = await convertStayToUsd(normalizeStay(req.body.stay), incomingCurrency);
         if (nextStay) {
             const current = typeof advertisement.stay?.toObject === 'function'
                 ? advertisement.stay.toObject()
@@ -681,10 +693,10 @@ exports.update = async (req, res, next) => {
     ].some((key) => req.body[key] !== undefined);
 
     if (hasPricingUpdate) {
-        const pricing = buildPricingData({
+        const pricing = await convertPricingToUsd(buildPricingData({
             pricing: advertisement.pricing || {},
             ...req.body,
-        });
+        }));
         advertisement.pricing = pricing;
         advertisement.price = pricing.finalPrice;
     }

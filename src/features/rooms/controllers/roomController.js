@@ -12,6 +12,7 @@ const { roomsClosedForStay } = require('../../bookings/blockedPeriods');
 const { normalizeStay } = require('../../advertisements/stayOptions');
 const { normalizeDescriptionHtml, stripHtml } = require('../../../utils/descriptionHtml');
 const { pickText } = require('../../../../utils/localize');
+const { convertPricingToUsd, convertStayToUsd, convertListingDocToUsd } = require('../../../../utils/exchangeRate');
 
 const ROOM_MAX_IMAGES = 3;
 
@@ -186,6 +187,17 @@ exports.createRoom = async (req, res, next) => {
             try { roomData.stay = JSON.parse(req.body.stay); } catch (_) {}
         }
         if (roomData.stay) roomData.stay = normalizeStay(roomData.stay);
+        const incomingCurrency = roomData.pricing?.currency || roomData.currency || req.body.currency || 'USD';
+        if (roomData.pricing) roomData.pricing = await convertPricingToUsd(roomData.pricing);
+        if (roomData.price !== undefined) {
+            const converted = await convertPricingToUsd({
+                basePrice: Number(roomData.price) || 0,
+                finalPrice: Number(roomData.price) || 0,
+                currency: incomingCurrency,
+            });
+            roomData.price = converted.finalPrice;
+        }
+        if (roomData.stay) roomData.stay = await convertStayToUsd(roomData.stay, incomingCurrency);
 
         // Mark hotel as isHotel
         if (!hotel.isHotel) {
@@ -393,6 +405,7 @@ exports.updateRoom = async (req, res, next) => {
         }
 
         await assertHotelOwnership(req, room.hotel);
+        await convertListingDocToUsd(room);
 
         const updates = { ...req.body };
         const previousImages = existingRoomImages(room);
@@ -422,6 +435,17 @@ exports.updateRoom = async (req, res, next) => {
             try { updates.stay = JSON.parse(req.body.stay); } catch (_) {}
         }
         if (updates.stay) updates.stay = normalizeStay(updates.stay);
+        const incomingCurrency = updates.pricing?.currency || updates.currency || req.body.currency || 'USD';
+        if (updates.pricing) updates.pricing = await convertPricingToUsd({ ...updates.pricing, currency: updates.pricing.currency || incomingCurrency });
+        if (updates.price !== undefined) {
+            const converted = await convertPricingToUsd({
+                basePrice: Number(updates.price) || 0,
+                finalPrice: Number(updates.price) || 0,
+                currency: incomingCurrency,
+            });
+            updates.price = converted.finalPrice;
+        }
+        if (updates.stay) updates.stay = await convertStayToUsd(updates.stay, incomingCurrency);
 
         Object.assign(room, updates);
         await room.save();
