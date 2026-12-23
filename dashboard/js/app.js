@@ -38,7 +38,7 @@ const I18N = {
         kpiOnboardingHint: 'شاشات البداية',
         users: 'إدارة المستخدمين',
         notificationsTitle: 'الإشعارات',
-        notificationsSubtitle: 'أرسل إشعار لشخص، أو مجموعة، أو كل مستخدمي مدينة أو منطقة. الصورة اختيارية.',
+        notificationsSubtitle: 'اختَر مين هيوصله الإشعار، اكتب الرسالة، وشوف شكلها قبل الإرسال.',
         notificationAudience: 'الجمهور',
         notificationOne: 'شخص واحد',
         notificationGroup: 'مجموعة',
@@ -51,6 +51,31 @@ const I18N = {
         notificationImageUrlLabel: 'أو رابط صورة',
         notificationSend: 'إرسال الإشعار',
         notificationHistory: 'الإشعارات السابقة',
+        notificationStepAudience: 'مين هيوصله الإشعار؟',
+        notificationStepAudienceHint: 'اختَر شخص واحد، مجموعة، أو كل مستخدمي مدينة أو منطقة.',
+        notificationOneHint: 'مستخدم محدد من القائمة',
+        notificationGroupHint: 'أكتر من شخص في نفس الرسالة',
+        notificationCityHint: 'كل المستخدمين في المدينة',
+        notificationRegionHint: 'كل المستخدمين في المنطقة',
+        notificationSearchPlaceholder: 'ابحث بالاسم أو الإيميل أو الموبايل',
+        notificationSelectVisible: 'تحديد الظاهر',
+        notificationClearVisible: 'إلغاء تحديد الظاهر',
+        notificationCityLabel: 'المدينة',
+        notificationRegionLabel: 'المنطقة',
+        notificationStepMessage: 'اكتب الرسالة',
+        notificationStepMessageHint: 'العنوان والنص يظهروا للمستخدم على الموبايل. الصورة اختيارية.',
+        notificationTitlePlaceholder: 'مثال: عرض جديد في سهل حشيش',
+        notificationBodyPlaceholder: 'اكتب الرسالة اللي هتوصل للمستخدم',
+        notificationImageDrop: 'اضغط لاختيار صورة',
+        notificationImageHint: 'JPG أو PNG أو WEBP',
+        notificationClearImage: 'إزالة الصورة',
+        notificationSendHint: 'راجع المعاينة والجمهور قبل الإرسال.',
+        notificationPreviewTitle: 'شكل الإشعار على الموبايل',
+        notificationPreviewHint: 'دي معاينة تقريبية للي هيشوفه المستخدم.',
+        notificationPreviewNow: 'الآن',
+        notificationPreviewEmptyTitle: 'عنوان الإشعار',
+        notificationPreviewEmptyBody: 'نص الإشعار هيظهر هنا',
+        notificationHistoryHint: 'آخر الرسائل اللي اتبعتت من اللوحة.',
         onboarding: 'شاشات الترحيب',
         privacyPolicy: 'سياسة الخصوصية',
         cancellationPolicy: 'سياسة الإلغاء والاسترجاع',
@@ -272,7 +297,7 @@ const I18N = {
         kpiOnboardingHint: 'Welcome screens',
         users: 'Users Management',
         notificationsTitle: 'Notifications',
-        notificationsSubtitle: 'Send a notification to one person, a group, a whole city, or a region. An image is optional.',
+        notificationsSubtitle: 'Choose who receives the notification, write the message, and preview it before sending.',
         notificationAudience: 'Audience',
         notificationOne: 'One person',
         notificationGroup: 'Group',
@@ -285,6 +310,31 @@ const I18N = {
         notificationImageUrlLabel: 'Or an image URL',
         notificationSend: 'Send notification',
         notificationHistory: 'Sent notifications',
+        notificationStepAudience: 'Who should receive this?',
+        notificationStepAudienceHint: 'Choose one person, a group, or everyone in a city or region.',
+        notificationOneHint: 'One selected user from the list',
+        notificationGroupHint: 'More than one person in the same message',
+        notificationCityHint: 'Every user in the city',
+        notificationRegionHint: 'Every user in the region',
+        notificationSearchPlaceholder: 'Search by name, email, or phone',
+        notificationSelectVisible: 'Select visible',
+        notificationClearVisible: 'Clear visible',
+        notificationCityLabel: 'City',
+        notificationRegionLabel: 'Region',
+        notificationStepMessage: 'Write the message',
+        notificationStepMessageHint: 'The title and text appear on the phone. An image is optional.',
+        notificationTitlePlaceholder: 'Example: A new offer in Sahl Hasheesh',
+        notificationBodyPlaceholder: 'Write the message the user will receive',
+        notificationImageDrop: 'Click to choose an image',
+        notificationImageHint: 'JPG, PNG, or WEBP',
+        notificationClearImage: 'Remove image',
+        notificationSendHint: 'Review the preview and audience before sending.',
+        notificationPreviewTitle: 'How it looks on the phone',
+        notificationPreviewHint: 'This is an approximate preview of what the user will see.',
+        notificationPreviewNow: 'Now',
+        notificationPreviewEmptyTitle: 'Notification title',
+        notificationPreviewEmptyBody: 'The notification text will appear here',
+        notificationHistoryHint: 'The latest messages sent from the dashboard.',
         onboarding: 'Onboarding Screens',
         privacyPolicy: 'Privacy Policy',
         cancellationPolicy: 'Cancellation and refund policy',
@@ -10728,21 +10778,50 @@ const notificationState = {
     recipientsLoaded: false,
     cities: [],
     regions: [],
+    query: '',
+    history: [],
+    objectUrl: '',
 };
 
 function placeName(item) {
     return fieldText(item);
 }
 
+function notifyCopy(ar, en) {
+    return state.lang === 'ar' ? ar : en;
+}
+
+function notificationInitials(user) {
+    const name = String(user?.name || user?.email || '?').trim();
+    const parts = name.split(/\s+/).filter(Boolean);
+    if (parts.length >= 2) return `${parts[0][0]}${parts[1][0]}`.toUpperCase();
+    return name.slice(0, 2).toUpperCase();
+}
+
+function filteredNotificationRecipients() {
+    const query = notificationState.query.trim().toLowerCase();
+    if (!query) return notificationState.recipients;
+    return notificationState.recipients.filter((user) => {
+        const haystack = [
+            user.name,
+            user.email,
+            user.phone,
+            placeName(user.city),
+            placeName(user.region),
+        ].join(' ').toLowerCase();
+        return haystack.includes(query);
+    });
+}
+
 function setNotificationTarget(target, preview = true) {
     notificationState.target = target;
     document.querySelectorAll('.notification-target').forEach((btn) => {
-        btn.classList.toggle('gold-btn', btn.dataset.target === target);
-        btn.classList.toggle('btn-secondary', btn.dataset.target !== target);
+        btn.classList.toggle('is-active', btn.dataset.target === target);
     });
     document.getElementById('notification-user-box')?.classList.toggle('hidden', target !== 'user' && target !== 'users');
     document.getElementById('notification-city-box')?.classList.toggle('hidden', target !== 'city');
     document.getElementById('notification-region-box')?.classList.toggle('hidden', target !== 'region');
+    document.getElementById('notification-select-visible')?.classList.toggle('hidden', target !== 'users');
     if (target === 'user' && notificationState.selected.length > 1) {
         notificationState.selected = notificationState.selected.slice(0, 1);
     }
@@ -10750,35 +10829,79 @@ function setNotificationTarget(target, preview = true) {
     if (preview) previewNotificationAudience();
 }
 
+function renderNotificationSelected() {
+    const box = document.getElementById('notification-selected');
+    if (!box) return;
+    if (!notificationState.selected.length) {
+        box.classList.add('hidden');
+        box.innerHTML = '';
+        return;
+    }
+    box.classList.remove('hidden');
+    box.innerHTML = notificationState.selected.map((user) => `
+        <span class="notify-chip">
+            <button type="button" data-unpick-user="${escapeHtmlText(user.id)}" title="${notifyCopy('إزالة', 'Remove')}">
+                <i class="fas fa-times"></i>
+            </button>
+            ${escapeHtmlText(user.name || user.email)}
+        </span>
+    `).join('');
+    box.querySelectorAll('[data-unpick-user]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+            const hit = notificationState.selected.find((user) => user.id === btn.dataset.unpickUser);
+            if (hit) toggleNotificationUser(hit);
+        });
+    });
+}
+
+function updateNotificationSelectVisibleButton() {
+    const button = document.getElementById('notification-select-visible');
+    if (!button) return;
+    const visible = filteredNotificationRecipients();
+    const allSelected = visible.length > 0 && visible.every((user) => notificationState.selected.some((item) => item.id === user.id));
+    const label = button.querySelector('span');
+    if (label) label.textContent = allSelected ? t('notificationClearVisible') : t('notificationSelectVisible');
+}
+
 function renderNotificationRecipients() {
     const box = document.getElementById('notification-user-results');
     if (!box) return;
+    renderNotificationSelected();
+    updateNotificationSelectVisibleButton();
     if (!notificationState.recipientsLoaded) {
-        box.innerHTML = `<div class="text-center py-6 text-slate-400 text-xs">${state.lang === 'ar' ? 'جاري تحميل المستخدمين...' : 'Loading people...'}</div>`;
+        box.innerHTML = `<div class="notify-empty">${notifyCopy('جاري تحميل المستخدمين...', 'Loading people...')}</div>`;
         return;
     }
     if (!notificationState.recipients.length) {
-        box.innerHTML = `<div class="text-center py-6 text-slate-400 text-xs">${state.lang === 'ar' ? 'لا يوجد مستخدمون في قاعدة البيانات.' : 'No users in the database.'}</div>`;
+        box.innerHTML = `<div class="notify-empty">${notifyCopy('لا يوجد مستخدمون في قاعدة البيانات.', 'No users in the database.')}</div>`;
+        return;
+    }
+    const visible = filteredNotificationRecipients();
+    if (!visible.length) {
+        box.innerHTML = `<div class="notify-empty">${notifyCopy('مفيش مستخدم مطابق للبحث.', 'No users match this search.')}</div>`;
         return;
     }
     const multiple = notificationState.target === 'users';
-    const countLine = state.lang === 'ar'
-        ? `${notificationState.recipients.length} مستخدم من قاعدة البيانات`
-        : `${notificationState.recipients.length} users from the database`;
-    box.innerHTML = `<p class="px-1 pb-1 text-[11px] text-slate-400">${countLine}</p>` + notificationState.recipients.map((user) => {
+    const countLine = notifyCopy(
+        `${visible.length} من ${notificationState.recipients.length} مستخدم`,
+        `${visible.length} of ${notificationState.recipients.length} users`
+    );
+    box.innerHTML = `<p class="notify-user-count">${countLine}</p>` + visible.map((user) => {
         const selected = notificationState.selected.some((item) => item.id === user.id);
         const place = [placeName(user.city), placeName(user.region)].filter(Boolean).join(' · ');
+        const contact = user.email || user.phone || '';
         const flags = [];
-        if (user.active === false) flags.push(state.lang === 'ar' ? 'غير نشط' : 'Inactive');
-        if (!user.hasDevice) flags.push(state.lang === 'ar' ? 'بدون جهاز' : 'No device');
-        return `<button type="button" class="w-full text-start px-3 py-2 rounded-lg border text-xs flex items-center gap-2 ${selected ? 'border-[#2D4F2E] bg-[#eaf1ea]' : 'border-slate-200 hover:border-[#2D4F2E]'}" data-pick-user="${user.id}">
-            <i class="${multiple ? (selected ? 'fas fa-square-check text-[#2D4F2E]' : 'far fa-square text-slate-300') : (selected ? 'fas fa-circle-dot text-[#2D4F2E]' : 'far fa-circle text-slate-300')}"></i>
-            <span class="min-w-0">
-                <span class="font-semibold text-slate-800">${escapeHtmlText(user.name || user.email)}</span>
-                <span class="text-slate-400 ms-2">${escapeHtmlText(user.email || user.phone || '')}</span>
-                ${flags.map((flag) => `<span class="badge badge-warning text-[10px] ms-1">${escapeHtmlText(flag)}</span>`).join('')}
-                ${place ? `<span class="block text-[11px] text-slate-400">${escapeHtmlText(place)}</span>` : ''}
+        if (user.active === false) flags.push(`<span class="notify-flag">${notifyCopy('غير نشط', 'Inactive')}</span>`);
+        if (!user.hasDevice) flags.push(`<span class="notify-flag muted">${notifyCopy('بدون جهاز', 'No device')}</span>`);
+        return `<button type="button" class="notify-user${selected ? ' is-selected' : ''}" data-pick-user="${escapeHtmlText(user.id)}">
+            <span class="notify-avatar">${escapeHtmlText(notificationInitials(user))}</span>
+            <span class="notify-user-copy">
+                <strong>${escapeHtmlText(user.name || user.email)}</strong>
+                <span>${escapeHtmlText(contact)}</span>
+                ${place ? `<span class="notify-user-meta">${escapeHtmlText(place)}</span>` : ''}
+                ${flags.length ? `<span class="notify-user-flags">${flags.join('')}</span>` : ''}
             </span>
+            <i class="notify-check ${multiple ? (selected ? 'fas fa-square-check' : 'far fa-square') : (selected ? 'fas fa-circle-dot' : 'far fa-circle')}"></i>
         </button>`;
     }).join('');
     box.querySelectorAll('[data-pick-user]').forEach((btn) => {
@@ -10795,8 +10918,30 @@ function toggleNotificationUser(user) {
         notificationState.selected = exists ? [] : [user];
     } else if (exists) {
         notificationState.selected = notificationState.selected.filter((item) => item.id !== user.id);
+    } else if (notificationState.selected.length >= 300) {
+        showToast(notifyCopy('الحد الأقصى 300 مستخدم في المجموعة.', 'A group can include up to 300 users.'), 'warning');
+        return;
     } else {
         notificationState.selected.push(user);
+    }
+    renderNotificationRecipients();
+    previewNotificationAudience();
+}
+
+function toggleNotificationVisibleUsers() {
+    if (notificationState.target !== 'users') return;
+    const visible = filteredNotificationRecipients();
+    const allSelected = visible.length > 0 && visible.every((user) => notificationState.selected.some((item) => item.id === user.id));
+    if (allSelected) {
+        const ids = new Set(visible.map((user) => user.id));
+        notificationState.selected = notificationState.selected.filter((user) => !ids.has(user.id));
+    } else {
+        visible.forEach((user) => {
+            if (notificationState.selected.length >= 300) return;
+            if (!notificationState.selected.some((item) => item.id === user.id)) {
+                notificationState.selected.push(user);
+            }
+        });
     }
     renderNotificationRecipients();
     previewNotificationAudience();
@@ -10819,65 +10964,171 @@ function fillNotificationPlaces() {
     }
 }
 
+function setNotificationReach(kind, html) {
+    const preview = document.getElementById('notification-audience-preview');
+    if (!preview) return;
+    preview.className = `notify-reach${kind ? ` ${kind}` : ''}`;
+    preview.innerHTML = html;
+}
+
 async function previewNotificationAudience() {
     const preview = document.getElementById('notification-audience-preview');
     if (!preview) return;
     const params = new URLSearchParams({ target: notificationState.target });
     if (notificationState.target === 'user' || notificationState.target === 'users') {
         if (!notificationState.selected.length) {
-            preview.textContent = state.lang === 'ar' ? 'اختار المستخدمين الأول.' : 'Choose the recipients first.';
+            setNotificationReach('is-waiting', notifyCopy('اختَر المستلمين الأول.', 'Choose the recipients first.'));
             return;
         }
         params.set('userIds', notificationState.selected.map((user) => user.id).join(','));
     } else if (notificationState.target === 'city') {
         const cityId = document.getElementById('notification-city')?.value;
-        if (!cityId) return;
+        if (!cityId) {
+            setNotificationReach('is-waiting', notifyCopy('اختَر المدينة الأول.', 'Choose a city first.'));
+            return;
+        }
         params.set('cityId', cityId);
     } else {
         const regionId = document.getElementById('notification-region')?.value;
-        if (!regionId) return;
+        if (!regionId) {
+            setNotificationReach('is-waiting', notifyCopy('اختَر المنطقة الأول.', 'Choose a region first.'));
+            return;
+        }
         params.set('regionId', regionId);
     }
 
     try {
         const res = await apiFetch(`/api/v1/admin/notifications/audience?${params.toString()}`, { silent: true });
         const audience = res.data?.audience || {};
-        preview.textContent = state.lang === 'ar'
-            ? `هيوصل لـ ${audience.devices || 0} جهاز من ${audience.matchedUsers || 0} مستخدم. ${audience.skippedNoToken || 0} بدون تطبيق مسجّل.`
-            : `Will reach ${audience.devices || 0} devices out of ${audience.matchedUsers || 0} users. ${audience.skippedNoToken || 0} have no registered app.`;
+        const devices = audience.devices || 0;
+        const matched = audience.matchedUsers || 0;
+        const skipped = audience.skippedNoToken || 0;
+        setNotificationReach('', `
+            <div>${notifyCopy(`هيوصل لـ ${devices} جهاز`, `Will reach ${devices} devices`)}</div>
+            <div class="notify-reach-stats">
+                <span>${notifyCopy(`${matched} مستخدم مطابق`, `${matched} matching users`)}</span>
+                <span>${notifyCopy(`${skipped} بدون تطبيق`, `${skipped} without the app`)}</span>
+            </div>
+        `);
     } catch (err) {
-        preview.textContent = err.message || '';
+        setNotificationReach('is-error', escapeHtmlText(err.message || notifyCopy('تعذر حساب الجمهور.', 'Could not calculate the audience.')));
     }
+}
+
+function currentNotificationImageSrc() {
+    if (notificationState.objectUrl) return notificationState.objectUrl;
+    const url = document.getElementById('notification-image-url')?.value.trim() || '';
+    return /^https?:\/\//i.test(url) ? url : '';
+}
+
+function updateNotificationComposer() {
+    const title = document.getElementById('notification-title')?.value || '';
+    const body = document.getElementById('notification-body')?.value || '';
+    const titleCount = document.getElementById('notification-title-count');
+    const bodyCount = document.getElementById('notification-body-count');
+    if (titleCount) titleCount.textContent = `${title.length}/120`;
+    if (bodyCount) bodyCount.textContent = `${body.length}/1000`;
+
+    const previewTitle = document.getElementById('notification-preview-title');
+    const previewBody = document.getElementById('notification-preview-body');
+    const previewImage = document.getElementById('notification-preview-image');
+    if (previewTitle) previewTitle.textContent = title.trim() || t('notificationPreviewEmptyTitle');
+    if (previewBody) previewBody.textContent = body.trim() || t('notificationPreviewEmptyBody');
+    const imageSrc = currentNotificationImageSrc();
+    if (previewImage) {
+        previewImage.classList.toggle('hidden', !imageSrc);
+        if (imageSrc) previewImage.src = imageSrc;
+        else previewImage.removeAttribute('src');
+    }
+
+    const file = document.getElementById('notification-image')?.files?.[0];
+    const imagePreview = document.getElementById('notification-image-preview');
+    const thumb = document.getElementById('notification-image-thumb');
+    const imageName = document.getElementById('notification-image-name');
+    const dropzone = document.getElementById('notification-dropzone');
+    if (imagePreview && thumb && imageName) {
+        const show = Boolean(file || imageSrc);
+        imagePreview.classList.toggle('hidden', !show);
+        dropzone?.classList.toggle('hidden', Boolean(file));
+        if (show) {
+            thumb.src = imageSrc;
+            imageName.textContent = file?.name || notifyCopy('صورة من الرابط', 'Image from URL');
+        }
+    }
+}
+
+function clearNotificationImage() {
+    const fileInput = document.getElementById('notification-image');
+    const urlInput = document.getElementById('notification-image-url');
+    if (fileInput) fileInput.value = '';
+    if (urlInput) urlInput.value = '';
+    if (notificationState.objectUrl) {
+        URL.revokeObjectURL(notificationState.objectUrl);
+        notificationState.objectUrl = '';
+    }
+    document.getElementById('notification-dropzone')?.classList.remove('hidden');
+    updateNotificationComposer();
+}
+
+function setNotificationImageFile(file) {
+    const fileInput = document.getElementById('notification-image');
+    if (!fileInput || !file) return;
+    const transfer = new DataTransfer();
+    transfer.items.add(file);
+    fileInput.files = transfer.files;
+    if (notificationState.objectUrl) URL.revokeObjectURL(notificationState.objectUrl);
+    notificationState.objectUrl = URL.createObjectURL(file);
+    updateNotificationComposer();
+}
+
+function resetNotificationComposer() {
+    document.getElementById('notification-form')?.reset();
+    const search = document.getElementById('notification-user-search');
+    if (search) search.value = notificationState.query;
+    clearNotificationImage();
+    notificationState.selected = [];
+    renderNotificationRecipients();
+    updateNotificationComposer();
+    previewNotificationAudience();
 }
 
 function renderNotificationHistory(items) {
     const box = document.getElementById('notification-history');
     if (!box) return;
+    notificationState.history = items;
     if (!items.length) {
-        box.innerHTML = `<div class="text-center py-6 text-slate-400 text-xs">${state.lang === 'ar' ? 'لسه مفيش إشعارات متبعتة.' : 'No notifications sent yet.'}</div>`;
+        box.innerHTML = `<div class="notify-empty">${notifyCopy('لسه مفيش إشعارات متبعتة.', 'No notifications sent yet.')}</div>`;
         return;
     }
     const targetLabel = {
-        user: state.lang === 'ar' ? 'شخص' : 'One person',
-        users: state.lang === 'ar' ? 'مجموعة' : 'Group',
-        city: state.lang === 'ar' ? 'مدينة' : 'City',
-        region: state.lang === 'ar' ? 'منطقة' : 'Region',
+        user: notifyCopy('شخص', 'One person'),
+        users: notifyCopy('مجموعة', 'Group'),
+        city: notifyCopy('مدينة', 'City'),
+        region: notifyCopy('منطقة', 'Region'),
     };
     box.innerHTML = items.map((item) => {
         const place = item.targetType === 'city' ? placeName(item.city) : item.targetType === 'region' ? placeName(item.region) : '';
         const when = item.createdAt ? new Date(item.createdAt).toLocaleString(state.lang === 'ar' ? 'ar-EG' : 'en-GB') : '';
         const stats = item.stats || {};
-        return `<article class="border border-slate-200 rounded-xl p-3 flex gap-3">
-            ${item.image ? `<img src="${escapeHtmlText(item.image)}" alt="" class="w-16 h-16 rounded-lg object-cover shrink-0">` : ''}
-            <div class="min-w-0 flex-1">
-                <div class="flex flex-wrap items-center gap-2">
-                    <h4 class="font-bold text-sm text-slate-900">${escapeHtmlText(item.title)}</h4>
+        const sent = stats.sent || 0;
+        const devices = stats.devices || 0;
+        const deliveryClass = sent && sent === devices ? 'is-ok' : 'is-warn';
+        return `<article class="notify-history-item">
+            ${item.image
+                ? `<img src="${escapeHtmlText(item.image)}" alt="">`
+                : `<span class="notify-history-icon"><i class="fas fa-bell"></i></span>`}
+            <div class="notify-history-copy">
+                <div class="notify-history-top">
+                    <h4>${escapeHtmlText(item.title)}</h4>
                     <span class="badge badge-brand text-[10px]">${escapeHtmlText(targetLabel[item.targetType] || item.targetType)}${place ? ` · ${escapeHtmlText(place)}` : ''}</span>
                 </div>
-                <p class="text-xs text-slate-600 mt-1">${escapeHtmlText(item.body)}</p>
-                <p class="text-[11px] text-slate-400 mt-1">${escapeHtmlText(when)} · ${stats.sent || 0}/${stats.devices || 0}</p>
+                <p>${escapeHtmlText(item.body)}</p>
+                <div class="notify-history-meta">
+                    <span>${escapeHtmlText(when)}</span>
+                    <span class="${deliveryClass}">${notifyCopy(`وصل لـ ${sent} من ${devices} جهاز`, `Delivered to ${sent} of ${devices} devices`)}</span>
+                </div>
             </div>
-            <button type="button" class="btn-danger text-xs p-1.5 shrink-0 self-start" onclick="deleteSentNotification('${item.id}')" title="${state.lang === 'ar' ? 'حذف' : 'Delete'}">
+            <button type="button" class="icon-btn danger" onclick="deleteSentNotification('${item.id}')" title="${notifyCopy('حذف', 'Delete')}">
                 <i class="fas fa-trash-alt"></i>
             </button>
         </article>`;
@@ -10886,6 +11137,7 @@ function renderNotificationHistory(items) {
 
 async function loadNotifications() {
     setNotificationTarget(notificationState.target, false);
+    updateNotificationComposer();
     try {
         const [citiesRes, regionsRes, historyRes, recipientsRes] = await Promise.all([
             apiFetch('/api/v1/admin/cities', { silent: true }),
@@ -10912,13 +11164,14 @@ async function loadNotifications() {
 }
 
 async function deleteSentNotification(id) {
-    const confirmed = window.confirm(state.lang === 'ar'
-        ? 'حذف الإشعار ده من التطبيق ومن قاعدة البيانات؟'
-        : 'Delete this notification from the app and the database?');
+    const confirmed = window.confirm(notifyCopy(
+        'حذف الإشعار ده من التطبيق ومن قاعدة البيانات؟',
+        'Delete this notification from the app and the database?'
+    ));
     if (!confirmed) return;
     try {
         await apiFetch(`/api/v1/admin/notifications/${id}`, { method: 'DELETE' });
-        showToast(state.lang === 'ar' ? 'تم حذف الإشعار من قاعدة البيانات' : 'Notification deleted from the database', 'success');
+        showToast(notifyCopy('تم حذف الإشعار من قاعدة البيانات', 'Notification deleted from the database'), 'success');
         loadNotifications();
     } catch (_) {
         // apiFetch already shows the error
@@ -10930,11 +11183,16 @@ async function sendNotification(event) {
     const title = document.getElementById('notification-title').value.trim();
     const body = document.getElementById('notification-body').value.trim();
     if (!title || !body) return;
+    if ((notificationState.target === 'user' || notificationState.target === 'users') && !notificationState.selected.length) {
+        showToast(notifyCopy('اختَر المستلمين الأول.', 'Choose the recipients first.'), 'warning');
+        return;
+    }
 
     const audienceText = document.getElementById('notification-audience-preview')?.textContent || '';
-    const confirmed = window.confirm(state.lang === 'ar'
-        ? `تأكيد إرسال الإشعار؟\n${audienceText}`
-        : `Send this notification?\n${audienceText}`);
+    const confirmed = window.confirm(notifyCopy(
+        `تأكيد إرسال الإشعار؟\n${audienceText}`,
+        `Send this notification?\n${audienceText}`
+    ));
     if (!confirmed) return;
 
     const form = new FormData();
@@ -10958,18 +11216,56 @@ async function sendNotification(event) {
     try {
         const res = await apiFetch('/api/v1/admin/notifications', { method: 'POST', body: form });
         const stats = res.data?.notification?.stats || {};
-        showToast(state.lang === 'ar'
-            ? `تم الإرسال إلى ${stats.sent || 0} جهاز`
-            : `Delivered to ${stats.sent || 0} devices`, stats.sent ? 'success' : 'warning');
-        document.getElementById('notification-form').reset();
-        notificationState.selected = [];
-        renderNotificationRecipients();
+        showToast(notifyCopy(
+            `تم الإرسال إلى ${stats.sent || 0} جهاز`,
+            `Delivered to ${stats.sent || 0} devices`
+        ), stats.sent ? 'success' : 'warning');
+        resetNotificationComposer();
         loadNotifications();
     } catch (_) {
         // apiFetch already shows the error
     } finally {
         button.disabled = false;
     }
+}
+
+function initNotificationUi() {
+    const search = document.getElementById('notification-user-search');
+    search?.addEventListener('input', () => {
+        notificationState.query = search.value;
+        renderNotificationRecipients();
+    });
+    ['notification-title', 'notification-body', 'notification-image-url'].forEach((id) => {
+        document.getElementById(id)?.addEventListener('input', updateNotificationComposer);
+    });
+    document.getElementById('notification-image')?.addEventListener('change', (event) => {
+        const file = event.target.files?.[0];
+        if (!file) {
+            clearNotificationImage();
+            return;
+        }
+        if (notificationState.objectUrl) URL.revokeObjectURL(notificationState.objectUrl);
+        notificationState.objectUrl = URL.createObjectURL(file);
+        updateNotificationComposer();
+    });
+    const dropzone = document.getElementById('notification-dropzone');
+    ['dragenter', 'dragover'].forEach((name) => {
+        dropzone?.addEventListener(name, (event) => {
+            event.preventDefault();
+            dropzone.classList.add('is-dragover');
+        });
+    });
+    ['dragleave', 'drop'].forEach((name) => {
+        dropzone?.addEventListener(name, (event) => {
+            event.preventDefault();
+            dropzone.classList.remove('is-dragover');
+        });
+    });
+    dropzone?.addEventListener('drop', (event) => {
+        const file = event.dataTransfer?.files?.[0];
+        if (file && file.type.startsWith('image/')) setNotificationImageFile(file);
+    });
+    updateNotificationComposer();
 }
 
 // ─── SUBMIT LOCK ──────────────────────────────────────────────────────────────
@@ -11109,6 +11405,7 @@ function installFormSubmitGuard() {
 document.addEventListener('DOMContentLoaded', () => {
     installFormSubmitGuard();
     initHtmlEditors();
+    initNotificationUi();
     applyLanguage();
     checkAuth();
 

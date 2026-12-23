@@ -21,7 +21,7 @@
     <link rel="dns-prefetch" href="https://maps.googleapis.com">
     <link rel="dns-prefetch" href="https://maps.gstatic.com">
     <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="css/style.css?v=20261223p">
+    <link rel="stylesheet" href="css/style.css?v=20261223n2">
     <link rel="icon" type="image/jpeg" href="images/kuba-logo.jpeg">
 </head>
 <body class="bg-[#f8faf9] text-slate-900">
@@ -1032,11 +1032,11 @@
                         </form>
                     </section>
 
-                    <section id="view-notifications" class="tab-view hidden space-y-6">
+                    <section id="view-notifications" class="tab-view hidden">
                         <div class="page-head">
                             <div>
                                 <h2 class="text-lg font-bold text-slate-900" data-i18n="notificationsTitle">الإشعارات</h2>
-                                <p class="text-xs text-slate-500" data-i18n="notificationsSubtitle">أرسل إشعار لشخص، أو مجموعة، أو كل مستخدمي مدينة أو منطقة. الصورة اختيارية.</p>
+                                <p class="text-xs text-slate-500" data-i18n="notificationsSubtitle">اختَر مين هيوصله الإشعار، اكتب الرسالة، وشوف شكلها قبل الإرسال.</p>
                             </div>
                             <button type="button" onclick="loadNotifications()" class="btn-secondary text-xs">
                                 <i class="fas fa-sync-alt"></i>
@@ -1044,66 +1044,158 @@
                             </button>
                         </div>
 
-                        <form id="notification-form" onsubmit="return sendNotification(event)" class="card p-5 bg-white space-y-4">
-                            <div>
-                                <label class="block text-xs font-semibold text-slate-700 mb-2" data-i18n="notificationAudience">الجمهور</label>
-                                <div class="flex flex-wrap gap-2">
-                                    <button type="button" class="btn-secondary text-xs notification-target" data-target="user" onclick="setNotificationTarget('user')"><i class="fas fa-user"></i> <span data-i18n="notificationOne">شخص واحد</span></button>
-                                    <button type="button" class="btn-secondary text-xs notification-target" data-target="users" onclick="setNotificationTarget('users')"><i class="fas fa-user-group"></i> <span data-i18n="notificationGroup">مجموعة</span></button>
-                                    <button type="button" class="btn-secondary text-xs notification-target" data-target="city" onclick="setNotificationTarget('city')"><i class="fas fa-city"></i> <span data-i18n="notificationCity">مدينة كاملة</span></button>
-                                    <button type="button" class="btn-secondary text-xs notification-target" data-target="region" onclick="setNotificationTarget('region')"><i class="fas fa-map-location-dot"></i> <span data-i18n="notificationRegion">منطقة</span></button>
+                        <div class="notify-layout">
+                            <form id="notification-form" onsubmit="return sendNotification(event)" class="notify-composer card bg-white">
+                                <section class="notify-step">
+                                    <div class="notify-step-head">
+                                        <span class="notify-step-num">1</span>
+                                        <div>
+                                            <h3 data-i18n="notificationStepAudience">مين هيوصله الإشعار؟</h3>
+                                            <p data-i18n="notificationStepAudienceHint">اختَر شخص واحد، مجموعة، أو كل مستخدمي مدينة أو منطقة.</p>
+                                        </div>
+                                    </div>
+
+                                    <div class="notify-targets" role="group" aria-label="الجمهور">
+                                        <button type="button" class="notification-target is-active" data-target="user" onclick="setNotificationTarget('user')">
+                                            <i class="fas fa-user"></i>
+                                            <strong data-i18n="notificationOne">شخص واحد</strong>
+                                            <span data-i18n="notificationOneHint">مستخدم محدد من القائمة</span>
+                                        </button>
+                                        <button type="button" class="notification-target" data-target="users" onclick="setNotificationTarget('users')">
+                                            <i class="fas fa-user-group"></i>
+                                            <strong data-i18n="notificationGroup">مجموعة</strong>
+                                            <span data-i18n="notificationGroupHint">أكتر من شخص في نفس الرسالة</span>
+                                        </button>
+                                        <button type="button" class="notification-target" data-target="city" onclick="setNotificationTarget('city')">
+                                            <i class="fas fa-city"></i>
+                                            <strong data-i18n="notificationCity">مدينة كاملة</strong>
+                                            <span data-i18n="notificationCityHint">كل المستخدمين في المدينة</span>
+                                        </button>
+                                        <button type="button" class="notification-target" data-target="region" onclick="setNotificationTarget('region')">
+                                            <i class="fas fa-map-location-dot"></i>
+                                            <strong data-i18n="notificationRegion">منطقة</strong>
+                                            <span data-i18n="notificationRegionHint">كل المستخدمين في المنطقة</span>
+                                        </button>
+                                    </div>
+
+                                    <div id="notification-user-box" class="notify-people">
+                                        <div class="notify-people-toolbar">
+                                            <label class="notify-search">
+                                                <i class="fas fa-search"></i>
+                                                <input id="notification-user-search" type="search" data-i18n-placeholder="notificationSearchPlaceholder" placeholder="ابحث بالاسم أو الإيميل أو الموبايل">
+                                            </label>
+                                            <button type="button" id="notification-select-visible" class="btn-secondary text-xs hidden" onclick="toggleNotificationVisibleUsers()">
+                                                <i class="fas fa-check-double"></i>
+                                                <span data-i18n="notificationSelectVisible">تحديد الظاهر</span>
+                                            </button>
+                                        </div>
+                                        <div id="notification-selected" class="notify-selected hidden"></div>
+                                        <div id="notification-user-results" class="notify-user-list"></div>
+                                    </div>
+
+                                    <div id="notification-city-box" class="notify-place hidden">
+                                        <label class="block text-xs font-semibold text-slate-700 mb-1" data-i18n="notificationCityLabel">المدينة</label>
+                                        <select id="notification-city" class="form-select text-sm" onchange="previewNotificationAudience()"></select>
+                                    </div>
+
+                                    <div id="notification-region-box" class="notify-place hidden">
+                                        <label class="block text-xs font-semibold text-slate-700 mb-1" data-i18n="notificationRegionLabel">المنطقة</label>
+                                        <select id="notification-region" class="form-select text-sm" onchange="previewNotificationAudience()"></select>
+                                    </div>
+
+                                    <div id="notification-audience-preview" class="notify-reach is-waiting">اختَر المستلمين الأول.</div>
+                                </section>
+
+                                <section class="notify-step">
+                                    <div class="notify-step-head">
+                                        <span class="notify-step-num">2</span>
+                                        <div>
+                                            <h3 data-i18n="notificationStepMessage">اكتب الرسالة</h3>
+                                            <p data-i18n="notificationStepMessageHint">العنوان والنص يظهروا للمستخدم على الموبايل. الصورة اختيارية.</p>
+                                        </div>
+                                    </div>
+
+                                    <div class="notify-fields">
+                                        <div>
+                                            <div class="notify-label-row">
+                                                <label class="block text-xs font-semibold text-slate-700" for="notification-title" data-i18n="notificationTitleLabel">عنوان الإشعار</label>
+                                                <span id="notification-title-count" class="notify-count">0/120</span>
+                                            </div>
+                                            <input id="notification-title" class="form-input text-sm" maxlength="120" required data-i18n-placeholder="notificationTitlePlaceholder" placeholder="مثال: عرض جديد في سهل حشيش">
+                                        </div>
+                                        <div>
+                                            <div class="notify-label-row">
+                                                <label class="block text-xs font-semibold text-slate-700" for="notification-body" data-i18n="notificationBodyLabel">نص الإشعار</label>
+                                                <span id="notification-body-count" class="notify-count">0/1000</span>
+                                            </div>
+                                            <textarea id="notification-body" class="form-input text-sm" rows="4" maxlength="1000" required data-i18n-placeholder="notificationBodyPlaceholder" placeholder="اكتب الرسالة اللي هتوصل للمستخدم"></textarea>
+                                        </div>
+                                        <div class="notify-image-block">
+                                            <label class="block text-xs font-semibold text-slate-700 mb-1" data-i18n="notificationImageLabel">صورة (اختياري)</label>
+                                            <label id="notification-dropzone" class="notify-dropzone" for="notification-image">
+                                                <input id="notification-image" type="file" accept="image/jpeg,image/png,image/gif,image/webp">
+                                                <i class="fas fa-image"></i>
+                                                <strong data-i18n="notificationImageDrop">اضغط لاختيار صورة</strong>
+                                                <span data-i18n="notificationImageHint">JPG أو PNG أو WEBP</span>
+                                            </label>
+                                            <div id="notification-image-preview" class="notify-image-preview hidden">
+                                                <img id="notification-image-thumb" alt="">
+                                                <div class="min-w-0">
+                                                    <strong id="notification-image-name"></strong>
+                                                    <button type="button" class="notify-clear-image" onclick="clearNotificationImage()">
+                                                        <i class="fas fa-times"></i>
+                                                        <span data-i18n="notificationClearImage">إزالة الصورة</span>
+                                                    </button>
+                                                </div>
+                                            </div>
+                                            <label class="block text-xs font-semibold text-slate-700 mt-3 mb-1" for="notification-image-url" data-i18n="notificationImageUrlLabel">أو رابط صورة</label>
+                                            <input id="notification-image-url" type="url" class="form-input text-sm" dir="ltr" placeholder="https://">
+                                        </div>
+                                    </div>
+                                </section>
+
+                                <div class="notify-sendbar">
+                                    <p data-i18n="notificationSendHint">راجع المعاينة والجمهور قبل الإرسال.</p>
+                                    <button type="submit" id="notification-send-btn" class="gold-btn text-xs">
+                                        <i class="fas fa-paper-plane"></i>
+                                        <span data-i18n="notificationSend">إرسال الإشعار</span>
+                                    </button>
                                 </div>
-                            </div>
+                            </form>
 
-                            <div id="notification-user-box" class="space-y-2">
-                                <label class="block text-xs font-semibold text-slate-700" data-i18n="notificationRecipients">كل المستخدمين في قاعدة البيانات</label>
-                                <div id="notification-user-results" class="max-h-64 overflow-y-auto space-y-1 rounded-xl border border-slate-200 p-2"></div>
-                            </div>
-
-                            <div id="notification-city-box" class="hidden">
-                                <label class="block text-xs font-semibold text-slate-700 mb-1" data-i18n="notificationCity">المدينة</label>
-                                <select id="notification-city" class="form-select text-sm" onchange="previewNotificationAudience()"></select>
-                            </div>
-
-                            <div id="notification-region-box" class="hidden">
-                                <label class="block text-xs font-semibold text-slate-700 mb-1" data-i18n="notificationRegion">المنطقة</label>
-                                <select id="notification-region" class="form-select text-sm" onchange="previewNotificationAudience()"></select>
-                            </div>
-
-                            <p id="notification-audience-preview" class="text-xs text-slate-500"></p>
-
-                            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                                <div class="md:col-span-2">
-                                    <label class="block text-xs font-semibold text-slate-700 mb-1" data-i18n="notificationTitleLabel">عنوان الإشعار</label>
-                                    <input id="notification-title" class="form-input text-sm" maxlength="120" required>
+                            <aside class="notify-side">
+                                <div class="card bg-white notify-preview-card">
+                                    <div class="notify-side-head">
+                                        <h3 data-i18n="notificationPreviewTitle">شكل الإشعار على الموبايل</h3>
+                                        <p data-i18n="notificationPreviewHint">دي معاينة تقريبية للي هيشوفه المستخدم.</p>
+                                    </div>
+                                    <div class="notify-phone">
+                                        <div class="notify-phone-bar">
+                                            <span>Kuba</span>
+                                            <span data-i18n="notificationPreviewNow">الآن</span>
+                                        </div>
+                                        <div class="notify-phone-card">
+                                            <div class="notify-phone-app">
+                                                <img src="images/kuba-logo.jpeg" alt="">
+                                                <span>Kuba</span>
+                                            </div>
+                                            <strong id="notification-preview-title" data-i18n="notificationPreviewEmptyTitle">عنوان الإشعار</strong>
+                                            <p id="notification-preview-body" data-i18n="notificationPreviewEmptyBody">نص الإشعار هيظهر هنا</p>
+                                            <img id="notification-preview-image" class="notify-phone-image hidden" alt="">
+                                        </div>
+                                    </div>
                                 </div>
-                                <div class="md:col-span-2">
-                                    <label class="block text-xs font-semibold text-slate-700 mb-1" data-i18n="notificationBodyLabel">نص الإشعار</label>
-                                    <textarea id="notification-body" class="form-input text-sm" rows="4" maxlength="1000" required></textarea>
-                                </div>
-                                <div>
-                                    <label class="block text-xs font-semibold text-slate-700 mb-1" data-i18n="notificationImageLabel">صورة (اختياري)</label>
-                                    <input id="notification-image" type="file" accept="image/jpeg,image/png,image/gif,image/webp" class="form-input text-sm">
-                                </div>
-                                <div>
-                                    <label class="block text-xs font-semibold text-slate-700 mb-1" data-i18n="notificationImageUrlLabel">أو رابط صورة</label>
-                                    <input id="notification-image-url" type="url" class="form-input text-sm" dir="ltr" placeholder="https://">
-                                </div>
-                            </div>
 
-                            <div class="flex items-center justify-end">
-                                <button type="submit" id="notification-send-btn" class="gold-btn text-xs">
-                                    <i class="fas fa-paper-plane"></i>
-                                    <span data-i18n="notificationSend">إرسال الإشعار</span>
-                                </button>
-                            </div>
-                        </form>
-
-                        <div class="card p-5 bg-white space-y-3">
-                            <h3 class="font-bold text-slate-900 text-sm" data-i18n="notificationHistory">الإشعارات السابقة</h3>
-                            <div id="notification-history" class="space-y-3">
-                                <div class="text-center py-6 text-slate-400 text-xs">...</div>
-                            </div>
+                                <div class="card bg-white notify-history-card">
+                                    <div class="notify-side-head">
+                                        <h3 data-i18n="notificationHistory">الإشعارات السابقة</h3>
+                                        <p data-i18n="notificationHistoryHint">آخر الرسائل اللي اتبعتت من اللوحة.</p>
+                                    </div>
+                                    <div id="notification-history" class="notify-history">
+                                        <div class="text-center py-6 text-slate-400 text-xs">...</div>
+                                    </div>
+                                </div>
+                            </aside>
                         </div>
                     </section>
 
@@ -4054,7 +4146,7 @@
         </div>
     </div>
 
-    <script src="js/ui-phrases.js?v=20261223u" defer></script>
-    <script src="js/app.js?v=20261223u" defer></script>
+    <script src="js/ui-phrases.js?v=20261223n" defer></script>
+    <script src="js/app.js?v=20261223n" defer></script>
 </body>
 </html>
