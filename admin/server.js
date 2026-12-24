@@ -38,6 +38,11 @@ const notificationRoutes = require('./features/notifications/routes/notification
 const { renderPrivacyPage } = require('../src/features/policies/controllers/policyController');
 const mapsRoutes = require('../src/features/maps/routes/mapsRoutes');
 const roomRoutes = require('../src/features/rooms/routes/roomRoutes');
+const reviewRoutes = require('../src/features/reviews/routes/reviewRoutes');
+const chatRoutes = require('../src/features/chat/routes/chatRoutes');
+const ownerRoutes = require('../src/features/owners/routes/ownerRoutes');
+const adminReviewRoutes = require('./features/reviews/routes/reviewRoutes');
+const adminChatRoutes = require('./features/chat/routes/chatRoutes');
 
 dbConnection();
 
@@ -90,6 +95,8 @@ app.use('/api/v1/admin/bookings', bookingRoutes);
 app.use('/api/v1/admin/privacy-policy', policyRoutes);
 app.use('/api/v1/admin/cancellation-policy', cancellationPolicyRoutes);
 app.use('/api/v1/admin/notifications', notificationRoutes);
+app.use('/api/v1/admin/reviews', adminReviewRoutes);
+app.use('/api/v1/admin/conversations', adminChatRoutes);
 
 app.get(['/privacy-policy', '/privacy', '/policy'], renderPrivacyPage);
 
@@ -107,6 +114,9 @@ app.use('/api/v1/regions', regionRoutes);
 app.use('/api/v1/unit-types', unitTypeRoutes);
 app.use('/api/v1/bookings', bookingRoutes);
 app.use('/api/v1/maps', mapsRoutes);
+app.use('/api/v1/reviews', reviewRoutes);
+app.use('/api/v1/conversations', chatRoutes);
+app.use('/api/v1/owners', ownerRoutes);
 
 app.get('/', (_req, res) => {
     res.redirect('/admin');

@@ -9,6 +9,10 @@ const City = require('../../cities/models/cityModel');
 const Region = require('../../regions/models/regionModel');
 const OwnerRegistrationRequest = require('../../owner-requests/models/ownerRegistrationRequestModel');
 const Notification = require('../../notifications/models/notificationModel');
+const Review = require('../../reviews/models/reviewModel');
+const Conversation = require('../../chat/models/conversationModel');
+const Message = require('../../chat/models/messageModel');
+const { refreshListingRating } = require('../../reviews/reviewService');
 const { purgeAdvertisements } = require('../../advertisements/purgeAdvertisement');
 const APIError = require('../../../utils/apiError');
 const { SuccessResponse } = require('../../../utils/apiResponse');
@@ -52,6 +56,18 @@ const deleteUserData = async (userId) => {
     await purgeAdvertisements(ads.map((ad) => ad._id));
 
     await Booking.deleteMany({ user: userId });
+    const userReviews = await Review.find({ user: userId }).select('advertisement');
+    await Review.deleteMany({ user: userId });
+    const ratedAds = [...new Set(userReviews.map((item) => String(item.advertisement)))];
+    await Promise.all(ratedAds.map((id) => refreshListingRating(id)));
+    const userConversations = await Conversation.find({
+        $or: [{ guest: userId }, { owner: userId }],
+    }).select('_id');
+    if (userConversations.length) {
+        const conversationIds = userConversations.map((item) => item._id);
+        await Message.deleteMany({ conversation: { $in: conversationIds } });
+        await Conversation.deleteMany({ _id: { $in: conversationIds } });
+    }
     await OwnerRegistrationRequest.deleteMany({
         $or: [{ ownerUser: userId }, { ownerEmail: user.email }],
     });

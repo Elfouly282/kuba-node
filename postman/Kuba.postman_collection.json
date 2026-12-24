@@ -2,7 +2,7 @@
   "info": {
     "name": "Kuba",
     "_postman_id": "kuba-v1",
-    "description": "Kuba Luxury API - User & Client Mobile Application Collection (مجموعة طلبات تطبيق المستخدم)",
+    "description": "Kuba Luxury API - User & Client Mobile Application Collection (مجموعة طلبات تطبيق المستخدم).\nPublic listing search, map pins, listing details, reviews, guest-owner chat, and public owner profiles.\nGallery: one cover image plus up to 20 extra photos.\nLogin first so {{token}} is saved. Search Map or Get All Advertisements saves {{advertisementId}} and {{ownerId}} when available.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "variable": [
@@ -71,6 +71,24 @@
       "value": "",
       "type": "string",
       "description": "Category ID. Saved automatically after Get All Categories."
+    },
+    {
+      "key": "conversationId",
+      "value": "",
+      "type": "string",
+      "description": "Chat conversation id"
+    },
+    {
+      "key": "ownerId",
+      "value": "",
+      "type": "string",
+      "description": "Listing owner user id"
+    },
+    {
+      "key": "reviewId",
+      "value": "",
+      "type": "string",
+      "description": "Review id"
     }
   ],
   "item": [
@@ -100,6 +118,11 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
+                  "const persistVar = function (key, value) {",
+                  "  if (!value) return;",
+                  "  pm.collectionVariables.set(key, String(value));",
+                  "  try { pm.environment.set(key, String(value)); } catch (_) {}",
+                  "};",
                   "const res = pm.response.json();",
                   "const list = res.data && res.data.sections;",
                   "pm.test(\"sections array\", () => pm.expect(Array.isArray(list)).to.eql(true));",
@@ -217,6 +240,11 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
+                  "const persistVar = function (key, value) {",
+                  "  if (!value) return;",
+                  "  pm.collectionVariables.set(key, String(value));",
+                  "  try { pm.environment.set(key, String(value)); } catch (_) {}",
+                  "};",
                   "const res = pm.response.json();",
                   "const list = res.data && res.data.categories;",
                   "const first = Array.isArray(list) ? list[0] : null;",
@@ -351,6 +379,11 @@
                   "listen": "test",
                   "script": {
                     "exec": [
+                      "const persistVar = function (key, value) {",
+                      "  if (!value) return;",
+                      "  pm.collectionVariables.set(key, String(value));",
+                      "  try { pm.environment.set(key, String(value)); } catch (_) {}",
+                      "};",
                       "const res = pm.response.json();",
                       "if (res.token) pm.collectionVariables.set('token', res.token);",
                       "try { pm.environment.set(\"token\", res.token || \"\"); } catch (_) {}"
@@ -457,6 +490,11 @@
                   "listen": "test",
                   "script": {
                     "exec": [
+                      "const persistVar = function (key, value) {",
+                      "  if (!value) return;",
+                      "  pm.collectionVariables.set(key, String(value));",
+                      "  try { pm.environment.set(key, String(value)); } catch (_) {}",
+                      "};",
                       "const res = pm.response.json();",
                       "if (res.token) pm.collectionVariables.set('token', res.token);",
                       "try { pm.environment.set(\"token\", res.token || \"\"); } catch (_) {}",
@@ -509,6 +547,11 @@
                   "listen": "test",
                   "script": {
                     "exec": [
+                      "const persistVar = function (key, value) {",
+                      "  if (!value) return;",
+                      "  pm.collectionVariables.set(key, String(value));",
+                      "  try { pm.environment.set(key, String(value)); } catch (_) {}",
+                      "};",
                       "const res = pm.response.json();",
                       "if (res.token) pm.collectionVariables.set('token', res.token);",
                       "try { pm.environment.set(\"token\", res.token || \"\"); } catch (_) {}"
@@ -554,6 +597,11 @@
                   "listen": "test",
                   "script": {
                     "exec": [
+                      "const persistVar = function (key, value) {",
+                      "  if (!value) return;",
+                      "  pm.collectionVariables.set(key, String(value));",
+                      "  try { pm.environment.set(key, String(value)); } catch (_) {}",
+                      "};",
                       "const res = pm.response.json();",
                       "if (res.token) pm.collectionVariables.set('token', res.token);",
                       "try { pm.environment.set(\"token\", res.token || \"\"); } catch (_) {}",
@@ -606,6 +654,11 @@
                   "listen": "test",
                   "script": {
                     "exec": [
+                      "const persistVar = function (key, value) {",
+                      "  if (!value) return;",
+                      "  pm.collectionVariables.set(key, String(value));",
+                      "  try { pm.environment.set(key, String(value)); } catch (_) {}",
+                      "};",
                       "pm.collectionVariables.set('token', '');",
                       "try { pm.environment.set(\"token\", res.token || \"\"); } catch (_) {}",
                       "try { pm.environment.set(\"token\", \"\"); } catch (_) {}"
@@ -759,6 +812,11 @@
                   "listen": "test",
                   "script": {
                     "exec": [
+                      "const persistVar = function (key, value) {",
+                      "  if (!value) return;",
+                      "  pm.collectionVariables.set(key, String(value));",
+                      "  try { pm.environment.set(key, String(value)); } catch (_) {}",
+                      "};",
                       "const res = pm.response.json();",
                       "if (res.resetToken) pm.collectionVariables.set('resetToken', res.resetToken);",
                       "try { pm.environment.set(\"resetToken\", res.resetToken); } catch (_) {}"
@@ -804,6 +862,11 @@
                   "listen": "test",
                   "script": {
                     "exec": [
+                      "const persistVar = function (key, value) {",
+                      "  if (!value) return;",
+                      "  pm.collectionVariables.set(key, String(value));",
+                      "  try { pm.environment.set(key, String(value)); } catch (_) {}",
+                      "};",
                       "const res = pm.response.json();",
                       "if (res.token) pm.collectionVariables.set('token', res.token);",
                       "try { pm.environment.set(\"token\", res.token || \"\"); } catch (_) {}",
@@ -918,6 +981,11 @@
                   "listen": "test",
                   "script": {
                     "exec": [
+                      "const persistVar = function (key, value) {",
+                      "  if (!value) return;",
+                      "  pm.collectionVariables.set(key, String(value));",
+                      "  try { pm.environment.set(key, String(value)); } catch (_) {}",
+                      "};",
                       "const res = pm.response.json();",
                       "if (res.token) pm.collectionVariables.set('token', res.token);",
                       "try { pm.environment.set(\"token\", res.token || \"\"); } catch (_) {}"
@@ -1024,6 +1092,11 @@
                   "listen": "test",
                   "script": {
                     "exec": [
+                      "const persistVar = function (key, value) {",
+                      "  if (!value) return;",
+                      "  pm.collectionVariables.set(key, String(value));",
+                      "  try { pm.environment.set(key, String(value)); } catch (_) {}",
+                      "};",
                       "pm.collectionVariables.set('token', '');",
                       "try { pm.environment.set(\"token\", res.token || \"\"); } catch (_) {}",
                       "try { pm.environment.set(\"token\", \"\"); } catch (_) {}"
@@ -1349,7 +1422,7 @@
     },
     {
       "name": "Advertisements",
-      "description": "Listings for the user: search, list, and open one advertisement. Filters can be used together or one at a time.",
+      "description": "Listings for the user: search, map pins for every matching listing, list, open one advertisement, and read listing reviews. Filters can be used together or one at a time. A listing can have 1 cover image and up to 20 gallery photos.",
       "item": [
         {
           "name": "Search Listings",
@@ -1357,7 +1430,7 @@
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "{{baseUrl}}/search?category=<CATEGORY_ID>&guests=4&city={{cityId}}&regions=<REGION_ID>&startDate=2026-11-01&endDate=2026-11-10&duration=3",
+              "raw": "{{baseUrl}}/search?guests=4&city={{cityId}}&startDate=2026-11-01&endDate=2026-11-10&duration=3",
               "host": [
                 "{{baseUrl}}"
               ],
@@ -1373,8 +1446,9 @@
                 },
                 {
                   "key": "category",
-                  "value": "<CATEGORY_ID>",
-                  "description": "Optional. One category id, or several separated by commas. Matched listings must be in one of them."
+                  "value": "{{categoryId}}",
+                  "description": "Optional. One category id, or several separated by commas. Matched listings must be in one of them.",
+                  "disabled": true
                 },
                 {
                   "key": "guests",
@@ -1389,7 +1463,8 @@
                 {
                   "key": "regions",
                   "value": "<REGION_ID>",
-                  "description": "Optional. One or more region ids, comma-separated. A listing matches if it belongs to one of the regions or its coordinates fall inside that region zone."
+                  "description": "Optional. One or more region ids, comma-separated. A listing matches if it belongs to one of the regions or its coordinates fall inside that region zone.",
+                  "disabled": true
                 },
                 {
                   "key": "startDate",
@@ -1431,7 +1506,34 @@
               ]
             },
             "description": "الطلب الوحيد للسيرش داخل كولكشن Kuba. كل الفلاتر اختيارية وبتتجمع مع بعض. سيّب المربعات كلها معلّمة للبحث بكل المعايير، أو امسح العلامة من أي فلتر عشان تبحث بالباقي فقط. النتائج إعلانات منشورة ونشطة. لو فيه تاريخ، كل نتيجة فيها availability بأقرب فترة فاضية. نفس الطلب: GET /api/v1/search و GET /api/v1/advertisements/search."
-          }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const persistVar = function (key, value) {",
+                  "  if (!value) return;",
+                  "  pm.collectionVariables.set(key, String(value));",
+                  "  try { pm.environment.set(key, String(value)); } catch (_) {}",
+                  "};",
+                  "const res = pm.response.json();",
+                  "pm.test(\"search returns advertisements\", function () {",
+                  "  pm.expect(pm.response.code).to.eql(200);",
+                  "  pm.expect(Array.isArray(res.data && res.data.advertisements)).to.eql(true);",
+                  "});",
+                  "const first = res.data && res.data.advertisements && res.data.advertisements[0];",
+                  "if (first) {",
+                  "  const id = first.id || first._id;",
+                  "  if (id) persistVar(\"advertisementId\", id);",
+                  "  const ownerId = first.owner && (first.owner.id || first.owner._id);",
+                  "  if (ownerId) persistVar(\"ownerId\", ownerId);",
+                  "}"
+                ]
+              }
+            }
+          ]
         },
         {
           "name": "Search Listings (POST)",
@@ -1463,6 +1565,335 @@
             },
             "description": "Same search as GET /search, with filters in the JSON body. POST /advertisements/search is equivalent."
           }
+        },
+        {
+          "name": "Search Map",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/search/map",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "search",
+                "map"
+              ],
+              "query": [
+                {
+                  "key": "section",
+                  "value": "{{sectionId}}",
+                  "description": "Optional. Same as Search Listings.",
+                  "disabled": true
+                },
+                {
+                  "key": "category",
+                  "value": "{{categoryId}}",
+                  "description": "Optional. Same as Search Listings.",
+                  "disabled": true
+                },
+                {
+                  "key": "guests",
+                  "value": "4",
+                  "description": "Optional. Same as Search Listings.",
+                  "disabled": true
+                },
+                {
+                  "key": "city",
+                  "value": "{{cityId}}",
+                  "description": "Optional. Same as Search Listings. Leave disabled to plot every matching listing.",
+                  "disabled": true
+                },
+                {
+                  "key": "regions",
+                  "value": "<REGION_ID>",
+                  "description": "Optional. Same as Search Listings.",
+                  "disabled": true
+                },
+                {
+                  "key": "startDate",
+                  "value": "2026-11-01",
+                  "description": "Optional, together with endDate.",
+                  "disabled": true
+                },
+                {
+                  "key": "endDate",
+                  "value": "2026-11-10",
+                  "description": "Optional, together with startDate.",
+                  "disabled": true
+                },
+                {
+                  "key": "duration",
+                  "value": "3",
+                  "description": "Optional. Same as Search Listings.",
+                  "disabled": true
+                },
+                {
+                  "key": "search",
+                  "value": "",
+                  "description": "Optional text match.",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "خريطة البحث لتطبيق المستخدم. بترجع كل الإعلانات المنشورة المطابقة كدبابيس من غير صفحات. كل pin فيه id و title و latitude و longitude و price و currency و pricingUnit و image و ratingAverage و ratingCount و type. unmappedCount هو عدد الإعلانات المطابقة من غير إحداثيات. نفس فلاتر GET /search. نفس الطلب: GET /advertisements/map."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const persistVar = function (key, value) {",
+                  "  if (!value) return;",
+                  "  pm.collectionVariables.set(key, String(value));",
+                  "  try { pm.environment.set(key, String(value)); } catch (_) {}",
+                  "};",
+                  "const res = pm.response.json();",
+                  "pm.test(\"map returns every matching pin\", function () {",
+                  "  pm.expect(pm.response.code).to.eql(200);",
+                  "  pm.expect(Array.isArray(res.data && res.data.pins)).to.eql(true);",
+                  "  pm.expect(res.results).to.eql(res.data.pins.length);",
+                  "  (res.data.pins || []).forEach(function (pin) {",
+                  "    pm.expect(pin.id).to.be.ok;",
+                  "    pm.expect(pin.latitude).to.be.a(\"number\");",
+                  "    pm.expect(pin.longitude).to.be.a(\"number\");",
+                  "  });",
+                  "});",
+                  "const first = res.data && res.data.pins && res.data.pins[0];",
+                  "if (first && first.id) persistVar(\"advertisementId\", first.id);"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "name": "All matching pins",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/search/map",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "search",
+                    "map"
+                  ],
+                  "query": [
+                    {
+                      "key": "section",
+                      "value": "{{sectionId}}",
+                      "description": "Optional. Same as Search Listings.",
+                      "disabled": true
+                    },
+                    {
+                      "key": "category",
+                      "value": "{{categoryId}}",
+                      "description": "Optional. Same as Search Listings.",
+                      "disabled": true
+                    },
+                    {
+                      "key": "guests",
+                      "value": "4",
+                      "description": "Optional. Same as Search Listings.",
+                      "disabled": true
+                    },
+                    {
+                      "key": "city",
+                      "value": "{{cityId}}",
+                      "description": "Optional. Same as Search Listings. Leave disabled to plot every matching listing.",
+                      "disabled": true
+                    },
+                    {
+                      "key": "regions",
+                      "value": "<REGION_ID>",
+                      "description": "Optional. Same as Search Listings.",
+                      "disabled": true
+                    },
+                    {
+                      "key": "startDate",
+                      "value": "2026-11-01",
+                      "description": "Optional, together with endDate.",
+                      "disabled": true
+                    },
+                    {
+                      "key": "endDate",
+                      "value": "2026-11-10",
+                      "description": "Optional, together with startDate.",
+                      "disabled": true
+                    },
+                    {
+                      "key": "duration",
+                      "value": "3",
+                      "description": "Optional. Same as Search Listings.",
+                      "disabled": true
+                    },
+                    {
+                      "key": "search",
+                      "value": "",
+                      "description": "Optional text match.",
+                      "disabled": true
+                    }
+                  ]
+                },
+                "description": "خريطة البحث لتطبيق المستخدم. بترجع كل الإعلانات المنشورة المطابقة كدبابيس من غير صفحات. كل pin فيه id و title و latitude و longitude و price و currency و pricingUnit و image و ratingAverage و ratingCount و type. unmappedCount هو عدد الإعلانات المطابقة من غير إحداثيات. نفس فلاتر GET /search. نفس الطلب: GET /advertisements/map."
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"status\": \"success\",\n  \"results\": 1,\n  \"total\": 1,\n  \"data\": {\n    \"filters\": {\n      \"categories\": [],\n      \"sections\": [],\n      \"guests\": null,\n      \"cities\": [],\n      \"regions\": [],\n      \"startDate\": null,\n      \"endDate\": null,\n      \"duration\": null,\n      \"search\": null\n    },\n    \"pins\": [\n      {\n        \"id\": \"6b26fa05632fed50b84c2cfd\",\n        \"title\": \"Dog golf.\",\n        \"latitude\": 27.034461,\n        \"longitude\": 33.885889,\n        \"price\": 27.85,\n        \"currency\": \"USD\",\n        \"pricingUnit\": \"per_hour\",\n        \"image\": \"https://kuba-app.com/uploads/advertisements/example.png\",\n        \"ratingAverage\": 0,\n        \"ratingCount\": 0,\n        \"type\": \"golf_car\"\n      }\n    ],\n    \"unmappedCount\": 0\n  }\n}"
+            }
+          ]
+        },
+        {
+          "name": "Search Map (POST)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/search/map",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "search",
+                "map"
+              ]
+            },
+            "description": "نفس خريطة البحث، والفلاتر في JSON body. سيّب الجسم فاضي أو ابعت نفس فلاتر السيرش. POST /advertisements/map بيعمل نفس الحاجة.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"guests\": 4\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const persistVar = function (key, value) {",
+                  "  if (!value) return;",
+                  "  pm.collectionVariables.set(key, String(value));",
+                  "  try { pm.environment.set(key, String(value)); } catch (_) {}",
+                  "};",
+                  "const res = pm.response.json();",
+                  "pm.test(\"POST map returns pins\", function () {",
+                  "  pm.expect(pm.response.code).to.eql(200);",
+                  "  pm.expect(Array.isArray(res.data && res.data.pins)).to.eql(true);",
+                  "});",
+                  "const first = res.data && res.data.pins && res.data.pins[0];",
+                  "if (first && first.id) persistVar(\"advertisementId\", first.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Advertisements Map",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/advertisements/map",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "advertisements",
+                "map"
+              ]
+            },
+            "description": "نفس GET /search/map. استخدمه لو التطبيق متعود ينادي advertisements بدل search."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const res = pm.response.json();",
+                  "pm.test(\"advertisements map returns pins\", function () {",
+                  "  pm.expect(pm.response.code).to.eql(200);",
+                  "  pm.expect(Array.isArray(res.data && res.data.pins)).to.eql(true);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Advertisements Map (POST)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/advertisements/map",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "advertisements",
+                "map"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"guests\": 4\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "نفس POST /search/map."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const persistVar = function (key, value) {",
+                  "  if (!value) return;",
+                  "  pm.collectionVariables.set(key, String(value));",
+                  "  try { pm.environment.set(key, String(value)); } catch (_) {}",
+                  "};",
+                  "const res = pm.response.json();",
+                  "pm.test(\"POST advertisements map returns pins\", function () {",
+                  "  pm.expect(pm.response.code).to.eql(200);",
+                  "  pm.expect(Array.isArray(res.data && res.data.pins)).to.eql(true);",
+                  "});",
+                  "const first = res.data && res.data.pins && res.data.pins[0];",
+                  "if (first && first.id) persistVar(\"advertisementId\", first.id);"
+                ]
+              }
+            }
+          ]
         },
         {
           "name": "Get All Advertisements",
@@ -1522,8 +1953,31 @@
                 }
               ]
             },
-            "description": "Returns advertisements with pagination and filters. region (or regionId) matches listings on that region and listings inside its zone polygon."
-          }
+            "description": "Returns advertisements with pagination and filters. Each listing includes ratingAverage, ratingCount, gallery, and a public owner with id, name, and avatar. region (or regionId) matches listings on that region and listings inside its zone polygon."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const persistVar = function (key, value) {",
+                  "  if (!value) return;",
+                  "  pm.collectionVariables.set(key, String(value));",
+                  "  try { pm.environment.set(key, String(value)); } catch (_) {}",
+                  "};",
+                  "const res = pm.response.json();",
+                  "const first = res.data && res.data.advertisements && res.data.advertisements[0];",
+                  "if (first) {",
+                  "  const id = first.id || first._id;",
+                  "  if (id) persistVar(\"advertisementId\", id);",
+                  "  const ownerId = first.owner && (first.owner.id || first.owner._id);",
+                  "  if (ownerId) persistVar(\"ownerId\", ownerId);",
+                  "}"
+                ]
+              }
+            }
+          ]
         },
         {
           "name": "Get One Advertisement",
@@ -1531,23 +1985,170 @@
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "{{baseUrl}}/advertisements/:id",
+              "raw": "{{baseUrl}}/advertisements/{{advertisementId}}",
               "host": [
                 "{{baseUrl}}"
               ],
               "path": [
                 "advertisements",
-                ":id"
-              ],
-              "variable": [
+                "{{advertisementId}}"
+              ]
+            },
+            "description": "Returns the listing. `booking` tells the app which screen to open: mode stay | hourly | trip, requiresRoom (true only for a hotel), pricingUnit, minDuration. Same field is on list, search, and each room. `stay` is the checkout setup used by the booking quote: cleaningFee, serviceFeePercent, taxPercent, taxLabel, checkInTime, checkOutTime, freeCancellationDays, breakfastIncluded, and addOns (meals and extras). A room without its own stay inherits the hotel stay. `cancellationPolicy` is the app-wide cancellation and refund policy as text. `image` is the cover. `gallery` has up to 20 extra photos, and `images` is cover plus gallery. Public owner is id, name, and avatar. `ratingAverage`, `ratingCount`, and `reviews` include the latest comments. Open the full host page with GET /owners/:id. Full review pages: GET /advertisements/:id/reviews."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const persistVar = function (key, value) {",
+                  "  if (!value) return;",
+                  "  pm.collectionVariables.set(key, String(value));",
+                  "  try { pm.environment.set(key, String(value)); } catch (_) {}",
+                  "};",
+                  "const res = pm.response.json();",
+                  "const ad = res.data && res.data.advertisement;",
+                  "pm.test(\"listing includes public owner and reviews summary\", function () {",
+                  "  pm.expect(pm.response.code).to.eql(200);",
+                  "  pm.expect(ad).to.be.an(\"object\");",
+                  "  pm.expect(ad.reviews).to.be.an(\"object\");",
+                  "  pm.expect(ad.reviews).to.have.property(\"ratingAverage\");",
+                  "  pm.expect(ad.reviews).to.have.property(\"ratingCount\");",
+                  "  if (ad.owner) {",
+                  "    pm.expect(ad.owner).to.have.property(\"id\");",
+                  "    pm.expect(ad.owner).to.not.have.property(\"email\");",
+                  "    pm.expect(ad.owner).to.not.have.property(\"phone\");",
+                  "  }",
+                  "  pm.expect((ad.gallery || []).length).to.be.at.most(20);",
+                  "});",
+                  "if (ad && (ad.id || ad._id)) persistVar(\"advertisementId\", ad.id || ad._id);",
+                  "if (ad && ad.owner && (ad.owner.id || ad.owner._id)) persistVar(\"ownerId\", ad.owner.id || ad.owner._id);"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "name": "Listing with owner and reviews",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/advertisements/{{advertisementId}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "advertisements",
+                    "{{advertisementId}}"
+                  ]
+                },
+                "description": "Returns the listing. `booking` tells the app which screen to open: mode stay | hourly | trip, requiresRoom (true only for a hotel), pricingUnit, minDuration. Same field is on list, search, and each room. `stay` is the checkout setup used by the booking quote: cleaningFee, serviceFeePercent, taxPercent, taxLabel, checkInTime, checkOutTime, freeCancellationDays, breakfastIncluded, and addOns (meals and extras). A room without its own stay inherits the hotel stay. `cancellationPolicy` is the app-wide cancellation and refund policy as text. `image` is the cover. `gallery` has up to 20 extra photos, and `images` is cover plus gallery. Public owner is id, name, and avatar. `ratingAverage`, `ratingCount`, and `reviews` include the latest comments. Open the full host page with GET /owners/:id. Full review pages: GET /advertisements/:id/reviews."
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
                 {
-                  "key": "id",
-                  "value": "<ADVERTISEMENT_ID>"
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"status\": \"success\",\n  \"data\": {\n    \"advertisement\": {\n      \"id\": \"6b26fa05632fed50b84c2cfd\",\n      \"title\": \"Dog golf.\",\n      \"image\": \"https://kuba-app.com/uploads/advertisements/example.png\",\n      \"gallery\": [],\n      \"images\": [\n        \"https://kuba-app.com/uploads/advertisements/example.png\"\n      ],\n      \"ratingAverage\": 0,\n      \"ratingCount\": 0,\n      \"owner\": {\n        \"id\": \"6b26f836632fed50b84c2c83\",\n        \"name\": \"menna\",\n        \"avatar\": \"\"\n      },\n      \"reviews\": {\n        \"ratingAverage\": 0,\n        \"ratingCount\": 0,\n        \"reviews\": []\n      }\n    }\n  }\n}"
+            }
+          ]
+        },
+        {
+          "name": "Listing Reviews",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/advertisements/{{advertisementId}}/reviews",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "advertisements",
+                "{{advertisementId}}",
+                "reviews"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1",
+                  "disabled": true
+                },
+                {
+                  "key": "limit",
+                  "value": "20",
+                  "disabled": true
                 }
               ]
             },
-            "description": "Returns the listing. `booking` tells the app which screen to open: mode stay | hourly | trip, requiresRoom (true only for a hotel), pricingUnit, minDuration. Same field is on list, search, and each room. `stay` is the checkout setup used by the booking quote: cleaningFee, serviceFeePercent, taxPercent, taxLabel, checkInTime, checkOutTime, freeCancellationDays, breakfastIncluded, and addOns (meals and extras). A room without its own stay inherits the hotel stay. `cancellationPolicy` is the app-wide cancellation and refund policy as text."
-          }
+            "description": "Public. تقييمات الإعلان للتطبيق. page و limit اختياريين، والحد الأقصى 50. الرد فيه ratingAverage و ratingCount و reviews. كل تقييم فيه rating و comment و guest.name و guest.avatar والدرجات الاختيارية."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const res = pm.response.json();",
+                  "pm.test(\"listing reviews are public\", function () {",
+                  "  pm.expect(pm.response.code).to.eql(200);",
+                  "  pm.expect(res.data).to.have.property(\"ratingAverage\");",
+                  "  pm.expect(res.data).to.have.property(\"ratingCount\");",
+                  "  pm.expect(Array.isArray(res.data.reviews)).to.eql(true);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "name": "Empty reviews",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/advertisements/{{advertisementId}}/reviews",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "advertisements",
+                    "{{advertisementId}}",
+                    "reviews"
+                  ],
+                  "query": [
+                    {
+                      "key": "page",
+                      "value": "1",
+                      "disabled": true
+                    },
+                    {
+                      "key": "limit",
+                      "value": "20",
+                      "disabled": true
+                    }
+                  ]
+                },
+                "description": "Public. تقييمات الإعلان للتطبيق. page و limit اختياريين، والحد الأقصى 50. الرد فيه ratingAverage و ratingCount و reviews. كل تقييم فيه rating و comment و guest.name و guest.avatar والدرجات الاختيارية."
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"status\": \"success\",\n  \"results\": 0,\n  \"total\": 0,\n  \"page\": 1,\n  \"totalPages\": 1,\n  \"data\": {\n    \"ratingAverage\": 0,\n    \"ratingCount\": 0,\n    \"reviews\": []\n  }\n}"
+            }
+          ]
         },
         {
           "name": "Listing suggestions (اقتراحات من أنواع أخرى)",
@@ -1555,7 +2156,7 @@
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "{{baseUrl}}/advertisements/:id/suggestions?startDate=2026-12-10&endDate=2026-12-14&limit=8",
+              "raw": "{{baseUrl}}/advertisements/{{advertisementId}}/suggestions?startDate=2027-01-10&endDate=2027-01-14&limit=8",
               "host": [
                 "{{baseUrl}}"
               ],
@@ -1567,12 +2168,12 @@
               "query": [
                 {
                   "key": "startDate",
-                  "value": "2026-12-10",
+                  "value": "2027-01-10",
                   "description": "Optional trip start. When both dates are sent, booked listings of other types are left out."
                 },
                 {
                   "key": "endDate",
-                  "value": "2026-12-14",
+                  "value": "2027-01-14",
                   "description": "Optional trip end."
                 },
                 {
@@ -1584,8 +2185,8 @@
               "variable": [
                 {
                   "key": "id",
-                  "value": "<ADVERTISEMENT_ID>",
-                  "description": "The listing the customer currently has open."
+                  "value": "{{advertisementId}}",
+                  "description": "The listing the customer currently has open. Saved from Search Map or Get All Advertisements."
                 }
               ]
             },
@@ -1856,6 +2457,841 @@
       ]
     },
     {
+      "name": "Reviews",
+      "description": "تقييم الضيف بعد الإقامة. مسموح بعد حجز completed، أو confirmed وتاريخ النهاية عدّى. تقييم واحد لكل حجز. rating من 1 لـ 5. الدرجات الاختيارية: cleanliness, accuracy, checkIn, communication, location, value. محتاج login.",
+      "item": [
+        {
+          "name": "Eligible Bookings",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/reviews/eligible",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "reviews",
+                "eligible"
+              ]
+            },
+            "description": "الحجوزات اللي الضيف لسه يقدر يقيّمها. استخدم bookingId في Create Review."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const persistVar = function (key, value) {",
+                  "  if (!value) return;",
+                  "  pm.collectionVariables.set(key, String(value));",
+                  "  try { pm.environment.set(key, String(value)); } catch (_) {}",
+                  "};",
+                  "const res = pm.response.json();",
+                  "pm.test(\"eligible bookings list\", function () {",
+                  "  pm.expect(pm.response.code).to.eql(200);",
+                  "  pm.expect(Array.isArray(res.data && res.data.bookings)).to.eql(true);",
+                  "});",
+                  "const first = res.data && res.data.bookings && res.data.bookings[0];",
+                  "if (first && first.bookingId) persistVar(\"bookingId\", first.bookingId);"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "name": "No eligible stays",
+              "originalRequest": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/reviews/eligible",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "reviews",
+                    "eligible"
+                  ]
+                },
+                "description": "الحجوزات اللي الضيف لسه يقدر يقيّمها. استخدم bookingId في Create Review."
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"status\": \"success\",\n  \"results\": 0,\n  \"data\": {\n    \"bookings\": []\n  }\n}"
+            },
+            {
+              "name": "Login required",
+              "originalRequest": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/reviews/eligible",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "reviews",
+                    "eligible"
+                  ]
+                },
+                "description": "الحجوزات اللي الضيف لسه يقدر يقيّمها. استخدم bookingId في Create Review."
+              },
+              "status": "Unauthorized",
+              "code": 401,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"status\": \"fail\",\n  \"message\": \"You are not logged in. Please log in to continue.\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "My Reviews",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/reviews/me",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "reviews",
+                "me"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1",
+                  "disabled": true
+                },
+                {
+                  "key": "limit",
+                  "value": "20",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "تقييمات الضيف الحالي. page و limit اختياريين."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const persistVar = function (key, value) {",
+                  "  if (!value) return;",
+                  "  pm.collectionVariables.set(key, String(value));",
+                  "  try { pm.environment.set(key, String(value)); } catch (_) {}",
+                  "};",
+                  "const res = pm.response.json();",
+                  "pm.test(\"my reviews list\", function () {",
+                  "  pm.expect(pm.response.code).to.eql(200);",
+                  "  pm.expect(Array.isArray(res.data && res.data.reviews)).to.eql(true);",
+                  "});",
+                  "const first = res.data && res.data.reviews && res.data.reviews[0];",
+                  "if (first && first.id) persistVar(\"reviewId\", first.id);"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "name": "No reviews yet",
+              "originalRequest": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/reviews/me",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "reviews",
+                    "me"
+                  ],
+                  "query": [
+                    {
+                      "key": "page",
+                      "value": "1",
+                      "disabled": true
+                    },
+                    {
+                      "key": "limit",
+                      "value": "20",
+                      "disabled": true
+                    }
+                  ]
+                },
+                "description": "تقييمات الضيف الحالي. page و limit اختياريين."
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"status\": \"success\",\n  \"results\": 0,\n  \"total\": 0,\n  \"page\": 1,\n  \"totalPages\": 1,\n  \"data\": {\n    \"reviews\": []\n  }\n}"
+            }
+          ]
+        },
+        {
+          "name": "Create Review",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/reviews",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "reviews"
+              ]
+            },
+            "description": "ينشئ تقييم لإقامة خلصت. bookingId و rating مطلوبين. comment اختياري لحد 2000 حرف. بعد النجاح بيتحدث ratingAverage و ratingCount على الإعلان.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"bookingId\": \"{{bookingId}}\",\n  \"rating\": 5,\n  \"comment\": \"إقامة ممتازة\",\n  \"cleanliness\": 5,\n  \"accuracy\": 5,\n  \"checkIn\": 5,\n  \"communication\": 5,\n  \"location\": 5,\n  \"value\": 4\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const persistVar = function (key, value) {",
+                  "  if (!value) return;",
+                  "  pm.collectionVariables.set(key, String(value));",
+                  "  try { pm.environment.set(key, String(value)); } catch (_) {}",
+                  "};",
+                  "const res = pm.response.json();",
+                  "if (pm.response.code === 201) {",
+                  "  pm.test(\"review created\", function () {",
+                  "    pm.expect(res.data.review.rating).to.be.within(1, 5);",
+                  "    pm.expect(res.data.summary).to.have.property(\"ratingAverage\");",
+                  "  });",
+                  "  if (res.data.review && res.data.review.id) persistVar(\"reviewId\", res.data.review.id);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "name": "Created",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{token}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/reviews",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "reviews"
+                  ]
+                },
+                "description": "ينشئ تقييم لإقامة خلصت. bookingId و rating مطلوبين. comment اختياري لحد 2000 حرف. بعد النجاح بيتحدث ratingAverage و ratingCount على الإعلان.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"bookingId\": \"{{bookingId}}\",\n  \"rating\": 5,\n  \"comment\": \"إقامة ممتازة\",\n  \"cleanliness\": 5,\n  \"accuracy\": 5,\n  \"checkIn\": 5,\n  \"communication\": 5,\n  \"location\": 5,\n  \"value\": 4\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Created",
+              "code": 201,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"status\": \"success\",\n  \"message\": \"Your review was saved.\",\n  \"data\": {\n    \"review\": {\n      \"id\": \"64b000000000000000000099\",\n      \"advertisement\": \"6b26fa05632fed50b84c2cfd\",\n      \"booking\": \"64b000000000000000000088\",\n      \"rating\": 5,\n      \"comment\": \"إقامة ممتازة\",\n      \"cleanliness\": 5,\n      \"accuracy\": 5,\n      \"checkIn\": 5,\n      \"communication\": 5,\n      \"location\": 5,\n      \"value\": 4,\n      \"guest\": {\n        \"id\": \"64b000000000000000000077\",\n        \"name\": \"Guest\",\n        \"avatar\": \"\"\n      }\n    },\n    \"summary\": {\n      \"ratingAverage\": 5,\n      \"ratingCount\": 1\n    }\n  }\n}"
+            },
+            {
+              "name": "Stay not finished",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{token}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/reviews",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "reviews"
+                  ]
+                },
+                "description": "ينشئ تقييم لإقامة خلصت. bookingId و rating مطلوبين. comment اختياري لحد 2000 حرف. بعد النجاح بيتحدث ratingAverage و ratingCount على الإعلان.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"bookingId\": \"{{bookingId}}\",\n  \"rating\": 5,\n  \"comment\": \"إقامة ممتازة\",\n  \"cleanliness\": 5,\n  \"accuracy\": 5,\n  \"checkIn\": 5,\n  \"communication\": 5,\n  \"location\": 5,\n  \"value\": 4\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Bad Request",
+              "code": 400,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"status\": \"fail\",\n  \"message\": \"You can review only after a confirmed stay has ended.\"\n}"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Conversations",
+      "description": "شات الضيف مع صاحب الإعلان. محادثة واحدة لكل ضيف وإعلان. REST فقط: افتح أو أعد استخدام المحادثة، اعرض الرسائل، ابعت، وعلّم مقروء. محتاج login.",
+      "item": [
+        {
+          "name": "Open Conversation",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/conversations",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "conversations"
+              ]
+            },
+            "description": "يفتح محادثة الضيف مع صاحب الإعلان، أو يرجع الموجودة. advertisementId مطلوب. bookingId اختياري. الإعلان لازم يكون له مالك، والمالك ميقدرش يفتح شات مع إعلانه.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"advertisementId\": \"{{advertisementId}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const persistVar = function (key, value) {",
+                  "  if (!value) return;",
+                  "  pm.collectionVariables.set(key, String(value));",
+                  "  try { pm.environment.set(key, String(value)); } catch (_) {}",
+                  "};",
+                  "const res = pm.response.json();",
+                  "if (pm.response.code === 200) {",
+                  "  pm.test(\"conversation opened\", function () {",
+                  "    pm.expect(res.data.conversation.id).to.be.ok;",
+                  "  });",
+                  "  persistVar(\"conversationId\", res.data.conversation.id);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "name": "Opened",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{token}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/conversations",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "conversations"
+                  ]
+                },
+                "description": "يفتح محادثة الضيف مع صاحب الإعلان، أو يرجع الموجودة. advertisementId مطلوب. bookingId اختياري. الإعلان لازم يكون له مالك، والمالك ميقدرش يفتح شات مع إعلانه.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"advertisementId\": \"{{advertisementId}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"status\": \"success\",\n  \"data\": {\n    \"conversation\": {\n      \"id\": \"64b000000000000000000066\",\n      \"advertisement\": {\n        \"id\": \"6b26fa05632fed50b84c2cfd\",\n        \"title\": \"Dog golf.\",\n        \"titleAr\": \"\",\n        \"image\": \"\"\n      },\n      \"guest\": {\n        \"id\": \"64b000000000000000000077\",\n        \"name\": \"Guest\",\n        \"avatar\": \"\"\n      },\n      \"owner\": {\n        \"id\": \"6b26f836632fed50b84c2c83\",\n        \"name\": \"menna\",\n        \"avatar\": \"\"\n      },\n      \"booking\": null,\n      \"lastMessage\": \"\",\n      \"unread\": 0\n    }\n  }\n}"
+            }
+          ]
+        },
+        {
+          "name": "List Conversations",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/conversations",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "conversations"
+              ]
+            },
+            "description": "محادثات المستخدم الحالي، الأحدث أولاً. unread هو عدد الرسائل غير المقروءة عند الطرف الحالي."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const persistVar = function (key, value) {",
+                  "  if (!value) return;",
+                  "  pm.collectionVariables.set(key, String(value));",
+                  "  try { pm.environment.set(key, String(value)); } catch (_) {}",
+                  "};",
+                  "const res = pm.response.json();",
+                  "pm.test(\"conversation list\", function () {",
+                  "  pm.expect(pm.response.code).to.eql(200);",
+                  "  pm.expect(Array.isArray(res.data && res.data.conversations)).to.eql(true);",
+                  "});",
+                  "const first = res.data && res.data.conversations && res.data.conversations[0];",
+                  "if (first && first.id && !pm.collectionVariables.get(\"conversationId\")) persistVar(\"conversationId\", first.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Get Conversation",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/conversations/{{conversationId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "conversations",
+                "{{conversationId}}"
+              ]
+            },
+            "description": "تفاصيل محادثة واحدة. مسموح للضيف أو المالك فقط."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const res = pm.response.json();",
+                  "if (pm.response.code === 200) {",
+                  "  pm.test(\"conversation details\", function () {",
+                  "    pm.expect(res.data.conversation.id).to.be.ok;",
+                  "    pm.expect(res.data.conversation.advertisement).to.be.an(\"object\");",
+                  "  });",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "List Messages",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/conversations/{{conversationId}}/messages?limit=50",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "conversations",
+                "{{conversationId}}",
+                "messages"
+              ],
+              "query": [
+                {
+                  "key": "limit",
+                  "value": "50"
+                },
+                {
+                  "key": "before",
+                  "value": "<MESSAGE_ID>",
+                  "disabled": true,
+                  "description": "Load older messages before this id."
+                }
+              ]
+            },
+            "description": "رسائل المحادثة من الأقدم للأحدث. limit افتراضي 50 وحد أقصى 100. ابعت before بمعرف رسالة عشان تجيب الأقدم منها."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const res = pm.response.json();",
+                  "if (pm.response.code === 200) {",
+                  "  pm.test(\"messages array\", function () {",
+                  "    pm.expect(Array.isArray(res.data && res.data.messages)).to.eql(true);",
+                  "  });",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Send Message",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/conversations/{{conversationId}}/messages",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "conversations",
+                "{{conversationId}}",
+                "messages"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"text\": \"مرحبا، هل الوحدة متاحة الأسبوع الجاي؟\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "يبعت رسالة نصية. text مطلوب وحد أقصى 4000 حرف. بيزود unread عند الطرف التاني، ولو عنده جهاز مسجّل بيتبعت إشعار."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const res = pm.response.json();",
+                  "if (pm.response.code === 201) {",
+                  "  pm.test(\"message sent\", function () {",
+                  "    pm.expect(res.data.message.text).to.be.a(\"string\");",
+                  "  });",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "name": "Sent",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{token}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/conversations/{{conversationId}}/messages",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "conversations",
+                    "{{conversationId}}",
+                    "messages"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"text\": \"مرحبا، هل الوحدة متاحة الأسبوع الجاي؟\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "description": "يبعت رسالة نصية. text مطلوب وحد أقصى 4000 حرف. بيزود unread عند الطرف التاني، ولو عنده جهاز مسجّل بيتبعت إشعار."
+              },
+              "status": "Created",
+              "code": 201,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"status\": \"success\",\n  \"message\": \"Message sent.\",\n  \"data\": {\n    \"message\": {\n      \"id\": \"64b000000000000000000055\",\n      \"conversation\": \"64b000000000000000000066\",\n      \"sender\": {\n        \"id\": \"64b000000000000000000077\",\n        \"name\": \"Guest\",\n        \"avatar\": \"\"\n      },\n      \"text\": \"مرحبا، هل الوحدة متاحة الأسبوع الجاي؟\",\n      \"readAt\": null\n    }\n  }\n}"
+            }
+          ]
+        },
+        {
+          "name": "Mark Read",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/conversations/{{conversationId}}/read",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "conversations",
+                "{{conversationId}}",
+                "read"
+              ]
+            },
+            "description": "يعلّم رسائل الطرف التاني كمقروءة ويصفّر unread للمستخدم الحالي."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const res = pm.response.json();",
+                  "if (pm.response.code === 200) {",
+                  "  pm.test(\"conversation marked read\", function () {",
+                  "    pm.expect(res.data.conversation.unread).to.eql(0);",
+                  "  });",
+                  "}"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Owners",
+      "description": "ملف المالك العام للتطبيق. بيرجع الاسم والصورة وتاريخ الانضمام وعدد الإعلانات والتقييم والإعلانات العامة وآخر التقييمات. الإيميل والموبايل مش موجودين.",
+      "item": [
+        {
+          "name": "Get Owner Profile",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/owners/{{ownerId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "owners",
+                "{{ownerId}}"
+              ]
+            },
+            "description": "Public. استخدم advertisement.owner.id من صفحة الإعلان."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const res = pm.response.json();",
+                  "pm.test(\"public owner profile hides contact details\", function () {",
+                  "  pm.expect(pm.response.code).to.eql(200);",
+                  "  const owner = res.data && res.data.owner;",
+                  "  pm.expect(owner).to.be.an(\"object\");",
+                  "  pm.expect(owner).to.have.property(\"name\");",
+                  "  pm.expect(owner).to.have.property(\"listings\");",
+                  "  pm.expect(owner).to.not.have.property(\"email\");",
+                  "  pm.expect(owner).to.not.have.property(\"phone\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "name": "Public host profile",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/owners/{{ownerId}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "owners",
+                    "{{ownerId}}"
+                  ]
+                },
+                "description": "Public. استخدم advertisement.owner.id من صفحة الإعلان."
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"status\": \"success\",\n  \"data\": {\n    \"owner\": {\n      \"id\": \"6b26f836632fed50b84c2c83\",\n      \"name\": \"menna\",\n      \"avatar\": \"\",\n      \"memberSince\": \"2026-12-19T21:33:42.271Z\",\n      \"listingsCount\": 2,\n      \"ratingAverage\": 0,\n      \"ratingCount\": 0,\n      \"listings\": [],\n      \"reviews\": []\n    }\n  }\n}"
+            }
+          ]
+        }
+      ]
+    },
+    {
       "name": "Bookings",
       "description": "نظام حجز واحد لكل الأنواع (شاليه، فيلا، شقة، يخت، جولف كار، أوضة فندق).\n\nالتطبيق يقرأ advertisement.booking (ونفس الحقل على الغرفة) عشان يفتح الشاشة:\n- mode=stay: تاريخ وصول وتاريخ مغادرة (per_night / per_day). فندق، غرفة، شاليه، شقة، أو يخت/جولف كار سعره باليوم.\n- mode=hourly: نفس اليوم + ساعة بداية وساعة نهاية (per_hour). booking.sameDay=true، فيوم البداية هو يوم النهاية. جولف كار بكرة من 5 لـ 7: date=2026-11-13&startTime=17:00&endTime=19:00 (توقيت القاهرة). ينفع كمان startDate و endDate وفيهم الوقت حتى لو اليوم واحد.\n- mode=trip: حجز واحد من غير مدة (per_trip / fixed).\n- requiresRoom=true: على الفندق بس. اختار غرفة، وبعدين نفس شاشة stay.\n\nالترتيب:\n1) Booked Dates: المواعيد المحجوزة والمقفولة من مقدم الخدمة، ومعاها calendar.days عشان تقفل المتاح وغير المتاح في الكالندر. status: available | partial | closed | booked | past.\n2) Check: راجع الإقامة. quote.lines و quote.total هما سعر المراجعة والوجبات والدفع والتأكيد. ابعت adults و addOns عشان تشوف الإجمالي بعد الإضافة من غير ما تتحفظ.\n3) Create Booking: السيرفر يعيد الحساب. totalPrice و priceBreakdown.total و confirmation.price.total و confirmation.payment.amount رقم واحد. guestDetails فيها صاحب الحجز والإيميل والموبايل ووقت الوصول. addOns نفس المعرفات اللي رجعت من Check. paymentMethod الافتراضي on_arrival (عند الوصول)، و cash بنفس المعنى. أي منصة تتضاف من الداشبورد بتتقبل بمفتاحها، ولو requiresTerms=true لازم acceptedTerms=true.\n4) My Bookings / Get One: confirmation هي شاشة التأكيد (reference و guest و stay و price و cancellation).\n5) Cancel.\n\nرسوم الإقامة والإضافات على advertisement.stay، والغرفة تورثها إلا لو ليها stay خاص. للإقامة: startDate و endDate بتاريخ ووقت كامل (ISO). للحجز بالساعة: date + startTime + endTime في نفس اليوم، أو startDate و endDate وفيهم الوقت.\nللفندق: هات الأوض المتاحة من Advertisements > Get Hotel Available Rooms، وابعت room بدل advertisement.",
       "item": [
@@ -1969,6 +3405,11 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
+                  "const persistVar = function (key, value) {",
+                  "  if (!value) return;",
+                  "  pm.collectionVariables.set(key, String(value));",
+                  "  try { pm.environment.set(key, String(value)); } catch (_) {}",
+                  "};",
                   "const booking = pm.response.json()?.data?.booking;",
                   "if (booking) pm.collectionVariables.set('bookingId', booking.id);"
                 ]
@@ -2049,6 +3490,11 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
+                  "const persistVar = function (key, value) {",
+                  "  if (!value) return;",
+                  "  pm.collectionVariables.set(key, String(value));",
+                  "  try { pm.environment.set(key, String(value)); } catch (_) {}",
+                  "};",
                   "const booking = pm.response.json()?.data?.booking;",
                   "if (booking) pm.collectionVariables.set('bookingId', booking.id);"
                 ]
@@ -2241,7 +3687,7 @@
       "script": {
         "type": "text/javascript",
         "exec": [
-          "const keys = [\"token\",\"resetToken\",\"userId\",\"advertisementId\",\"hotelId\",\"roomId\",\"bookingId\",\"contactEmail\",\"blockedPeriodId\",\"notificationId\",\"contactVerificationToken\",\"ownerRequestId\"];",
+          "const keys = [\"token\",\"resetToken\",\"userId\",\"advertisementId\",\"hotelId\",\"roomId\",\"bookingId\",\"contactEmail\",\"blockedPeriodId\",\"notificationId\",\"contactVerificationToken\",\"ownerRequestId\",\"conversationId\",\"ownerId\",\"reviewId\"];",
           "keys.forEach(function (key) {",
           "  const value = pm.collectionVariables.get(key);",
           "  if (value === undefined || value === null) return;",

@@ -1,9 +1,11 @@
 const express = require('express');
 const router = express.Router();
 
+const advertisementController = require('../controllers/advertisementController');
 const {
     getAll,
     search,
+    searchMap,
     getOne,
     create,
     update,
@@ -13,7 +15,7 @@ const {
     addImages,
     deleteImage,
     setMainImage,
-} = require('../controllers/advertisementController');
+} = advertisementController;
 
 const { uploadMultiple, uploadFields } = require('../../../middleware/uploadMiddleware');
 const { protectAdmin, requireAdmin, maybeAuth } = require('../../../middleware/authMiddleware');
@@ -27,6 +29,9 @@ const {
 router.get('/', maybeAuth, getAll);
 router.get('/search', maybeAuth, search);
 router.post('/search', maybeAuth, search);
+router.get('/map', maybeAuth, searchMap);
+router.post('/map', maybeAuth, searchMap);
+router.get('/:id/reviews', maybeAuth, require('../../../../src/features/reviews/controllers/reviewController').listForListing);
 router.get('/:id/rooms', maybeAuth, getRoomsByHotel);
 router.get('/:id/available-rooms', maybeAuth, getAvailableRoomsForHotel);
 router.post('/:id/rooms', protectAdmin, ...uploadFields([
@@ -38,7 +43,7 @@ router.get('/:id', maybeAuth, getOne);
 router.use(buildBlockedPeriodRoutes(protectAdmin));
 const advertisementUploads = uploadFields([
     { name: 'image', maxCount: 1 },
-    { name: 'images', maxCount: 4 },
+    { name: 'images', maxCount: 20 },
     { name: 'spaceImages', maxCount: 32 },
 ], 'advertisements');
 
@@ -52,7 +57,7 @@ router.post('/:id/owner', protectAdmin, requireAdmin, assignOwner);
 router.delete('/:id/owner', protectAdmin, requireAdmin, removeOwner);
 
 // Image management (Admin or Owner)
-router.post('/:id/images', protectAdmin, ...uploadMultiple('images', 4, 'advertisements'), addImages);
+router.post('/:id/images', protectAdmin, ...uploadMultiple('images', 20, 'advertisements'), addImages);
 router.delete('/:id/images', protectAdmin, deleteImage);
 router.patch('/:id/set-main-image', protectAdmin, setMainImage);
 

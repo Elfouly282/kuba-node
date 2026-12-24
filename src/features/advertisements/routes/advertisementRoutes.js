@@ -4,6 +4,7 @@ const router = express.Router();
 const {
     getAll,
     search,
+    searchMap,
     getSuggestions,
     getOne,
     create,
@@ -31,7 +32,10 @@ const {
 router.get('/', getAll);
 router.get('/search', search);
 router.post('/search', search);
+router.get('/map', searchMap);
+router.post('/map', searchMap);
 router.get('/:id/suggestions', validateAdvertisementId, getSuggestions);
+router.get('/:id/reviews', validateAdvertisementId, require('../../reviews/controllers/reviewController').listForListing);
 router.get('/:id', validateAdvertisementId, getOne);
 router.use(buildBlockedPeriodRoutes(protect));
 
@@ -49,7 +53,7 @@ router.post('/:id/rooms', protect, validateAdvertisementId, ...uploadFields([
 
 const advertisementUploads = uploadFields([
     { name: 'image', maxCount: 1 },
-    { name: 'images', maxCount: 4 },
+    { name: 'images', maxCount: 20 },
     { name: 'spaceImages', maxCount: 32 },
 ], 'advertisements');
 

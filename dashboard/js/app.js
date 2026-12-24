@@ -259,6 +259,9 @@ const I18N = {
         ownerBookings: 'الحجوزات والطلبات',
         ownerClosures: 'إغلاق المواعيد',
         ownerProfile: 'بيانات حسابي والأمان',
+        reviewsTitle: 'التقييمات',
+        chatTitle: 'المحادثات',
+        listingsMapTitle: 'خريطة الإعلانات',
         manageOwner: 'إدارة حساب المالك',
         createOwner: 'تعيين مالك للإعلان',
         noOwner: 'بدون مالك',
@@ -521,6 +524,9 @@ const I18N = {
         ownerBookings: 'Bookings & Orders',
         ownerClosures: 'Close Availability',
         ownerProfile: 'My Profile & Security',
+        reviewsTitle: 'Reviews',
+        chatTitle: 'Messages',
+        listingsMapTitle: 'Listings map',
         manageOwner: 'Manage Owner',
         createOwner: 'Assign Owner',
         noOwner: 'No Owner',
@@ -1129,6 +1135,9 @@ const PAGE_TITLES = {
     'listing-requests': 'listingRequestsTitle',
     notifications: 'notificationsTitle',
     bookings: 'bookings',
+    reviews: 'reviewsTitle',
+    conversations: 'chatTitle',
+    'listings-map': 'listingsMapTitle',
     regions: 'regions',
     advertisements: 'advertisements',
     'unit-types': 'unitTypes',
@@ -1167,7 +1176,7 @@ function updatePageTitle() {
 }
 
 const LISTING_WORKSPACE_TABS = ['owner-overview', 'owner-listing', 'owner-map', 'owner-gallery', 'owner-spaces', 'owner-rooms', 'owner-bookings', 'owner-closures'];
-const OWNER_MAIN_TABS = ['owner-home', 'owner-ads', 'owner-my-bookings', 'owner-add-ad', 'owner-profile'];
+const OWNER_MAIN_TABS = ['owner-home', 'owner-ads', 'owner-my-bookings', 'owner-add-ad', 'owner-profile', 'reviews', 'conversations', 'listings-map'];
 
 function navTabFor(tab) {
     if (LISTING_WORKSPACE_TABS.includes(tab)) {
@@ -1212,6 +1221,12 @@ function loadCurrentTab() {
         loadNotifications();
     } else if (state.currentTab === 'bookings') {
         loadBookingsTab();
+    } else if (state.currentTab === 'reviews') {
+        if (typeof loadReviewsTab === 'function') loadReviewsTab();
+    } else if (state.currentTab === 'conversations') {
+        if (typeof loadConversationsTab === 'function') loadConversationsTab();
+    } else if (state.currentTab === 'listings-map') {
+        if (typeof loadListingsMapTab === 'function') loadListingsMapTab();
     } else if (state.currentTab === 'regions') {
         loadCitiesAndRegions();
     } else if (state.currentTab === 'unit-types') {
@@ -5928,12 +5943,14 @@ async function loadAdvertisementsTab() {
     }
 }
 
+const LISTING_GALLERY_MAX = 20;
+
 function listingGalleryImages(ad) {
     if (!ad) return [];
-    if (Array.isArray(ad.gallery)) return ad.gallery.filter(Boolean).slice(0, 4);
+    if (Array.isArray(ad.gallery)) return ad.gallery.filter(Boolean).slice(0, LISTING_GALLERY_MAX);
     const main = ad.image || '';
     const list = Array.isArray(ad.images) ? ad.images : [];
-    return list.filter((img) => img && img !== main).slice(0, 4);
+    return list.filter((img) => img && img !== main).slice(0, LISTING_GALLERY_MAX);
 }
 
 function adImageSrc(img) {
@@ -7626,7 +7643,7 @@ function updateAdGalleryCount() {
     if (!countEl) return;
     const pending = document.getElementById('ad-modal-gallery-files')?.files?.length || 0;
     const total = (state.adGalleryKeep?.length || 0) + pending;
-    countEl.textContent = `${total}/4`;
+    countEl.textContent = `${total}/${LISTING_GALLERY_MAX}`;
 }
 
 function renderAdGalleryExisting() {
@@ -7659,10 +7676,10 @@ function previewAdGalleryFiles(input) {
     const preview = document.getElementById('ad-modal-gallery-preview');
     if (!input || !preview) return;
 
-    const room = Math.max(0, 4 - (state.adGalleryKeep?.length || 0));
+    const room = Math.max(0, LISTING_GALLERY_MAX - (state.adGalleryKeep?.length || 0));
     let files = Array.from(input.files || []);
     if (files.length > room) {
-        showToast('يمكن إضافة 4 صور جاليري كحد أقصى لكل إعلان', 'warning');
+        showToast('يمكن إضافة 20 صورة جاليري كحد أقصى لكل إعلان', 'warning');
         const dt = new DataTransfer();
         files.slice(0, room).forEach((file) => dt.items.add(file));
         input.files = dt.files;
@@ -7720,8 +7737,8 @@ async function handleAdvertisementFormSubmit(e) {
         return;
     }
 
-    if (galleryKeep.length + galleryFiles.length > 4) {
-        showToast('يمكن إضافة 4 صور جاليري كحد أقصى لكل إعلان', 'error');
+    if (galleryKeep.length + galleryFiles.length > LISTING_GALLERY_MAX) {
+        showToast('يمكن إضافة 20 صورة جاليري كحد أقصى لكل إعلان', 'error');
         return;
     }
 
@@ -9356,7 +9373,7 @@ async function handleOwnerAddAdSubmit(event) {
 
     const mainImage = document.getElementById('owner-add-image')?.files?.[0];
     if (mainImage) fd.set('image', mainImage);
-    const gallery = [...(document.getElementById('owner-add-images')?.files || [])].slice(0, 4);
+    const gallery = [...(document.getElementById('owner-add-images')?.files || [])].slice(0, LISTING_GALLERY_MAX);
     gallery.forEach((file) => fd.append('images', file));
 
     const btn = document.getElementById('owner-add-ad-submit');
@@ -10384,10 +10401,10 @@ async function handleOwnerImagesUpload(e) {
         return;
     }
 
-    if (gallery.length >= 4 || gallery.length + incoming > 4) {
-        const room = Math.max(0, 4 - gallery.length);
+    if (gallery.length >= LISTING_GALLERY_MAX || gallery.length + incoming > LISTING_GALLERY_MAX) {
+        const room = Math.max(0, LISTING_GALLERY_MAX - gallery.length);
         showToast(room === 0
-            ? 'هذا الإعلان وصل للحد الأقصى: 4 صور جاليري'
+            ? 'هذا الإعلان وصل للحد الأقصى: 20 صورة جاليري'
             : `يمكنك إضافة ${room} صورة جاليري فقط`, 'warning');
         return;
     }

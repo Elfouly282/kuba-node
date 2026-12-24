@@ -5,6 +5,9 @@ const BlockedPeriod = require('../bookings/models/blockedPeriodModel');
 const Room = require('../rooms/models/roomModel');
 const User = require('../auth/models/userModel');
 const OwnerRegistrationRequest = require('../owner-requests/models/ownerRegistrationRequestModel');
+const Review = require('../reviews/models/reviewModel');
+const Conversation = require('../chat/models/conversationModel');
+const Message = require('../chat/models/messageModel');
 const { deleteImageFile } = require('../../utils/imageUrl');
 const { deleteSpaceImages } = require('../listings/listingSpaces');
 
@@ -65,6 +68,12 @@ const purgeAdvertisements = async (seedIds) => {
     await Room.deleteMany({ hotel: { $in: allIds } });
     await OwnerRegistrationRequest.deleteMany({ advertisement: { $in: allIds } });
     await User.updateMany({ wishlist: { $in: allIds } }, { $pull: { wishlist: { $in: allIds } } });
+    await Review.deleteMany({ advertisement: { $in: allIds } });
+    const conversations = await Conversation.find({ advertisement: { $in: allIds } }).select('_id');
+    if (conversations.length) {
+        await Message.deleteMany({ conversation: { $in: conversations.map((item) => item._id) } });
+        await Conversation.deleteMany({ _id: { $in: conversations.map((item) => item._id) } });
+    }
     await Advertisement.deleteMany({ _id: { $in: allIds } });
 
     return allIds;

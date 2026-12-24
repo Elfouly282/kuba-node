@@ -16,7 +16,7 @@ const {
 
 const listingUploads = uploadFields([
     { name: 'image', maxCount: 1 },
-    { name: 'images', maxCount: 4 },
+    { name: 'images', maxCount: 20 },
 ], 'advertisements');
 
 router.post('/contact-otp', sendContactOtp);

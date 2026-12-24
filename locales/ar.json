@@ -63,7 +63,10 @@
         "ownerRequestApproved": "تم قبول طلب التسجيل كمقدّم خدمة.",
         "ownerRequestRejected": "تم رفض طلب التسجيل كمقدّم خدمة.",
         "ownerContactOtpSent": "تم إرسال رمز التحقق إلى بريدك.",
-        "ownerContactVerified": "تم التحقق من البريد. يمكنك إرسال طلب الإعلان."
+        "ownerContactVerified": "تم التحقق من البريد. يمكنك إرسال طلب الإعلان.",
+        "reviewCreated": "تم حفظ تقييمك بنجاح.",
+        "reviewDeleted": "تم حذف التقييم.",
+        "messageSent": "تم إرسال الرسالة."
     },
     "errors": {
         "somethingWentWrong": "حدث خطأ ما. يرجى المحاولة مرة أخرى لاحقاً.",
@@ -141,7 +144,7 @@
         "adNotOwned": "ليس لديك صلاحية لإدارة هذا الإعلان.",
         "roomNotFound": "الغرفة المطلوبة غير موجودة.",
         "roomImagesLimit": "يمكن إضافة 6 صور كحد أقصى لكل غرفة.",
-        "advertisementGalleryLimit": "يمكن إضافة 4 صور جاليري كحد أقصى لكل إعلان، بالإضافة إلى الصورة الأساسية.",
+        "advertisementGalleryLimit": "يمكن إضافة 20 صورة جاليري كحد أقصى لكل إعلان، بالإضافة إلى الصورة الأساسية.",
         "listingSpacesLimit": "يمكن إضافة 16 مساحة كحد أقصى لكل وحدة.",
         "spaceImagesLimit": "يمكن إضافة 4 صور كحد أقصى لكل مساحة.",
         "listingSpacesRequired": "أضف المساحة أولاً قبل رفع صورها.",
@@ -167,7 +170,17 @@
         "noNotificationDevices": "في {{matched}} مستخدم، لكن ولا واحد سجّل جهاز لاستلام الإشعارات.",
         "notificationSendFailed": "تعذر إرسال الإشعار. تأكد من إعدادات Firebase.",
         "invalidNotificationImage": "رابط الصورة لازم يبدأ بـ http أو https.",
-        "notificationNotFound": "الإشعار ده مش موجود."
+        "notificationNotFound": "الإشعار ده مش موجود.",
+        "invalidReviewId": "معرف التقييم غير صالح.",
+        "reviewNotFound": "التقييم غير موجود.",
+        "reviewAlreadyExists": "تم تقييم هذا الحجز من قبل.",
+        "reviewNotAllowed": "يمكن التقييم بعد انتهاء الإقامة المؤكدة فقط.",
+        "invalidConversationId": "معرف المحادثة غير صالح.",
+        "conversationNotFound": "المحادثة غير موجودة.",
+        "listingHasNoOwner": "هذا الإعلان غير مربوط بمالك، لذلك لا يمكن بدء محادثة.",
+        "cannotChatSelf": "لا يمكن بدء محادثة مع إعلانك.",
+        "invalidOwnerId": "معرف المالك غير صالح.",
+        "ownerNotFound": "المالك غير موجود."
     },
     "validation": {
         "nameRequired": "الاسم مطلوب.",
@@ -208,7 +221,7 @@
         "roomRequired": "يرجى اختيار غرفة للحجز في هذا الفندق.",
         "roomImagesLimit": "يمكن إضافة 6 صور كحد أقصى لكل غرفة.",
         "roomImagesRequired": "أضف صورة واحدة على الأقل للغرفة.",
-        "advertisementGalleryLimit": "يمكن إضافة 4 صور جاليري كحد أقصى لكل إعلان، بالإضافة إلى الصورة الأساسية.",
+        "advertisementGalleryLimit": "يمكن إضافة 20 صورة جاليري كحد أقصى لكل إعلان، بالإضافة إلى الصورة الأساسية.",
         "listingSpacesLimit": "يمكن إضافة 16 مساحة كحد أقصى لكل وحدة.",
         "spaceImagesLimit": "يمكن إضافة 4 صور كحد أقصى لكل مساحة.",
         "listingSpacesRequired": "أضف المساحة أولاً قبل رفع صورها.",
@@ -225,6 +238,9 @@
         "invalidArrivalTime": "يرجى إدخال فترة وصول متوقعة صالحة.",
         "invalidBlockKind": "اختار نوع الإغلاق: ساعات أو أيام أو شهر.",
         "invalidMonth": "الشهر لازم يكون بالشكل YYYY-MM، زي 2026-12.",
-        "blockInPast": "الفترة دي خلّصت. اختار ميعاد لسه جاي."
+        "blockInPast": "الفترة دي خلّصت. اختار ميعاد لسه جاي.",
+        "invalidRating": "التقييم لازم يكون رقم صحيح من 1 إلى 5.",
+        "messageRequired": "اكتب نص الرسالة.",
+        "messageTooLong": "الرسالة طويلة جداً."
     }
 }

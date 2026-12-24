@@ -21,7 +21,7 @@
     <link rel="dns-prefetch" href="https://maps.googleapis.com">
     <link rel="dns-prefetch" href="https://maps.gstatic.com">
     <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="css/style.css?v=20261223p5">
+    <link rel="stylesheet" href="css/style.css?v=20261224b">
     <link rel="icon" type="image/jpeg" href="images/kuba-logo.jpeg">
 </head>
 <body class="bg-[#f8faf9] text-slate-900">
@@ -177,6 +177,14 @@
                                 <i class="fas fa-calendar-check w-5 text-center"></i>
                                 <span data-i18n="bookings">كافة الحجوزات</span>
                             </a>
+                            <a href="#" class="nav-link" data-tab="reviews">
+                                <i class="fas fa-star w-5 text-center"></i>
+                                <span data-i18n="reviewsTitle">التقييمات</span>
+                            </a>
+                            <a href="#" class="nav-link" data-tab="conversations">
+                                <i class="fas fa-comments w-5 text-center"></i>
+                                <span data-i18n="chatTitle">المحادثات</span>
+                            </a>
                             <a href="#" class="nav-link" data-tab="listing-requests">
                                 <i class="fas fa-clipboard-list w-5 text-center"></i>
                                 <span data-i18n="listingRequestsTitle">طلبات إضافة إعلان</span>
@@ -192,6 +200,10 @@
                             <a href="#" class="nav-link" data-tab="advertisements">
                                 <i class="fas fa-hotel w-5 text-center"></i>
                                 <span data-i18n="advertisements">الإعلانات والشاليهات</span>
+                            </a>
+                            <a href="#" class="nav-link" data-tab="listings-map">
+                                <i class="fas fa-map-location-dot w-5 text-center"></i>
+                                <span data-i18n="listingsMapTitle">خريطة الإعلانات</span>
                             </a>
                             <a href="#" class="nav-link" data-tab="unit-types">
                                 <i class="fas fa-cubes w-5 text-center"></i>
@@ -251,6 +263,18 @@
                             <a href="#" class="nav-link" data-tab="owner-my-bookings">
                                 <i class="fas fa-calendar-check w-5 text-center"></i>
                                 <span>حجوزاتي</span>
+                            </a>
+                            <a href="#" class="nav-link" data-tab="reviews">
+                                <i class="fas fa-star w-5 text-center"></i>
+                                <span>التقييمات</span>
+                            </a>
+                            <a href="#" class="nav-link" data-tab="conversations">
+                                <i class="fas fa-comments w-5 text-center"></i>
+                                <span>المحادثات</span>
+                            </a>
+                            <a href="#" class="nav-link" data-tab="listings-map">
+                                <i class="fas fa-map-location-dot w-5 text-center"></i>
+                                <span>خريطة إعلاناتي</span>
                             </a>
                             <a href="#" class="nav-link" data-tab="owner-profile">
                                 <i class="fas fa-user-gear w-5 text-center"></i>
@@ -1724,6 +1748,86 @@
                         </div>
                     </section>
 
+                    <section id="view-reviews" class="tab-view hidden space-y-4">
+                        <div class="page-head flex flex-wrap items-center justify-between gap-3">
+                            <div>
+                                <h2 class="text-lg font-bold text-slate-900" data-i18n="reviewsTitle">التقييمات</h2>
+                                <p class="text-xs text-slate-500">تقييمات الضيوف بعد انتهاء الإقامة المؤكدة</p>
+                            </div>
+                            <button type="button" onclick="loadReviewsTab()" class="btn-secondary text-xs">
+                                <i class="fas fa-sync-alt"></i>
+                                <span>تحديث</span>
+                            </button>
+                        </div>
+                        <div class="card overflow-hidden bg-white">
+                            <div class="overflow-x-auto">
+                                <table class="w-full text-start border-collapse text-xs">
+                                    <thead>
+                                        <tr class="bg-slate-50 border-b border-slate-200 text-slate-600 font-bold">
+                                            <th class="p-3 text-start">الإعلان</th>
+                                            <th class="p-3 text-start">الضيف</th>
+                                            <th class="p-3 text-start">التقييم</th>
+                                            <th class="p-3 text-start">التعليق</th>
+                                            <th class="p-3 text-start">التاريخ</th>
+                                            <th class="p-3 text-center">إجراءات</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="reviews-table-body" class="divide-y divide-slate-100">
+                                        <tr>
+                                            <td colspan="6" class="text-center py-8 text-slate-400">جاري تحميل التقييمات...</td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </section>
+
+                    <section id="view-conversations" class="tab-view hidden space-y-4">
+                        <div class="page-head flex flex-wrap items-center justify-between gap-3">
+                            <div>
+                                <h2 class="text-lg font-bold text-slate-900" data-i18n="chatTitle">المحادثات</h2>
+                                <p class="text-xs text-slate-500">رسائل الضيوف مع أصحاب الإعلانات</p>
+                            </div>
+                            <button type="button" onclick="loadConversationsTab()" class="btn-secondary text-xs">
+                                <i class="fas fa-sync-alt"></i>
+                                <span>تحديث</span>
+                            </button>
+                        </div>
+                        <div class="chat-layout">
+                            <div class="card bg-white chat-thread-list" id="chat-thread-list">
+                                <div class="text-xs text-slate-400 p-4">جاري تحميل المحادثات...</div>
+                            </div>
+                            <div class="card bg-white chat-thread-panel">
+                                <div id="chat-thread-head" class="chat-thread-head">اختَر محادثة لعرض الرسائل</div>
+                                <div id="chat-thread-messages" class="chat-thread-messages"></div>
+                                <form id="chat-thread-form" class="chat-thread-form hidden" onsubmit="return sendDashboardChatMessage(event)">
+                                    <input type="text" id="chat-thread-input" class="form-input text-xs" maxlength="4000" placeholder="اكتب رسالة...">
+                                    <button type="submit" class="gold-btn text-xs">إرسال</button>
+                                </form>
+                            </div>
+                        </div>
+                    </section>
+
+                    <section id="view-listings-map" class="tab-view hidden space-y-4">
+                        <div class="page-head flex flex-wrap items-center justify-between gap-3">
+                            <div>
+                                <h2 class="text-lg font-bold text-slate-900" data-i18n="listingsMapTitle">خريطة الإعلانات</h2>
+                                <p class="text-xs text-slate-500">كل الإعلانات اللي ليها إحداثيات ظاهرة على الخريطة</p>
+                            </div>
+                            <div class="page-actions">
+                                <span class="text-xs text-slate-500">على الخريطة: <strong id="listings-map-count">0</strong></span>
+                                <button type="button" onclick="loadListingsMapTab()" class="btn-secondary text-xs">
+                                    <i class="fas fa-sync-alt"></i>
+                                    <span>تحديث</span>
+                                </button>
+                            </div>
+                        </div>
+                        <div class="card bg-white overflow-hidden">
+                            <div id="listings-search-map" class="listings-search-map"></div>
+                        </div>
+                        <div id="listings-map-unmapped" class="text-xs text-slate-500"></div>
+                    </section>
+
                     <!-- ──────────────── OWNER PORTAL VIEWS ──────────────── -->
 
                     <!-- OWNER DASHBOARD -->
@@ -1955,7 +2059,7 @@
                                     <input type="file" id="owner-add-image" accept="image/*" class="form-input text-xs">
                                 </div>
                                 <div>
-                                    <label class="block text-xs font-semibold text-slate-700 mb-1">صور إضافية (حتى 4)</label>
+                                    <label class="block text-xs font-semibold text-slate-700 mb-1">صور إضافية (حتى 20)</label>
                                     <input type="file" id="owner-add-images" accept="image/*" multiple class="form-input text-xs">
                                 </div>
                             </div>
@@ -2442,7 +2546,7 @@
                         <div class="page-head">
                             <div>
                                 <h2>صور الإعلان</h2>
-                                <p>الغلاف هو الصورة الأساسية، والجاليري فيه حتى 4 صور إضافية.</p>
+                                <p>الغلاف هو الصورة الأساسية، والجاليري فيه حتى 20 صورة إضافية.</p>
                             </div>
                         </div>
 
@@ -2451,7 +2555,7 @@
                                 <div class="listing-upload-icon"><i class="fas fa-cloud-arrow-up"></i></div>
                                 <div>
                                     <h3>رفع صور الجاليري</h3>
-                                    <p>حتى 4 صور، وبحد أقصى 5 ميجابايت للصورة.</p>
+                                    <p>حتى 20 صورة، وبحد أقصى 5 ميجابايت للصورة.</p>
                                 </div>
                             </div>
                             <form id="owner-gallery-upload-form" onsubmit="return handleOwnerImagesUpload(event)" class="listing-upload-form">
@@ -2467,7 +2571,7 @@
 
                         <div class="card listing-section">
                             <div class="listing-section-head">
-                                <h3 class="listing-section-title"><i class="fas fa-images"></i> الصور الحالية (<span id="owner-gallery-count">0</span>/4)</h3>
+                                <h3 class="listing-section-title"><i class="fas fa-images"></i> الصور الحالية (<span id="owner-gallery-count">0</span>/20)</h3>
                                 <span class="listing-section-note">الغلاف ظاهر بعلامة أساسية</span>
                             </div>
                             <div id="owner-gallery-images-grid" class="listing-photos">
@@ -4055,7 +4159,7 @@
                 <div>
                     <div class="flex items-center justify-between mb-1">
                         <label class="block text-xs font-semibold text-slate-700">صور الجاليري</label>
-                        <span class="text-[11px] font-bold text-[#2D4F2E]" id="ad-modal-gallery-count">0/4</span>
+                        <span class="text-[11px] font-bold text-[#2D4F2E]" id="ad-modal-gallery-count">0/20</span>
                     </div>
                     <div id="ad-modal-gallery-existing" class="flex flex-wrap gap-2 mb-2"></div>
                     <input type="file" id="ad-modal-gallery-files" accept="image/jpeg,image/png,image/webp,image/gif" multiple class="form-input text-xs p-1.5" onchange="previewAdGalleryFiles(this)">
@@ -4295,8 +4399,9 @@
         </div>
     </div>
 
-    <script src="js/ui-phrases.js?v=20261223p5" defer></script>
-    <script src="js/app.js?v=20261223p5" defer></script>
+    <script src="js/ui-phrases.js?v=20261224a" defer></script>
+    <script src="js/app.js?v=20261224a" defer></script>
     <script src="js/listing-spaces.js?v=20261223p6" defer></script>
+    <script src="js/listing-social.js?v=20261224a" defer></script>
 </body>
 </html>

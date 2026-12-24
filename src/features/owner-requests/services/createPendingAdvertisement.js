@@ -10,7 +10,7 @@ const { normalizeDescriptionHtml } = require('../../../utils/descriptionHtml');
 const { normalizeStay } = require('../../advertisements/stayOptions');
 const { convertStayToUsd } = require('../../../../utils/exchangeRate');
 
-const GALLERY_MAX = 4;
+const { GALLERY_MAX } = require('../../advertisements/galleryLimit');
 
 const imageKey = (value) => {
     if (!value || typeof value !== 'string') return '';

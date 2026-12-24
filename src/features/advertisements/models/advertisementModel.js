@@ -3,6 +3,7 @@ const { staySchema } = require('../stayOptions');
 const { listingPoliciesSchema } = require('../listingPolicies');
 const { listingSpaceSchema, amenityDetailsSchema } = require('../../listings/listingSpaces');
 const { fillPairs, queueTranslations } = require('../../../../utils/translationService');
+const { GALLERY_MAX } = require('../galleryLimit');
 
 const advertisementSchema = new mongoose.Schema(
     {
@@ -181,7 +182,7 @@ const advertisementSchema = new mongoose.Schema(
             default: [],
             validate: {
                 validator(value) {
-                    return !value || value.length <= 4;
+                    return !value || value.length <= GALLERY_MAX;
                 },
                 message: 'validation.advertisementGalleryLimit',
             },
@@ -219,6 +220,17 @@ const advertisementSchema = new mongoose.Schema(
             type: Boolean,
             default: false,
             index: true,
+        },
+        ratingAverage: {
+            type: Number,
+            default: 0,
+            min: 0,
+            max: 5,
+        },
+        ratingCount: {
+            type: Number,
+            default: 0,
+            min: 0,
         },
     },
     {
@@ -304,10 +316,10 @@ advertisementSchema.pre('validate', function (next) {
     if (!main && raw.length > 0) {
         const first = imageKey(raw.find(Boolean));
         this.image = first;
-        this.images = gallery.filter((item) => item !== first).slice(0, 4);
+        this.images = gallery.filter((item) => item !== first).slice(0, GALLERY_MAX);
     } else {
         this.image = main;
-        this.images = gallery.slice(0, 4);
+        this.images = gallery.slice(0, GALLERY_MAX);
     }
 
     next();

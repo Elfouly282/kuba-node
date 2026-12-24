@@ -52,7 +52,7 @@ const applyOwnerContactEmail = (ownerUser, rawContactEmail, { requiredIfMissing 
     return null;
 };
 
-const GALLERY_MAX = 4;
+const { GALLERY_MAX } = require('../galleryLimit');
 
 const imageKey = (value) => {
     if (!value || typeof value !== 'string') return '';
@@ -132,12 +132,18 @@ const formatAdvertisement = (doc, req) => {
 
     if (obj.owner && typeof obj.owner === 'object') {
         const ownerContactEmail = obj.owner.contactEmail || null;
+        const ownerEmail = obj.owner.email;
+        const ownerPhone = obj.owner.phone;
+        const ownerIdValue = obj.owner._id || obj.owner.id;
         obj.owner = {
-            id: obj.owner._id || obj.owner.id,
+            id: ownerIdValue,
             name: obj.owner.name,
-            email: obj.owner.email,
-            phone: obj.owner.phone,
+            avatar: obj.owner.avatar ? getImageUrl(obj.owner.avatar) : '',
         };
+        if (isAdminApiRequest(req) || canSeeListingSecrets(req, ownerIdValue)) {
+            obj.owner.email = ownerEmail;
+            obj.owner.phone = ownerPhone;
+        }
         if (isAdminApiRequest(req)) {
             obj.owner.contactEmail = ownerContactEmail;
         }
@@ -239,6 +245,65 @@ exports.getAll = async (req, res) => {
         totalPages: result.totalPages,
         data: {
             advertisements: await presentAdvertisements(result.advertisements, result.availability, req),
+        },
+    });
+};
+
+const listingTitle = (ad, locale) => (
+    locale === 'ar' ? (ad.titleAr || ad.title || '') : (ad.title || ad.titleAr || '')
+);
+
+exports.searchMap = async (req, res) => {
+    if (mongoose.connection.readyState !== 1) {
+        return SuccessResponse.ok(res, {
+            results: 0,
+            total: 0,
+            data: { pins: [], unmappedCount: 0, filters: {} },
+            dbConnected: false,
+        });
+    }
+
+    const result = await searchAdvertisements(mergeSearchInput(req), {
+        strict: true,
+        defaultPublic: true,
+        unbounded: true,
+        locale: req.locale,
+        currency: resolveRequestCurrency(req),
+    });
+
+    const locale = req.locale || 'en';
+    const pins = [];
+    let unmappedCount = 0;
+
+    result.advertisements.forEach((ad) => {
+        const lat = Number(ad.latitude);
+        const lng = Number(ad.longitude);
+        if (!Number.isFinite(lat) || !Number.isFinite(lng)) {
+            unmappedCount += 1;
+            return;
+        }
+        pins.push({
+            id: ad._id,
+            title: listingTitle(ad, locale),
+            latitude: lat,
+            longitude: lng,
+            price: ad.pricing?.finalPrice ?? ad.price ?? 0,
+            currency: ad.pricing?.currency || 'USD',
+            pricingUnit: ad.pricing?.pricingUnit || 'per_night',
+            image: ad.image ? getImageUrl(ad.image) : '',
+            ratingAverage: ad.ratingAverage || 0,
+            ratingCount: ad.ratingCount || 0,
+            type: ad.type || '',
+        });
+    });
+
+    SuccessResponse.ok(res, {
+        results: pins.length,
+        total: result.total,
+        data: {
+            filters: result.applied,
+            pins,
+            unmappedCount,
         },
     });
 };
@@ -355,8 +420,12 @@ exports.getOne = async (req, res, next) => {
         }
     }
 
+    const presented = await presentOne(advertisement, req);
+    const { listingReviewSummary } = require('../../reviews/reviewService');
+    presented.reviews = await listingReviewSummary(advertisement._id, { limit: 5 });
+
     SuccessResponse.ok(res, {
-        data: { advertisement: await presentOne(advertisement, req) },
+        data: { advertisement: presented },
     });
 };
 

@@ -50,6 +50,9 @@ const policyRoutes = require('./features/policies/routes/policyRoutes');
 const cancellationPolicyRoutes = require('./features/policies/routes/cancellationPolicyRoutes');
 const ownerRequestRoutes = require('./features/owner-requests/routes/ownerRequestRoutes');
 const mapsRoutes = require('./features/maps/routes/mapsRoutes');
+const reviewRoutes = require('./features/reviews/routes/reviewRoutes');
+const chatRoutes = require('./features/chat/routes/chatRoutes');
+const ownerRoutes = require('./features/owners/routes/ownerRoutes');
 const adminPolicyRoutes = require('../admin/features/policies/routes/policyRoutes');
 const adminCancellationPolicyRoutes = require('../admin/features/policies/routes/cancellationPolicyRoutes');
 const { renderPrivacyPage } = require('./features/policies/controllers/policyController');
@@ -69,6 +72,8 @@ const adminBookingRoutes = require('../admin/features/bookings/routes/bookingRou
 const adminPaymentMethodRoutes = require('../admin/features/payments/routes/paymentMethodRoutes');
 const adminNotificationRoutes = require('../admin/features/notifications/routes/notificationRoutes');
 const adminOwnerRequestRoutes = require('../admin/features/owner-requests/routes/ownerRequestRoutes');
+const adminReviewRoutes = require('../admin/features/reviews/routes/reviewRoutes');
+const adminChatRoutes = require('../admin/features/chat/routes/chatRoutes');
 
 console.log('NODE_ENV:', process.env.NODE_ENV);
 console.log('DB_URI exists:', Boolean(process.env.DB_URI));
@@ -137,6 +142,9 @@ app.use('/api/v1/privacy-policy', policyRoutes);
 app.use('/api/v1/cancellation-policy', cancellationPolicyRoutes);
 app.use('/api/v1/register-as-owner', ownerRequestRoutes);
 app.use('/api/v1/maps', mapsRoutes);
+app.use('/api/v1/reviews', reviewRoutes);
+app.use('/api/v1/conversations', chatRoutes);
+app.use('/api/v1/owners', ownerRoutes);
 
 // Admin APIs
 app.use('/api/v1/admin/auth', adminAuthRoutes);
@@ -156,6 +164,8 @@ app.use('/api/v1/admin/notifications', adminNotificationRoutes);
 app.use('/api/v1/admin/privacy-policy', adminPolicyRoutes);
 app.use('/api/v1/admin/cancellation-policy', adminCancellationPolicyRoutes);
 app.use('/api/v1/admin/register-as-owner', adminOwnerRequestRoutes);
+app.use('/api/v1/admin/reviews', adminReviewRoutes);
+app.use('/api/v1/admin/conversations', adminChatRoutes);
 
 app.get(['/add-advertise', '/add-advertise/'], (_req, res) => {
     res.sendFile(path.join(__dirname, '..', 'add-advertise', 'index.html'));

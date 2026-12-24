@@ -63,7 +63,10 @@
         "ownerRequestApproved": "Owner registration request approved.",
         "ownerRequestRejected": "Owner registration request rejected.",
         "ownerContactOtpSent": "A verification code was sent to your email.",
-        "ownerContactVerified": "Email verified. You can submit your listing request."
+        "ownerContactVerified": "Email verified. You can submit your listing request.",
+        "reviewCreated": "Your review was saved.",
+        "reviewDeleted": "The review was deleted.",
+        "messageSent": "Message sent."
     },
     "errors": {
         "somethingWentWrong": "Something went wrong. Please try again later.",
@@ -141,7 +144,7 @@
         "adNotOwned": "You do not have permission to manage this listing.",
         "roomNotFound": "The requested room was not found.",
         "roomImagesLimit": "A room can have at most 6 images.",
-        "advertisementGalleryLimit": "An advertisement can have at most 4 gallery images, in addition to its main image.",
+        "advertisementGalleryLimit": "An advertisement can have at most 20 gallery images, in addition to its main image.",
         "listingSpacesLimit": "A listing can have at most 16 spaces.",
         "spaceImagesLimit": "Each space can have at most 4 photos.",
         "listingSpacesRequired": "Add the space first, then upload its photos.",
@@ -167,7 +170,17 @@
         "noNotificationDevices": "{{matched}} users match, but none of them have a device registered for notifications.",
         "notificationSendFailed": "The notification could not be sent. Check the Firebase setup.",
         "invalidNotificationImage": "The image URL must start with http or https.",
-        "notificationNotFound": "That notification was not found."
+        "notificationNotFound": "That notification was not found.",
+        "invalidReviewId": "Invalid review ID.",
+        "reviewNotFound": "Review not found.",
+        "reviewAlreadyExists": "This booking has already been reviewed.",
+        "reviewNotAllowed": "You can review only after a confirmed stay has ended.",
+        "invalidConversationId": "Invalid conversation ID.",
+        "conversationNotFound": "Conversation not found.",
+        "listingHasNoOwner": "This listing has no owner, so a chat cannot be started.",
+        "cannotChatSelf": "You cannot start a chat with your own listing.",
+        "invalidOwnerId": "Invalid owner ID.",
+        "ownerNotFound": "Owner not found."
     },
     "validation": {
         "nameRequired": "Name is required.",
@@ -208,7 +221,7 @@
         "roomRequired": "Please choose a room to book in this hotel.",
         "roomImagesLimit": "A room can have at most 6 images.",
         "roomImagesRequired": "Add at least one photo of the room.",
-        "advertisementGalleryLimit": "An advertisement can have at most 4 gallery images, in addition to its main image.",
+        "advertisementGalleryLimit": "An advertisement can have at most 20 gallery images, in addition to its main image.",
         "listingSpacesLimit": "A listing can have at most 16 spaces.",
         "spaceImagesLimit": "Each space can have at most 4 photos.",
         "listingSpacesRequired": "Add the space first, then upload its photos.",
@@ -225,6 +238,9 @@
         "invalidArrivalTime": "Please provide a valid estimated arrival window.",
         "invalidBlockKind": "Choose what to close: hours, days, or a month.",
         "invalidMonth": "Month must look like YYYY-MM, for example 2026-12.",
-        "blockInPast": "That period has already ended. Choose a time that is still ahead."
+        "blockInPast": "That period has already ended. Choose a time that is still ahead.",
+        "invalidRating": "Rating must be a whole number from 1 to 5.",
+        "messageRequired": "Enter a message.",
+        "messageTooLong": "The message is too long."
     }
 }
