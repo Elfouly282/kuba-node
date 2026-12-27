@@ -1295,6 +1295,9 @@ function listingUsesRooms(ad) {
 
 function listingKindLabel(ad) {
     const rooms = listingUsesRooms(ad);
+    if (ad?.booking?.mode === 'ticket' || ad?.pricing?.pricingUnit === 'per_ticket') {
+        return state.lang === 'en' ? 'Tickets' : 'تذاكر';
+    }
     if (state.lang === 'en') return rooms ? 'Hotel with rooms' : 'Whole unit';
     return rooms ? 'فندق بغرف' : 'وحدة كاملة';
 }
@@ -6030,7 +6033,7 @@ function renderAdvertisementsGrid() {
                     </label>
                     <div class="ad-card-actions">
                         <button type="button" onclick="openAdWorkspace('${adId}')" class="gold-btn">إدارة</button>
-                        <button type="button" onclick="openAdWorkspace('${adId}', '${manageTab}')" class="btn-secondary">${manageLabel}</button>
+                        ${ad.booking?.mode === 'ticket' ? `<a href="/dream-park?id=${adId}" target="_blank" rel="noopener" class="btn-secondary">معاينة الحجز</a>` : `<button type="button" onclick="openAdWorkspace('${adId}', '${manageTab}')" class="btn-secondary">${manageLabel}</button>`}
                         <button type="button" onclick="deleteAdvertisement('${adId}')" class="btn-danger">${t('delete')}</button>
                     </div>
                 </div>
@@ -6140,6 +6143,7 @@ async function onAdUnitTypeChanged(existingAttributes = {}) {
         if (ut.defaultPricingUnit && allowedUnits.includes(ut.defaultPricingUnit)) {
             pricingUnitSelect.value = ut.defaultPricingUnit;
         }
+        syncListingMode('ad-modal');
     }
 
     // Fetch attributes of this unit type
@@ -7297,27 +7301,57 @@ function readStayFields(prefix) {
     return stay;
 }
 
+function syncListingMode(prefix) {
+    const unit = document.getElementById(`${prefix}-pricing-unit`)?.value || '';
+    const ticketMode = unit === 'per_ticket';
+    document.getElementById(`${prefix}-stay-fields`)?.classList.toggle('hidden', ticketMode);
+    document.getElementById(`${prefix}-ticket-section`)?.classList.toggle('hidden', !ticketMode);
+    const addonTitle = document.querySelector(`#${prefix}-stay-addons`)?.previousElementSibling?.querySelector('span');
+    if (addonTitle) addonTitle.textContent = ticketMode ? 'إضافات داخل المدينة (دريم زوو، لعبة مدفوعة...)' : 'وجبات وإضافات اختيارية';
+    const preview = document.getElementById('ad-modal-ticket-preview');
+    if (preview && prefix === 'ad-modal') {
+        const id = state.editingAdvertisementId;
+        preview.classList.toggle('hidden', !ticketMode || !id);
+        if (id) preview.href = `/dream-park?id=${id}`;
+    }
+}
+
 function addTicketRow(prefix, ticket = {}) {
     const box = document.getElementById(`${prefix}-tickets`);
     if (!box) return;
     const row = document.createElement('div');
-    row.className = 'ticket-row grid grid-cols-1 sm:grid-cols-6 gap-2 p-2 border border-slate-200 rounded-lg bg-slate-50';
+    row.className = 'ticket-row p-3 border border-slate-200 rounded-xl bg-white space-y-2';
     row.innerHTML = `
-        <input type="text" data-ticket="title" class="form-input text-xs" dir="ltr" placeholder="Ticket name EN" value="${escapeHtmlText(ticket.title || '')}">
-        <input type="text" data-ticket="titleAr" class="form-input text-xs" placeholder="اسم التذكرة" value="${escapeHtmlText(ticket.titleAr || '')}">
-        <input type="number" data-ticket="basePrice" min="0" step="any" class="form-input text-xs" placeholder="السعر" value="${ticket.basePrice ?? ticket.finalPrice ?? ''}">
-        <select data-ticket="audience" class="form-select text-xs">
-            <option value="adult" ${ticket.audience === 'adult' || !ticket.audience ? 'selected' : ''}>كبار</option>
-            <option value="child" ${ticket.audience === 'child' ? 'selected' : ''}>أطفال</option>
-            <option value="family" ${ticket.audience === 'family' ? 'selected' : ''}>عائلي</option>
-            <option value="vip" ${ticket.audience === 'vip' ? 'selected' : ''}>VIP</option>
-            <option value="senior" ${ticket.audience === 'senior' ? 'selected' : ''}>كبار سن</option>
-            <option value="group" ${ticket.audience === 'group' ? 'selected' : ''}>مجموعة</option>
-        </select>
-        <input type="number" data-ticket="discountValue" min="0" step="any" class="form-input text-xs" placeholder="خصم %" value="${ticket.discountType === 'percentage' ? (ticket.discountValue || '') : ''}">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            <label class="text-[11px] font-semibold text-slate-600">اسم التذكرة بالعربي
+                <input type="text" data-ticket="titleAr" class="form-input text-xs mt-1" placeholder="تذكرة سيلفر" value="${escapeHtmlText(ticket.titleAr || '')}">
+            </label>
+            <label class="text-[11px] font-semibold text-slate-600">الاسم بالإنجليزي
+                <input type="text" data-ticket="title" class="form-input text-xs mt-1" dir="ltr" placeholder="Silver Ticket" value="${escapeHtmlText(ticket.title || '')}">
+            </label>
+        </div>
+        <label class="text-[11px] font-semibold text-slate-600 block">التذكرة تشمل إيه
+            <input type="text" data-ticket="descriptionAr" class="form-input text-xs mt-1" placeholder="دخول + ألعاب مجانية بدون حد" value="${escapeHtmlText(ticket.descriptionAr || ticket.description || '')}">
+        </label>
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+            <label class="text-[11px] font-semibold text-slate-600">السعر بالدولار
+                <input type="number" data-ticket="basePrice" min="0" step="any" class="form-input text-xs mt-1" value="${ticket.basePrice ?? ticket.finalPrice ?? ''}">
+            </label>
+            <label class="text-[11px] font-semibold text-slate-600">خصم %
+                <input type="number" data-ticket="discountValue" min="0" step="any" class="form-input text-xs mt-1" value="${ticket.discountType === 'percentage' ? (ticket.discountValue || '') : ''}">
+            </label>
+            <label class="text-[11px] font-semibold text-slate-600">النوع
+                <select data-ticket="audience" class="form-select text-xs mt-1">
+                    <option value="adult" ${ticket.audience === 'adult' || !ticket.audience ? 'selected' : ''}>فرد</option>
+                    <option value="child" ${ticket.audience === 'child' ? 'selected' : ''}>طفل</option>
+                    <option value="family" ${ticket.audience === 'family' ? 'selected' : ''}>عائلي</option>
+                    <option value="vip" ${ticket.audience === 'vip' ? 'selected' : ''}>جولدن / VIP</option>
+                    <option value="group" ${ticket.audience === 'group' ? 'selected' : ''}>مجموعة</option>
+                </select>
+            </label>
+            <button type="button" class="btn-danger text-[11px] self-end" onclick="this.closest('.ticket-row').remove()">حذف</button>
+        </div>
         <input type="hidden" data-ticket="id" value="${escapeHtmlText(ticket.id || ticket._id || '')}">
-        <input type="text" data-ticket="descriptionAr" class="form-input text-xs sm:col-span-4" placeholder="وصف التذكرة أو العرض" value="${escapeHtmlText(ticket.descriptionAr || ticket.description || '')}">
-        <button type="button" class="btn-secondary text-[11px] sm:col-span-2" onclick="this.closest('.ticket-row').remove()">حذف</button>
     `;
     box.appendChild(row);
 }
@@ -7555,6 +7589,7 @@ function openAddAdvertisementModal() {
     document.getElementById('ad-dynamic-attributes-container').innerHTML = '';
     fillStayFields('ad-modal', {});
     fillTicketFields('ad-modal', []);
+    syncListingMode('ad-modal');
     calculateAdFinalPrice();
 
     const mapUrlInput = document.getElementById('ad-modal-map-url');
@@ -7679,6 +7714,7 @@ async function openEditAdvertisementModal(adId) {
     document.getElementById('ad-modal-min-duration').value = p.minDuration || 1;
     fillStayFields('ad-modal', mergeStayForForm(ad.stay || {}, ar.stay || {}));
     fillTicketFields('ad-modal', ad.tickets || []);
+    syncListingMode('ad-modal');
     calculateAdFinalPrice();
 
     // Trigger dynamic attributes with existing values
@@ -9920,6 +9956,7 @@ async function loadOwnerListingTab() {
     if (discountValue) discountValue.value = p.discountValue || 0;
     fillStayFields('owner-form', mergeStayForForm(ad.stay || {}, ar.stay || {}));
     fillTicketFields('owner-form', ad.tickets || []);
+    syncListingMode('owner-form');
 
     calcOwnerFinalPrice();
 
@@ -10066,6 +10103,7 @@ async function onOwnerUnitTypeChanged(existingAttributes = null) {
         const curPricingUnit = pricingUnitSelect.value;
         pricingUnitSelect.innerHTML = allowedUnits.map(u => `<option value="${u}">${unitLabels[u] || u}</option>`).join('');
         if (allowedUnits.includes(curPricingUnit)) pricingUnitSelect.value = curPricingUnit;
+        syncListingMode('owner-form');
     }
 
     if (!container) return;

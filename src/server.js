@@ -171,6 +171,11 @@ app.get(['/add-advertise', '/add-advertise/'], (_req, res) => {
     res.sendFile(path.join(__dirname, '..', 'add-advertise', 'index.html'));
 });
 
+app.use('/tickets', express.static(path.join(__dirname, '..', 'tickets'), staticAssetOptions));
+app.get(['/tickets', '/tickets/', '/dream-park', '/dream-park/'], (_req, res) => {
+    res.sendFile(path.join(__dirname, '..', 'tickets', 'index.html'));
+});
+
 app.get(['/privacy-policy', '/privacy', '/policy'], renderPrivacyPage);
 
 // Root Route - Serves Luxury Landing Page or JSON Healthcheck
