@@ -153,6 +153,22 @@ const seedData = async () => {
                     { name: 'Has Elevator', nameAr: 'وجود مصعد', key: 'has_elevator', dataType: 'boolean', required: false, showInFilters: true, showInDetails: true, order: 5 },
                 ],
             },
+            {
+                name: 'Theme Park',
+                nameAr: 'مدينة ملاهي',
+                slug: 'theme_park',
+                description: 'Ticketed attractions with day passes, family offers, and extras',
+                icon: 'fa-ticket',
+                categories: [],
+                pricingUnits: ['per_ticket'],
+                defaultPricingUnit: 'per_ticket',
+                order: 6,
+                attributes: [
+                    { name: 'Opening Hours', nameAr: 'مواعيد العمل', key: 'opening_hours', dataType: 'string', required: true, showInFilters: false, showInDetails: true, order: 1 },
+                    { name: 'Rides Count', nameAr: 'عدد الألعاب', key: 'rides_count', dataType: 'number', required: false, showInFilters: true, showInDetails: true, order: 2, unit: 'ride' },
+                    { name: 'Family Friendly', nameAr: 'مناسب للعائلات', key: 'family_friendly', dataType: 'boolean', required: false, showInFilters: true, showInDetails: true, order: 3 },
+                ],
+            },
         ];
 
         for (const config of unitTypesConfig) {

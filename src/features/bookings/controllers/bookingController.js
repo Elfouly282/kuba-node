@@ -45,7 +45,7 @@ exports.getBookedDates = async (req, res) => {
     if (!isValidId(advertisementId)) throw new APIError('errors.invalidAdvertisementId', 400);
     if (roomId && !isValidId(roomId)) throw new APIError('errors.invalidRoomId', 400);
 
-    const ad = await Advertisement.findById(advertisementId).select('pricing isHotel');
+    const ad = await Advertisement.findById(advertisementId).select('pricing isHotel tickets');
     if (!ad) throw new APIError('errors.advertisementNotFound', 404);
 
     const room = roomId ? await Room.findById(roomId).select('pricing hotel') : null;

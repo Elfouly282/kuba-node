@@ -8,7 +8,8 @@ const { findRegionForCoordinates } = require('../../../utils/geospatial');
 const { normalizeMapUrl, fillCoordinatesFromMapUrlAsync } = require('../../../utils/googleMapsUrl');
 const { normalizeDescriptionHtml } = require('../../../utils/descriptionHtml');
 const { normalizeStay } = require('../../advertisements/stayOptions');
-const { convertStayToUsd } = require('../../../../utils/exchangeRate');
+const { normalizeTickets } = require('../../advertisements/ticketOptions');
+const { convertStayToUsd, convertTicketsToUsd } = require('../../../../utils/exchangeRate');
 
 const { GALLERY_MAX } = require('../../advertisements/galleryLimit');
 
@@ -182,6 +183,7 @@ const createPendingAdvertisement = async (req) => {
         active: false,
         isFlashSale: false,
         stay: await convertStayToUsd(normalizeStay(req.body.stay), req.body.currency || req.body.pricing?.currency || 'USD'),
+        tickets: await convertTicketsToUsd(normalizeTickets(req.body.tickets) || [], req.body.currency || req.body.pricing?.currency || 'USD'),
     });
 };
 

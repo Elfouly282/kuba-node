@@ -103,6 +103,7 @@ const quantityName = (pricingUnit, quantity) => {
         per_day: ['day', 'days'],
         per_hour: ['hour', 'hours'],
         per_trip: ['trip', 'trips'],
+        per_ticket: ['ticket', 'tickets'],
         fixed: ['booking', 'bookings'],
     };
     const pair = names[pricingUnit] || ['unit', 'units'];
@@ -136,6 +137,41 @@ const readGuests = (input = {}) => {
     if (!Number.isInteger(children) || children < 0) throw new APIError('validation.invalidGuests', 400);
 
     return { adults, children, rooms: 1 };
+};
+
+const parseTickets = (input = {}) => {
+    const raw = input.tickets ?? input.ticket;
+    if (raw === undefined || raw === null || raw === '') return [];
+
+    let list = raw;
+    if (typeof raw === 'string') {
+        const trimmed = raw.trim();
+        if (!trimmed) return [];
+        try {
+            list = JSON.parse(trimmed);
+        } catch (_) {
+            list = trimmed.split(',').map((part) => {
+                const [id, quantity] = part.split(':');
+                return { id: String(id || '').trim(), quantity: Number(quantity || 1) };
+            });
+        }
+    }
+    if (!Array.isArray(list)) list = [list];
+
+    const merged = new Map();
+    list.forEach((item) => {
+        const id = item && typeof item === 'object'
+            ? String(item.id || item._id || item.ticket || '').trim()
+            : String(item || '').trim();
+        if (!id) return;
+        const quantity = Number(item && typeof item === 'object' ? (item.quantity ?? item.qty ?? 1) : 1);
+        if (!Number.isInteger(quantity) || quantity < 1) {
+            throw new APIError('validation.invalidTicketQuantity', 400);
+        }
+        merged.set(id, (merged.get(id) || 0) + quantity);
+    });
+
+    return [...merged.entries()].map(([id, quantity]) => ({ id, quantity }));
 };
 
 const parseAddOnIds = (input = {}) => {
@@ -215,6 +251,190 @@ const normalizeGuest = (input = {}, user = {}) => {
         nationalIdOrPassport: String(source.nationalIdOrPassport || input.nationalIdOrPassport || '').trim(),
         arrivalFrom,
         arrivalTo,
+    };
+};
+
+const buildTicketQuote = ({
+    ad,
+    tickets = [],
+    currency,
+    addOnIds = [],
+    guests = { adults: 1, children: 0, rooms: 1 },
+    start,
+    freeCancellationDays,
+}) => {
+    const stay = mergeStay(ad, null);
+    if (freeCancellationDays !== undefined) stay.freeCancellationDays = freeCancellationDays;
+
+    const catalog = (Array.isArray(ad?.tickets) ? ad.tickets : []).filter((item) => item && item.active !== false);
+    const byId = new Map(catalog.map((item) => [String(item._id || item.id), item]));
+    if (!tickets.length) throw new APIError('validation.ticketsRequired', 400);
+
+    const selectedTickets = tickets.map((choice) => {
+        const found = byId.get(String(choice.id));
+        if (!found) throw new APIError('validation.invalidTicket', 400);
+        const maxPerBooking = Number(found.maxPerBooking) || 10;
+        if (choice.quantity > maxPerBooking) {
+            throw new APIError('validation.ticketQuantityLimit', 400, { maxPerBooking });
+        }
+        const unitPrice = money(found.finalPrice ?? found.basePrice);
+        const listUnit = money(Math.max(unitPrice, found.basePrice || unitPrice));
+        return {
+            id: String(found._id || found.id),
+            title: found.title,
+            titleAr: found.titleAr || '',
+            description: found.description || '',
+            descriptionAr: found.descriptionAr || '',
+            audience: found.audience || 'adult',
+            quantity: choice.quantity,
+            unitPrice,
+            listUnit,
+            amount: money(unitPrice * choice.quantity),
+            listAmount: money(listUnit * choice.quantity),
+        };
+    });
+
+    const ticketCount = selectedTickets.reduce((sum, item) => sum + item.quantity, 0);
+    const ticketsSubtotal = money(selectedTickets.reduce((sum, item) => sum + item.amount, 0));
+    const listAmount = money(selectedTickets.reduce((sum, item) => sum + item.listAmount, 0));
+    const discountAmount = money(Math.max(0, listAmount - ticketsSubtotal));
+    const serviceFee = money(ticketsSubtotal * stay.serviceFeePercent / 100);
+    const taxes = money(ticketsSubtotal * stay.taxPercent / 100);
+
+    const addonCatalog = (stay.addOns || []).filter((item) => item && item.active !== false);
+    const addonById = new Map(addonCatalog.map((item) => [String(item._id || item.id), item]));
+    const selected = addOnIds.map((id) => {
+        const found = addonById.get(String(id));
+        if (!found) throw new APIError('validation.invalidAddOn', 400);
+        return found;
+    });
+    const selectedAddOns = selected.map((item) => ({
+        id: String(item._id || item.id),
+        title: item.title,
+        titleAr: item.titleAr || '',
+        description: item.description || '',
+        descriptionAr: item.descriptionAr || '',
+        price: money(item.price),
+        category: item.category || 'extra',
+    }));
+
+    const lines = selectedTickets.map((item) => ({
+        key: 'ticket',
+        id: item.id,
+        label: item.title,
+        labelAr: item.titleAr || '',
+        unitPrice: item.listAmount > item.amount ? item.listUnit : item.unitPrice,
+        quantity: item.quantity,
+        unit: 'per_ticket',
+        quantityLabel: `${item.quantity} ${quantityName('per_ticket', item.quantity)}`,
+        amount: item.listAmount > item.amount ? item.listAmount : item.amount,
+    }));
+
+    if (discountAmount > 0) {
+        lines.push({ key: 'discount', label: 'Discount', amount: -discountAmount });
+    }
+    if (serviceFee > 0) {
+        lines.push({
+            key: 'service',
+            label: `Service fee (${percentText(stay.serviceFeePercent)}%)`,
+            percent: stay.serviceFeePercent,
+            amount: serviceFee,
+        });
+    }
+    if (taxes > 0) {
+        lines.push({
+            key: 'tax',
+            label: `Taxes (${stay.taxLabel} ${percentText(stay.taxPercent)}%)`,
+            percent: stay.taxPercent,
+            taxLabel: stay.taxLabel,
+            taxLabelAr: stay.taxLabelAr || '',
+            amount: taxes,
+        });
+    }
+    selectedAddOns.forEach((item) => {
+        lines.push({
+            key: 'addon',
+            id: item.id,
+            label: item.title,
+            labelAr: item.titleAr || '',
+            description: item.description,
+            descriptionAr: item.descriptionAr || '',
+            category: item.category,
+            amount: item.price,
+        });
+    });
+
+    const total = money(lines.reduce((sum, line) => sum + line.amount, 0));
+    const addOnsTotal = money(selectedAddOns.reduce((sum, item) => sum + item.price, 0));
+    const taxesAndService = money(serviceFee + taxes);
+    const beforeAddOns = money(total - addOnsTotal);
+    const unitPrice = ticketCount ? money(ticketsSubtotal / ticketCount) : 0;
+
+    return {
+        currency: currency || 'USD',
+        duration: ticketCount,
+        pricingUnit: 'per_ticket',
+        unitPrice,
+        roomSubtotal: ticketsSubtotal,
+        ticketsSubtotal,
+        discount: discountAmount,
+        cleaningFee: 0,
+        serviceFeePercent: stay.serviceFeePercent,
+        serviceFee,
+        taxPercent: stay.taxPercent,
+        taxLabel: stay.taxLabel,
+        taxLabelAr: stay.taxLabelAr || '',
+        taxes,
+        taxesAndService,
+        addOnsTotal,
+        total,
+        lines,
+        summary: {
+            room: ticketsSubtotal,
+            tickets: ticketsSubtotal,
+            charges: taxesAndService,
+            taxesAndService,
+            addOns: addOnsTotal,
+            discount: discountAmount,
+            beforeAddOns,
+            total,
+        },
+        availableTickets: catalog.map((item) => ({
+            id: String(item._id || item.id),
+            title: item.title,
+            titleAr: item.titleAr || '',
+            description: item.description || '',
+            descriptionAr: item.descriptionAr || '',
+            audience: item.audience || 'adult',
+            basePrice: money(item.basePrice),
+            finalPrice: money(item.finalPrice ?? item.basePrice),
+            maxPerBooking: Number(item.maxPerBooking) || 10,
+            selected: selectedTickets.some((chosen) => chosen.id === String(item._id || item.id)),
+            quantity: selectedTickets.find((chosen) => chosen.id === String(item._id || item.id))?.quantity || 0,
+        })),
+        selectedTickets,
+        availableAddOns: addonCatalog.map((item) => ({
+            id: String(item._id || item.id),
+            title: item.title,
+            titleAr: item.titleAr || '',
+            description: item.description || '',
+            descriptionAr: item.descriptionAr || '',
+            price: money(item.price),
+            category: item.category || 'extra',
+            selected: selectedAddOns.some((chosen) => chosen.id === String(item._id || item.id)),
+        })),
+        selectedAddOns,
+        guests,
+        breakfastIncluded: false,
+        schedule: {
+            checkInTime: stay.checkInTime || '',
+            checkOutTime: stay.checkOutTime || '',
+            visitDate: start || null,
+        },
+        cancellation: stay.freeCancellationDays === null ? null : {
+            daysBefore: stay.freeCancellationDays,
+            freeUntil: cancellationDeadline(start, stay.freeCancellationDays),
+        },
     };
 };
 
@@ -469,6 +689,7 @@ const presentConfirmation = (booking) => {
             checkOutTime: stay.checkOutTime || quote.schedule?.checkOutTime || '',
         },
         price: quote,
+        tickets: quote.selectedTickets || [],
         cancellation: quote.cancellation || null,
         cancellationPolicy: stay.cancellationPolicy || stay.policies || undefined,
     };
@@ -479,8 +700,10 @@ module.exports = {
     clockInZone,
     readGuests,
     parseAddOnIds,
+    parseTickets,
     assertCapacity,
     normalizeGuest,
     buildQuote,
+    buildTicketQuote,
     presentConfirmation,
 };

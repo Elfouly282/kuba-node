@@ -1,5 +1,6 @@
 const mongoose = require('mongoose');
 const { staySchema } = require('../stayOptions');
+const { ticketSchema, activeTickets, pricedTicket } = require('../ticketOptions');
 const { listingPoliciesSchema } = require('../listingPolicies');
 const { listingSpaceSchema, amenityDetailsSchema } = require('../../listings/listingSpaces');
 const { fillPairs, queueTranslations } = require('../../../../utils/translationService');
@@ -82,7 +83,7 @@ const advertisementSchema = new mongoose.Schema(
             },
             pricingUnit: {
                 type: String,
-                enum: ['per_night', 'per_hour', 'per_day', 'per_trip', 'fixed'],
+                enum: ['per_night', 'per_hour', 'per_day', 'per_trip', 'per_ticket', 'fixed'],
                 default: 'per_night',
             },
             offerStartDate: {
@@ -117,6 +118,10 @@ const advertisementSchema = new mongoose.Schema(
         stay: {
             type: staySchema,
             default: undefined,
+        },
+        tickets: {
+            type: [ticketSchema],
+            default: [],
         },
         policies: {
             type: listingPoliciesSchema,
@@ -297,6 +302,23 @@ advertisementSchema.pre('validate', function (next) {
         this.pricing.pricePerDay = this.pricing.fullDayPrice;
     }
 
+    if (Array.isArray(this.tickets) && this.tickets.length) {
+        this.tickets = this.tickets.map((ticket) => pricedTicket(
+            typeof ticket.toObject === 'function' ? ticket.toObject() : ticket
+        ));
+        const cheapest = activeTickets(this.tickets)
+            .slice()
+            .sort((a, b) => (Number(a.finalPrice) || 0) - (Number(b.finalPrice) || 0))[0];
+        if (cheapest && Number(cheapest.finalPrice) > 0) {
+            this.pricing.pricingUnit = 'per_ticket';
+            this.pricing.basePrice = cheapest.basePrice;
+            this.pricing.finalPrice = cheapest.finalPrice;
+            this.pricing.discountType = cheapest.discountType || 'none';
+            this.pricing.discountValue = cheapest.discountValue || 0;
+            this.price = cheapest.finalPrice;
+        }
+    }
+
     const imageKey = (value) => {
         if (!value || typeof value !== 'string') return '';
         const trimmed = value.trim();
@@ -354,6 +376,12 @@ advertisementSchema.pre('save', async function translateAdvertisementCopy() {
             sources.push(...await fillPairs(addon, ['title', 'description']));
         }
         this.markModified('stay');
+    }
+    if (this.tickets) {
+        for (const ticket of this.tickets) {
+            sources.push(...await fillPairs(ticket, ['title', 'description']));
+        }
+        this.markModified('tickets');
     }
     queueTranslations(sources);
 });

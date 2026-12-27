@@ -45,12 +45,12 @@ const unitTypeSchema = new mongoose.Schema(
         ],
         pricingUnits: {
             type: [String],
-            enum: ['per_night', 'per_hour', 'per_day', 'per_trip', 'fixed'],
+            enum: ['per_night', 'per_hour', 'per_day', 'per_trip', 'per_ticket', 'fixed'],
             default: ['per_night'],
         },
         defaultPricingUnit: {
             type: String,
-            enum: ['per_night', 'per_hour', 'per_day', 'per_trip', 'fixed'],
+            enum: ['per_night', 'per_hour', 'per_day', 'per_trip', 'per_ticket', 'fixed'],
             default: 'per_night',
         },
         active: {

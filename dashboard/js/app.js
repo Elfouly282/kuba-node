@@ -3580,6 +3580,7 @@ function renderFlashSale(total) {
         per_hour: '/ ساعة',
         per_day: '/ يوم',
         per_trip: '/ رحلة',
+        per_ticket: '/ تذكرة',
         fixed: 'سعر ثابت',
     };
 
@@ -5114,6 +5115,7 @@ function renderUnitTypes() {
                 per_hour: 'ساعة',
                 per_day: 'يوم',
                 per_trip: 'رحلة',
+                per_ticket: 'تذكرة',
                 fixed: 'ثابت',
             }[u] || u;
         }).join('، ');
@@ -5353,6 +5355,7 @@ function updateAttributesModalHeader(ut) {
                 per_hour: 'ساعة',
                 per_day: 'يوم',
                 per_trip: 'رحلة',
+                per_ticket: 'تذكرة',
                 fixed: 'ثابت',
             }[u] || u;
         }).join('، ');
@@ -5991,6 +5994,7 @@ function renderAdvertisementsGrid() {
             per_hour: '/ ساعة',
             per_day: '/ يوم',
             per_trip: '/ رحلة',
+            per_ticket: '/ تذكرة',
             fixed: 'سعر ثابت',
         }[pricingUnit] || '';
         const ut = ad.unitType;
@@ -6129,6 +6133,7 @@ async function onAdUnitTypeChanged(existingAttributes = {}) {
             per_hour: 'بالساعة (Per Hour)',
             per_day: 'باليوم (Per Day)',
             per_trip: 'بالرحلة (Per Trip)',
+            per_ticket: 'بالتذكرة (Per Ticket)',
             fixed: 'سعر ثابت (Fixed)',
         };
         pricingUnitSelect.innerHTML = allowedUnits.map(u => `<option value="${u}">${unitLabels[u] || u}</option>`).join('');
@@ -7292,6 +7297,77 @@ function readStayFields(prefix) {
     return stay;
 }
 
+function addTicketRow(prefix, ticket = {}) {
+    const box = document.getElementById(`${prefix}-tickets`);
+    if (!box) return;
+    const row = document.createElement('div');
+    row.className = 'ticket-row grid grid-cols-1 sm:grid-cols-6 gap-2 p-2 border border-slate-200 rounded-lg bg-slate-50';
+    row.innerHTML = `
+        <input type="text" data-ticket="title" class="form-input text-xs" dir="ltr" placeholder="Ticket name EN" value="${escapeHtmlText(ticket.title || '')}">
+        <input type="text" data-ticket="titleAr" class="form-input text-xs" placeholder="اسم التذكرة" value="${escapeHtmlText(ticket.titleAr || '')}">
+        <input type="number" data-ticket="basePrice" min="0" step="any" class="form-input text-xs" placeholder="السعر" value="${ticket.basePrice ?? ticket.finalPrice ?? ''}">
+        <select data-ticket="audience" class="form-select text-xs">
+            <option value="adult" ${ticket.audience === 'adult' || !ticket.audience ? 'selected' : ''}>كبار</option>
+            <option value="child" ${ticket.audience === 'child' ? 'selected' : ''}>أطفال</option>
+            <option value="family" ${ticket.audience === 'family' ? 'selected' : ''}>عائلي</option>
+            <option value="vip" ${ticket.audience === 'vip' ? 'selected' : ''}>VIP</option>
+            <option value="senior" ${ticket.audience === 'senior' ? 'selected' : ''}>كبار سن</option>
+            <option value="group" ${ticket.audience === 'group' ? 'selected' : ''}>مجموعة</option>
+        </select>
+        <input type="number" data-ticket="discountValue" min="0" step="any" class="form-input text-xs" placeholder="خصم %" value="${ticket.discountType === 'percentage' ? (ticket.discountValue || '') : ''}">
+        <input type="hidden" data-ticket="id" value="${escapeHtmlText(ticket.id || ticket._id || '')}">
+        <input type="text" data-ticket="descriptionAr" class="form-input text-xs sm:col-span-4" placeholder="وصف التذكرة أو العرض" value="${escapeHtmlText(ticket.descriptionAr || ticket.description || '')}">
+        <button type="button" class="btn-secondary text-[11px] sm:col-span-2" onclick="this.closest('.ticket-row').remove()">حذف</button>
+    `;
+    box.appendChild(row);
+}
+
+function fillTicketFields(prefix, tickets = []) {
+    const box = document.getElementById(`${prefix}-tickets`);
+    if (box) box.innerHTML = '';
+    (Array.isArray(tickets) ? tickets : []).forEach((ticket) => addTicketRow(prefix, ticket));
+}
+
+function readTicketFields(prefix) {
+    const tickets = [];
+    let invalid = false;
+    document.querySelectorAll(`#${prefix}-tickets .ticket-row`).forEach((row, index) => {
+        if (invalid) return;
+        const titleAr = row.querySelector('[data-ticket="titleAr"]')?.value.trim() || '';
+        const title = englishContent(row.querySelector('[data-ticket="title"]')?.value || '');
+        const descriptionAr = row.querySelector('[data-ticket="descriptionAr"]')?.value.trim() || '';
+        const basePrice = Number(row.querySelector('[data-ticket="basePrice"]')?.value);
+        const discountValue = Number(row.querySelector('[data-ticket="discountValue"]')?.value || 0);
+        if (title == null) {
+            invalid = true;
+            return;
+        }
+        if (!title && !titleAr) return;
+        if (!title || !Number.isFinite(basePrice) || basePrice < 0) {
+            showToast(state.lang === 'ar' ? 'اكتب اسم التذكرة بالإنجليزي وسعرها' : 'Enter the ticket name in English and its price', 'error');
+            invalid = true;
+            return;
+        }
+        const ticket = {
+            title,
+            titleAr,
+            description: descriptionAr,
+            descriptionAr,
+            audience: row.querySelector('[data-ticket="audience"]')?.value || 'adult',
+            basePrice,
+            discountType: discountValue > 0 ? 'percentage' : 'none',
+            discountValue: discountValue > 0 ? discountValue : 0,
+            active: true,
+            order: index + 1,
+        };
+        const id = row.querySelector('[data-ticket="id"]')?.value;
+        if (id) ticket.id = id;
+        tickets.push(ticket);
+    });
+    if (invalid) return null;
+    return tickets;
+}
+
 function bookingPoliciesHtml(policy) {
     if (!policy) return '';
     const text = typeof policy === 'string'
@@ -7478,6 +7554,7 @@ function openAddAdvertisementModal() {
     document.getElementById('ad-attributes-wrapper')?.classList.add('hidden');
     document.getElementById('ad-dynamic-attributes-container').innerHTML = '';
     fillStayFields('ad-modal', {});
+    fillTicketFields('ad-modal', []);
     calculateAdFinalPrice();
 
     const mapUrlInput = document.getElementById('ad-modal-map-url');
@@ -7601,6 +7678,7 @@ async function openEditAdvertisementModal(adId) {
     document.getElementById('ad-modal-pricing-unit').value = p.pricingUnit || 'per_night';
     document.getElementById('ad-modal-min-duration').value = p.minDuration || 1;
     fillStayFields('ad-modal', mergeStayForForm(ad.stay || {}, ar.stay || {}));
+    fillTicketFields('ad-modal', ad.tickets || []);
     calculateAdFinalPrice();
 
     // Trigger dynamic attributes with existing values
@@ -7774,6 +7852,8 @@ async function handleAdvertisementFormSubmit(e) {
     };
     const stay = readStayFields('ad-modal');
     if (!stay) return;
+    const tickets = readTicketFields('ad-modal');
+    if (!tickets) return;
 
     let payload;
     const galleryPayload = JSON.stringify(galleryKeep);
@@ -7793,6 +7873,7 @@ async function handleAdvertisementFormSubmit(e) {
         payload.append('pricing[pricingUnit]', pricingUnit);
         payload.append('pricing[minDuration]', minDuration);
         payload.append('stay', JSON.stringify(stay));
+        payload.append('tickets', JSON.stringify(tickets));
         payload.append('location', location);
         payload.append('locationAr', locationAr);
         payload.append('address', address);
@@ -7822,6 +7903,7 @@ async function handleAdvertisementFormSubmit(e) {
             region: region || null,
             pricing,
             stay,
+            tickets,
             location,
             locationAr,
             address,
@@ -9523,6 +9605,7 @@ function renderOwnerHomeAds() {
             per_hour: '/ ساعة',
             per_day: '/ يوم',
             per_trip: '/ رحلة',
+            per_ticket: '/ تذكرة',
             fixed: 'سعر ثابت',
         }[pricingUnit] || '';
         const typeName = ad.unitType ? fieldText(ad.unitType) : (ad.type || 'وحدة');
@@ -9836,6 +9919,7 @@ async function loadOwnerListingTab() {
     if (discountType) discountType.value = p.discountType || 'none';
     if (discountValue) discountValue.value = p.discountValue || 0;
     fillStayFields('owner-form', mergeStayForForm(ad.stay || {}, ar.stay || {}));
+    fillTicketFields('owner-form', ad.tickets || []);
 
     calcOwnerFinalPrice();
 
@@ -9976,6 +10060,7 @@ async function onOwnerUnitTypeChanged(existingAttributes = null) {
             per_hour: 'بالساعة (Per Hour)',
             per_day: 'باليوم (Per Day)',
             per_trip: 'بالرحلة (Per Trip)',
+            per_ticket: 'بالتذكرة (Per Ticket)',
             fixed: 'سعر ثابت (Fixed)',
         };
         const curPricingUnit = pricingUnitSelect.value;
@@ -10229,6 +10314,8 @@ async function handleOwnerListingSubmit(e) {
 
     const stay = readStayFields('owner-form');
     if (!stay) return;
+    const tickets = readTicketFields('owner-form');
+    if (!tickets) return;
 
     const payload = {
         title,
@@ -10253,6 +10340,7 @@ async function handleOwnerListingSubmit(e) {
         discountValue,
         attributes,
         stay,
+        tickets,
     };
 
     if (lat !== '' && lng !== '' && !isNaN(Number(lat)) && !isNaN(Number(lng))) {

@@ -11,6 +11,7 @@ const UnitType = require('../unit-types/models/unitTypeModel');
 const APIError = require('../../utils/apiError');
 const { isPointInPolygon, getPolygonBoundingBox } = require('../../utils/geospatial');
 const { convertFilterPriceToUsd, convertAmount, getRates } = require('../../../utils/exchangeRate');
+const { isTicketListing } = require('../advertisements/ticketOptions');
 
 const HOUR_MS = 60 * 60 * 1000;
 const DAY_MS = 24 * HOUR_MS;
@@ -78,7 +79,7 @@ const stayRequirement = (pricingUnit, duration, windowStart, windowEnd) => {
         return { units, ms: units * HOUR_MS };
     }
 
-    if (unit === 'per_trip' || unit === 'fixed') {
+    if (unit === 'per_trip' || unit === 'fixed' || unit === 'per_ticket') {
         if (duration == null) return { units: 1, ms: 1 };
         const units = Number(duration);
         return { units, ms: units * DAY_MS };
@@ -92,7 +93,7 @@ const measureGap = (start, end, pricingUnit) => {
     const ms = new Date(end).getTime() - new Date(start).getTime();
     if (pricingUnit === 'per_hour') return Math.round((ms / HOUR_MS) * 100) / 100;
     const days = ms / DAY_MS;
-    if (pricingUnit === 'per_trip' || pricingUnit === 'fixed') {
+    if (pricingUnit === 'per_trip' || pricingUnit === 'fixed' || pricingUnit === 'per_ticket') {
         return days >= 1 ? Math.round(days * 100) / 100 : 1;
     }
     return Math.round(days * 100) / 100;
@@ -576,6 +577,7 @@ const searchAdvertisements = async (query, options = {}) => {
 
     const candidates = await populateListing(Advertisement.find(filter)).sort(sortSpec(sort));
     let bookingsByAd = {};
+    let closuresByAd = {};
 
     if (params.startDate) {
         const ids = candidates.map((ad) => ad._id);
@@ -596,15 +598,13 @@ const searchAdvertisements = async (query, options = {}) => {
             ])
             : [[], []];
 
-        const occupied = [
-            ...bookings,
-            ...closures.map((closure) => ({
-                advertisement: closure.advertisement,
-                startDate: closure.startsAt,
-                endDate: closure.endsAt,
-            })),
-        ];
-        bookingsByAd = groupBy(occupied, (booking) => String(booking.advertisement));
+        const closedSlots = closures.map((closure) => ({
+            advertisement: closure.advertisement,
+            startDate: closure.startsAt,
+            endDate: closure.endsAt,
+        }));
+        bookingsByAd = groupBy([...bookings, ...closedSlots], (booking) => String(booking.advertisement));
+        closuresByAd = groupBy(closedSlots, (closure) => String(closure.advertisement));
     }
 
     const availability = {};
@@ -617,7 +617,9 @@ const searchAdvertisements = async (query, options = {}) => {
         if (params.startDate) {
             const slot = matchAvailability(
                 ad,
-                bookingsByAd[String(ad._id)] || [],
+                isTicketListing(ad)
+                    ? (closuresByAd[String(ad._id)] || [])
+                    : (bookingsByAd[String(ad._id)] || []),
                 params.startDate,
                 params.endDate,
                 params.duration

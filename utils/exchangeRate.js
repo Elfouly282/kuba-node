@@ -188,6 +188,9 @@ const MONEY_KEYS = new Set([
     'pricePerHour',
     'pricePerDay',
     'pricePerNight',
+    'listUnit',
+    'listAmount',
+    'ticketsSubtotal',
     'priceBefore',
     'priceAfter',
     'cleaningFee',
@@ -317,6 +320,19 @@ const convertPricingToUsd = async (pricing) => {
     return pricing;
 };
 
+const convertTicketsToUsd = async (tickets, fromCurrency) => {
+    if (!Array.isArray(tickets)) return tickets;
+    const from = normalizeCurrency(fromCurrency) || BASE_CURRENCY;
+    if (from === BASE_CURRENCY) return tickets;
+    const rates = await getRates();
+    if (!rates) return tickets;
+    return tickets.map((ticket) => {
+        const copy = typeof ticket.toObject === 'function' ? ticket.toObject() : { ...ticket };
+        convertTree(copy, BASE_CURRENCY, rates, from);
+        return copy;
+    });
+};
+
 const convertStayToUsd = async (stay, fromCurrency) => {
     if (!stay || typeof stay !== 'object') return stay;
     const from = normalizeCurrency(fromCurrency) || BASE_CURRENCY;
@@ -350,6 +366,10 @@ const convertListingDocToUsd = async (doc) => {
         doc.stay = await convertStayToUsd(doc.stay, from);
         if (typeof doc.markModified === 'function') doc.markModified('stay');
     }
+    if (Array.isArray(doc.tickets) && doc.tickets.length) {
+        doc.tickets = await convertTicketsToUsd(doc.tickets, from);
+        if (typeof doc.markModified === 'function') doc.markModified('tickets');
+    }
     return doc;
 };
 
@@ -372,6 +392,7 @@ module.exports = {
     applyDisplayCurrency,
     convertPricingToUsd,
     convertStayToUsd,
+    convertTicketsToUsd,
     convertListingDocToUsd,
     convertSearchPrice,
     convertFilterPriceToUsd,

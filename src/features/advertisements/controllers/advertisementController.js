@@ -14,10 +14,11 @@ const { searchAdvertisements, isPublicListing } = require('../../search/listingS
 const { attachDetailsHtml } = require('../presentDetails');
 const { normalizeDescriptionHtml } = require('../../../utils/descriptionHtml');
 const { resolveBooking } = require('../../bookings/bookingMode');
+const { normalizeTickets, presentTickets } = require('../ticketOptions');
 const { attachHasRooms } = require('../hasRooms');
 const { findSuggestions } = require('../suggestions');
 const { isAdminApiRequest } = require('../../../utils/activeFilter');
-const { convertPricingToUsd, convertStayToUsd, convertListingDocToUsd, resolveRequestCurrency } = require('../../../../utils/exchangeRate');
+const { convertPricingToUsd, convertStayToUsd, convertTicketsToUsd, convertListingDocToUsd, resolveRequestCurrency } = require('../../../../utils/exchangeRate');
 const { normalizeContactEmail, isValidEmail } = require('../../owner-requests/utils/ownerContactVerification');
 const {
     applyListingMediaFromRequest,
@@ -164,6 +165,7 @@ const formatAdvertisement = (doc, req) => {
     delete obj.policies;
 
     obj.hasRooms = false;
+    obj.tickets = presentTickets(obj.tickets, getImageUrl);
     obj.booking = resolveBooking(obj, { requiresRoom: false });
 
     const locale = req?.locale || 'en';
@@ -589,6 +591,7 @@ exports.create = async (req, res, next) => {
         active: active !== undefined ? (String(active) === 'true' || active === true) : true,
         isFlashSale: req.body.isFlashSale === true || req.body.isFlashSale === 'true',
         stay: await convertStayToUsd(normalizeStay(req.body.stay), incomingCurrency),
+        tickets: await convertTicketsToUsd(normalizeTickets(req.body.tickets) || [], incomingCurrency),
     });
 
     applyListingMediaFromRequest(advertisement, req, 'advertisements');
@@ -669,6 +672,12 @@ exports.update = async (req, res, next) => {
     if (req.body.active !== undefined) advertisement.active = String(req.body.active) === 'true' || req.body.active === true;
     if (req.body.isFlashSale !== undefined) {
         advertisement.isFlashSale = req.body.isFlashSale === true || req.body.isFlashSale === 'true';
+    }
+
+    if (req.body.tickets !== undefined) {
+        const incomingCurrency = req.body['pricing.currency'] || req.body.pricing?.currency || req.body.currency || 'USD';
+        advertisement.tickets = await convertTicketsToUsd(normalizeTickets(req.body.tickets) || [], incomingCurrency);
+        advertisement.markModified('tickets');
     }
 
     if (req.body.stay !== undefined) {

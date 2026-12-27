@@ -32,7 +32,7 @@ const takeVaried = (groups, limit) => {
 
 const findSuggestions = async (adId, query = {}) => {
     const current = await Advertisement.findById(adId)
-        .select('type unitType isHotel city region active status pricing');
+        .select('type unitType isHotel city region active status pricing tickets');
     if (!current || !isPublicListing(current)) return null;
 
     const typeKey = listingTypeKey(current);
@@ -46,7 +46,7 @@ const findSuggestions = async (adId, query = {}) => {
         active: { $ne: false },
         status: { $nin: ['draft', 'pending', 'archived'] },
     })
-        .select('type unitType isHotel city region pricing')
+        .select('type unitType isHotel city region pricing tickets')
         .limit(FETCH_CAP)
         .lean();
 

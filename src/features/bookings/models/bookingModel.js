@@ -77,7 +77,7 @@ const bookingSchema = new mongoose.Schema(
     {
         bookingType: {
             type: String,
-            enum: ['hotel', 'chalet', 'yacht', 'golf_car', 'apartment', 'villa', 'general', 'plan'],
+            enum: ['hotel', 'chalet', 'yacht', 'golf_car', 'apartment', 'villa', 'theme_park', 'general', 'plan'],
             default: 'general',
             index: true,
         },
@@ -95,7 +95,7 @@ const bookingSchema = new mongoose.Schema(
         },
         rentalType: {
             type: String,
-            enum: ['hourly', 'full_day', 'daily', 'per_night', 'per_trip', 'fixed'],
+            enum: ['hourly', 'full_day', 'daily', 'per_night', 'per_trip', 'per_ticket', 'fixed'],
             default: 'per_night',
         },
         user: {
@@ -119,7 +119,7 @@ const bookingSchema = new mongoose.Schema(
         },
         pricingUnit: {
             type: String,
-            enum: ['per_night', 'per_hour', 'per_day', 'per_trip', 'fixed'],
+            enum: ['per_night', 'per_hour', 'per_day', 'per_trip', 'per_ticket', 'fixed'],
             default: 'per_night',
         },
         unitPrice: {

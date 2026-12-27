@@ -216,6 +216,7 @@ const coversWholeDay = (ranges) => ranges.some((range) => range.startTime === '0
 const buildCalendar = ({ fromDay, toDay, blocks, bookings, mode }) => {
     const today = cairoDay(new Date());
     const hourly = mode === 'hourly';
+    const ticketDay = mode === 'ticket';
 
     const days = eachDay(fromDay, toDay).map((date) => {
         if (date < today) {
@@ -256,7 +257,9 @@ const buildCalendar = ({ fromDay, toDay, blocks, bookings, mode }) => {
         });
 
         let status = 'available';
-        if (!hourly) {
+        if (ticketDay) {
+            if (fullClosure || closedHours.length) status = 'closed';
+        } else if (!hourly) {
             if (fullClosure || closedHours.length) status = 'closed';
             else if (nightTaken) status = 'booked';
         } else if (fullClosure || coversWholeDay(closedHours)) {

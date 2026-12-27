@@ -40,6 +40,16 @@ const TRIP_KEYWORDS = [
     'قارب',
     'قوارب',
     'تنقل',
+    'park',
+    'parks',
+    'amusement',
+    'theme',
+    'ticket',
+    'tickets',
+    'ملاهي',
+    'ملاهى',
+    'تذاكر',
+    'دريم',
 ];
 
 const textOf = (category) => `${category?.name || ''} ${category?.nameAr || ''}`.toLowerCase();

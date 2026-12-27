@@ -14,17 +14,20 @@ const {
 const {
     readGuests,
     parseAddOnIds,
+    parseTickets,
     assertCapacity,
     buildQuote,
+    buildTicketQuote,
     presentConfirmation,
 } = require('../quote');
+const { isTicketListing } = require('../../advertisements/ticketOptions');
 const { presentReceiptLine } = require('../../../../utils/localize');
 const {
     loadCancellationPolicy,
     snapshotCancellationPolicy,
     freeCancellationDaysFromRules,
 } = require('../../policies/policyService');
-const { DATE_ONLY, cairoDay, zonedDate } = require('../cairoTime');
+const { DATE_ONLY, cairoDay, zonedDate, dayBounds } = require('../cairoTime');
 const {
     findOverlappingClosure,
     listUpcomingBlocks,
@@ -45,6 +48,7 @@ const RENTAL_TYPE_BY_UNIT = {
     per_day: 'daily',
     per_night: 'per_night',
     per_trip: 'per_trip',
+    per_ticket: 'per_ticket',
     fixed: 'fixed',
 };
 
@@ -95,7 +99,21 @@ const parseHourlySameDay = ({ day, startTime, endTime, durationRaw, hasDuration 
     return assertFutureRange(start, end);
 };
 
+const parseTicketDay = (input = {}) => {
+    const day = text(input.date || input.bookingDate)
+        || (isDateOnly(text(input.startDate)) ? text(input.startDate) : '')
+        || (isDateOnly(text(input.visitDate)) ? text(input.visitDate) : '');
+    if (!day) throw new APIError('validation.ticketDateRequired', 400);
+
+    const bounds = dayBounds(day);
+    if (!bounds.start || !bounds.end) throw new APIError('validation.invalidDateRange', 400);
+    if (bounds.end <= new Date()) throw new APIError('validation.startDateInPast', 400);
+    return { start: bounds.start, end: bounds.end };
+};
+
 const parseDates = (input = {}, pricingUnit) => {
+    if (pricingUnit === 'per_ticket') return parseTicketDay(input);
+
     const hourly = pricingUnit === 'per_hour';
     const startTime = text(input.startTime);
     const endTime = text(input.endTime);
@@ -216,7 +234,35 @@ const chargedRate = (source, pricingUnit) => {
     return finalPrice;
 };
 
-const calculatePrice = async ({ ad, room, start, end, addOnIds = [], guests = { adults: 1, children: 0, rooms: 1 }, freeCancellationDays }) => {
+const calculatePrice = async ({ ad, room, start, end, addOnIds = [], tickets = [], guests = { adults: 1, children: 0, rooms: 1 }, freeCancellationDays }) => {
+    if (!room && isTicketListing(ad)) {
+        let daysBefore = freeCancellationDays;
+        if (daysBefore === undefined) {
+            const policy = await loadCancellationPolicy();
+            daysBefore = freeCancellationDaysFromRules(policy.rules);
+        }
+        const quote = buildTicketQuote({
+            ad,
+            tickets,
+            currency: ad.pricing?.currency || 'USD',
+            addOnIds,
+            guests,
+            start,
+            freeCancellationDays: daysBefore,
+        });
+        return {
+            bookingType: getBookingType(ad),
+            rentalType: 'per_ticket',
+            pricingUnit: 'per_ticket',
+            duration: quote.duration,
+            minDuration: 1,
+            unitPrice: quote.unitPrice,
+            totalPrice: quote.total,
+            currency: quote.currency,
+            quote,
+        };
+    }
+
     const source = room || ad;
     const pricingUnit = source.pricing?.pricingUnit || 'per_night';
     const unitPrice = chargedRate(source, pricingUnit);
@@ -273,6 +319,7 @@ const isBookableDuring = async (ad, start, end) => {
     if (!ad || ad.isHotel) return true;
     const closure = await findOverlappingClosure({ ad, room: null, start, end });
     if (closure) return false;
+    if (isTicketListing(ad)) return true;
     return !(await isSlotTaken({ ad, room: null, start, end }));
 };
 
@@ -450,7 +497,8 @@ const planItemsForSave = async (plan) => {
  */
 const prepareBooking = async (input) => {
     const { ad, room } = await findBookable(input);
-    const pricingUnit = (room || ad).pricing?.pricingUnit || 'per_night';
+    const ticketListing = !room && isTicketListing(ad);
+    const pricingUnit = ticketListing ? 'per_ticket' : ((room || ad).pricing?.pricingUnit || 'per_night');
     const { start, end } = parseDates(input, pricingUnit);
     const guests = readGuests(input);
     assertCapacity(room, guests);
@@ -460,6 +508,7 @@ const prepareBooking = async (input) => {
         start,
         end,
         addOnIds: parseAddOnIds(input),
+        tickets: ticketListing ? parseTickets(input) : [],
         guests,
     });
 
@@ -471,7 +520,7 @@ const prepareBooking = async (input) => {
     }
 
     const closure = await findOverlappingClosure({ ad, room, start, end });
-    const taken = await isSlotTaken({ ad, room, start, end });
+    const taken = ticketListing ? false : await isSlotTaken({ ad, room, start, end });
     const available = !closure && !taken;
 
     return {
