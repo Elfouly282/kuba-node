@@ -104,6 +104,7 @@ function render() {
       <div>
         <h1>${esc(ad.title || 'دريم بارك القاهرة')}</h1>
         <p class="place">${esc(place)}</p>
+        <p class="app-note">الحجز ده من تطبيق كوبا تورز. التذكرة هتوصلك على حسابك في الأبلكيشن.</p>
         <div class="chips">
           <span class="chip">${esc(hours)}</span>
           <span class="chip">الأطفال أقل من 3 سنين مجانًا</span>
@@ -247,8 +248,8 @@ function renderSummary() {
       <div class="line"><span>${esc(line.label)}${line.quantity ? ` × ${line.quantity}` : ''}</span><strong>${money(line.amount)}</strong></div>
     `).join('')}
     <div class="total"><span>الإجمالي</span><span>${total}</span></div>
-    <button class="book" id="book-btn" ${empty || !state.quote ? 'disabled' : ''}>احجز التذاكر</button>
-    <p class="note" id="book-note">الدفع عند الوصول. الأطفال أقل من 3 سنين دخولهم مجاني.</p>
+    <button class="book" id="book-btn" ${empty || !state.quote ? 'disabled' : ''}>احجز من كوبا تورز</button>
+    <p class="note" id="book-note">الدفع عند الوصول من خلال حجزك في تطبيق كوبا تورز.</p>
   `;
   if (box) {
     box.innerHTML = html;
@@ -296,7 +297,7 @@ async function book() {
   const note = document.getElementById('book-note');
   const token = localStorage.getItem('token') || localStorage.getItem('kuba_token') || '';
   if (!token) {
-    if (note) note.textContent = 'السعر ظاهر. عشان تحفظ الحجز سجّل دخول الأول.';
+    if (note) note.textContent = 'السعر ظاهر. سجّل دخولك في تطبيق كوبا تورز عشان تحفظ الحجز.';
     return;
   }
   const tickets = Object.entries(state.qty)
@@ -325,7 +326,7 @@ async function book() {
     return;
   }
   const reference = body.data?.booking?.reference || body.data?.booking?.confirmation?.reference || '';
-  if (note) note.outerHTML = `<div class="ok">تم الحجز. رقم الحجز: ${esc(reference || 'تم الحفظ')}</div>`;
+  if (note) note.outerHTML = `<div class="ok">تم الحجز من تطبيق كوبا تورز. رقم الحجز: ${esc(reference || 'تم الحفظ')}</div>`;
 }
 
 loadListing().catch((error) => {
