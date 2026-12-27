@@ -4289,7 +4289,7 @@
                 "data"
               ]
             },
-            "description": "Public. Returns every published listing that has coordinates, for Google Maps markers. Each item has id, title, image, latitude, and longitude."
+            "description": "Public. Returns every published app listing for Google Maps markers. Each item has id, title, image, latitude, and longitude. If a listing has no pin, the region or city center is used."
           }
         }
       ]

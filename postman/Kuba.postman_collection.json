@@ -3887,7 +3887,7 @@
                 "data"
               ]
             },
-            "description": "Public. Returns every published listing that has coordinates, for Google Maps markers. Each item has id, title, image, latitude, and longitude. Title follows Accept-Language (ar or en).",
+            "description": "Public. Returns every published app listing for Google Maps markers. Each item has id, title, image, latitude, and longitude. If a listing has no pin, the region or city center is used. Title follows Accept-Language (ar or en).",
             "auth": {
               "type": "noauth"
             }
@@ -3904,7 +3904,7 @@
                   "  try { pm.environment.set(key, String(value)); } catch (_) {}",
                   "};",
                   "const res = pm.response.json();",
-                  "pm.test(\"map data returns listing markers\", function () {",
+                  "pm.test(\"map data returns every app listing\", function () {",
                   "  pm.expect(pm.response.code).to.eql(200);",
                   "  pm.expect(Array.isArray(res.data && res.data.advertisements)).to.eql(true);",
                   "  pm.expect(res.results).to.eql(res.data.advertisements.length);",
@@ -3912,8 +3912,8 @@
                   "    pm.expect(item.id).to.be.ok;",
                   "    pm.expect(item.title).to.be.a(\"string\");",
                   "    pm.expect(item.image).to.be.a(\"string\");",
-                  "    pm.expect(item.latitude).to.be.a(\"number\");",
-                  "    pm.expect(item.longitude).to.be.a(\"number\");",
+                  "    pm.expect(item.latitude === null || typeof item.latitude === \"number\").to.eql(true);",
+                  "    pm.expect(item.longitude === null || typeof item.longitude === \"number\").to.eql(true);",
                   "  });",
                   "});",
                   "const first = res.data && res.data.advertisements && res.data.advertisements[0];",

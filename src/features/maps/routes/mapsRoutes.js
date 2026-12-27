@@ -18,6 +18,31 @@ const listingTitle = (ad, locale) => (
     locale === 'ar' ? (ad.titleAr || ad.title || '') : (ad.title || ad.titleAr || '')
 );
 
+const readCoord = (value) => {
+    if (value === null || value === undefined || value === '') return null;
+    const number = Number(value);
+    return Number.isFinite(number) ? number : null;
+};
+
+const readPair = (latitudeValue, longitudeValue) => {
+    const latitude = readCoord(latitudeValue);
+    const longitude = readCoord(longitudeValue);
+    if (latitude === null || longitude === null) return null;
+    if (latitude < -90 || latitude > 90 || longitude < -180 || longitude > 180) return null;
+    return { latitude, longitude };
+};
+
+const zoneCenter = (zone) => {
+    if (!zone || typeof zone !== 'object') return null;
+    return readPair(zone.center?.latitude, zone.center?.longitude);
+};
+
+const listingCoordinates = (ad) => (
+    readPair(ad.latitude, ad.longitude)
+    || zoneCenter(ad.region)
+    || zoneCenter(ad.city)
+);
+
 router.get('/config', (_req, res) => {
     const apiKey = String(process.env.GOOGLE_MAPS_API_KEY || '').trim();
     return SuccessResponse.ok(res, {
@@ -42,25 +67,21 @@ router.get('/data', async (req, res, next) => {
         const ads = await Advertisement.find({
             active: { $ne: false },
             status: { $nin: PUBLIC_EXCLUDED_STATUSES },
-            latitude: { $ne: null },
-            longitude: { $ne: null },
         })
-            .select('title titleAr image latitude longitude')
+            .select('title titleAr image latitude longitude city region')
+            .populate('city', 'center')
+            .populate('region', 'center')
             .lean();
 
-        const advertisements = [];
-        ads.forEach((ad) => {
-            const latitude = Number(ad.latitude);
-            const longitude = Number(ad.longitude);
-            if (!Number.isFinite(latitude) || !Number.isFinite(longitude)) return;
-
-            advertisements.push({
+        const advertisements = ads.map((ad) => {
+            const coordinates = listingCoordinates(ad);
+            return {
                 id: ad._id,
                 title: listingTitle(ad, locale),
                 image: ad.image ? (getImageUrl(ad.image) || '') : '',
-                latitude,
-                longitude,
-            });
+                latitude: coordinates?.latitude ?? null,
+                longitude: coordinates?.longitude ?? null,
+            };
         });
 
         return SuccessResponse.ok(res, {
