@@ -20,7 +20,7 @@
       "key": "baseUrl",
       "value": "https://kuba-app.com/api/v1",
       "type": "string",
-      "description": "Production: https://kuba-app.com/api/v1 | Local: http://localhost:3000/api/v1"
+      "description": "https://kuba-app.com/api/v1"
     },
     {
       "key": "token",
@@ -117,6 +117,27 @@
       "key": "reviewId",
       "value": "",
       "type": "string"
+    },
+    {
+      "key": "ticketId",
+      "value": "",
+      "type": "string",
+      "description": "Ticket id from the listing",
+      "enabled": true
+    },
+    {
+      "key": "familyTicketId",
+      "value": "",
+      "type": "string",
+      "description": "Family ticket id",
+      "enabled": true
+    },
+    {
+      "key": "ownerRequestId",
+      "value": "",
+      "type": "string",
+      "description": "Additional listing request id",
+      "enabled": true
     }
   ],
   "item": [
@@ -780,6 +801,45 @@
             },
             "description": "Map pins for listings. Public callers see published listings. Dashboard users can also plot listings from GET /admin/advertisements?limit=all."
           }
+        },
+        {
+          "name": "Update Theme Park Tickets",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/admin/advertisements/:id",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "advertisements",
+                ":id"
+              ],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "{{advertisementId}}"
+                }
+              ]
+            },
+            "description": "كتالوج تذاكر مدينة الملاهي. الأسعار USD. ابعت id للتذكرة الموجودة.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"pricingUnit\": \"per_ticket\",\n  \"tickets\": [\n    {\n      \"id\": \"{{ticketId}}\",\n      \"title\": \"Silver Ticket\",\n      \"titleAr\": \"تذكرة سيلفر\",\n      \"audience\": \"adult\",\n      \"basePrice\": 5.57,\n      \"maxPerBooking\": 10,\n      \"minAge\": 3,\n      \"active\": true,\n      \"order\": 1\n    }\n  ],\n  \"stay\": {\n    \"checkInTime\": \"10:00\",\n    \"checkOutTime\": \"19:00\",\n    \"freeCancellationDays\": 1,\n    \"addOns\": [\n      {\n        \"title\": \"Entering Dream Zoo\",\n        \"price\": 0.93,\n        \"category\": \"extra\",\n        \"active\": true\n      }\n    ]\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
         }
       ]
     },
@@ -1102,6 +1162,106 @@
               ]
             },
             "description": "يمسح فترة إغلاق واحدة. الموعد يرجع يظهر متاح لو مفيش حجز عليه."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Additional Listings",
+      "description": "صاحب الحساب يقدّم إعلان إضافي. الطلب pending لحد موافقة الأدمن.",
+      "item": [
+        {
+          "name": "List My Listing Requests",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/admin/register-as-owner/mine",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "register-as-owner",
+                "mine"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Submit Additional Listing",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const id = pm.response.json()?.data?.request?.id;",
+                  "if (id) pm.collectionVariables.set('ownerRequestId', String(id));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/admin/register-as-owner/mine",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "register-as-owner",
+                "mine"
+              ]
+            },
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "title",
+                  "value": "New listing",
+                  "type": "text"
+                },
+                {
+                  "key": "category",
+                  "value": "{{categoryId}}",
+                  "type": "text"
+                },
+                {
+                  "key": "unitType",
+                  "value": "{{unitTypeId}}",
+                  "type": "text"
+                },
+                {
+                  "key": "pricing[basePrice]",
+                  "value": "8",
+                  "type": "text"
+                },
+                {
+                  "key": "pricing[pricingUnit]",
+                  "value": "per_ticket",
+                  "type": "text"
+                },
+                {
+                  "key": "pricing[currency]",
+                  "value": "USD",
+                  "type": "text"
+                },
+                {
+                  "key": "tickets",
+                  "value": "[{\"title\":\"Adult Ticket\",\"audience\":\"adult\",\"basePrice\":8}]",
+                  "type": "text"
+                },
+                {
+                  "key": "image",
+                  "type": "file",
+                  "src": []
+                }
+              ]
+            },
+            "description": "form-data. مطلوب title و category. tickets JSON لمدينة الملاهي."
           }
         }
       ]

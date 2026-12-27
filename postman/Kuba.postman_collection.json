@@ -10,7 +10,7 @@
       "key": "baseUrl",
       "value": "https://kuba-app.com/api/v1",
       "type": "string",
-      "description": "API base URL (Production: https://kuba-app.com/api/v1 | Local: http://localhost:3000/api/v1)"
+      "description": "API base URL: https://kuba-app.com/api/v1"
     },
     {
       "key": "token",
@@ -89,6 +89,41 @@
       "value": "",
       "type": "string",
       "description": "Review id"
+    },
+    {
+      "key": "dreamParkId",
+      "value": "6b30da9ddfcb0bfca2ada81e",
+      "type": "string",
+      "description": "Dream Park Cairo",
+      "enabled": true
+    },
+    {
+      "key": "ticketId",
+      "value": "6b30e3c54c64077335ced04b",
+      "type": "string",
+      "description": "Silver Ticket id",
+      "enabled": true
+    },
+    {
+      "key": "familyTicketId",
+      "value": "6b30e3c54c64077335ced04e",
+      "type": "string",
+      "description": "Family Ticket id",
+      "enabled": true
+    },
+    {
+      "key": "addOnId",
+      "value": "6b30e3c54c64077335ced04f",
+      "type": "string",
+      "description": "Dream Park add-on id",
+      "enabled": true
+    },
+    {
+      "key": "visitDate",
+      "value": "2027-01-15",
+      "type": "string",
+      "description": "Ticket visit day YYYY-MM-DD",
+      "enabled": true
     }
   ],
   "item": [
@@ -1529,6 +1564,57 @@
                   "  if (id) persistVar(\"advertisementId\", id);",
                   "  const ownerId = first.owner && (first.owner.id || first.owner._id);",
                   "  if (ownerId) persistVar(\"ownerId\", ownerId);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Search Theme Parks",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/search?type=theme_park&limit=20",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "search"
+              ],
+              "query": [
+                {
+                  "key": "type",
+                  "value": "theme_park",
+                  "description": "Theme park / Dream Park listings. pricingUnit=per_ticket."
+                },
+                {
+                  "key": "limit",
+                  "value": "20"
+                }
+              ]
+            },
+            "description": "Public. Theme park listings. Each result has booking.mode=ticket, requiresTicket=true, and tickets[]. Open Get One Advertisement, then Bookings > Check Tickets."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const list = pm.response.json()?.data?.advertisements || [];",
+                  "const first = Array.isArray(list) ? list[0] : null;",
+                  "if (first) {",
+                  "  const id = first.id || first._id;",
+                  "  pm.collectionVariables.set('dreamParkId', String(id));",
+                  "  pm.collectionVariables.set('advertisementId', String(id));",
+                  "  const tickets = first.tickets || [];",
+                  "  if (tickets[0]) pm.collectionVariables.set('ticketId', String(tickets[0].id || tickets[0]._id));",
+                  "  const family = tickets.find((item) => item.audience === 'family');",
+                  "  if (family) pm.collectionVariables.set('familyTicketId', String(family.id || family._id));",
+                  "  const addOn = first.stay && first.stay.addOns && first.stay.addOns[0];",
+                  "  if (addOn) pm.collectionVariables.set('addOnId', String(addOn.id || addOn._id));",
                   "}"
                 ]
               }
@@ -3391,10 +3477,108 @@
                   "value": "<ADDON_ID>",
                   "description": "Comma-separated add-on ids from quote.availableAddOns. Same ids must be sent to Create.",
                   "disabled": true
+                },
+                {
+                  "key": "date",
+                  "value": "{{visitDate}}",
+                  "description": "Ticket only. Visit day YYYY-MM-DD. startDate date-only also works.",
+                  "disabled": true
+                },
+                {
+                  "key": "tickets",
+                  "value": "{{ticketId}}:2,{{familyTicketId}}:1",
+                  "description": "Ticket only. id:quantity pairs, or JSON.",
+                  "disabled": true
                 }
               ]
             },
-            "description": "Public. Same pricing as Create Booking, without saving. `totalPrice` and `quote.total` are the amount every step must show (review, meals, payment, confirmation). `quote.lines` is the breakdown: room, discount, cleaning, service fee, VAT, selected add-ons. Pass `adults` and `addOns` (comma-separated ids) to preview the meals step. `paymentMethods` lists the active methods. Pay on arrival (`on_arrival`) is always included. A platform appears only after an admin adds it. `cancellationPolicy` is the app-wide cancellation and refund text."
+            "description": "Public. Same pricing as Create Booking, without saving. `totalPrice` and `quote.total` are the amount every step must show (review, meals, payment, confirmation). `quote.lines` is the breakdown: room, discount, cleaning, service fee, VAT, selected add-ons. Pass `adults` and `addOns` (comma-separated ids) to preview the meals step. `paymentMethods` lists the active methods. Pay on arrival (`on_arrival`) is always included. A platform appears only after an admin adds it. `cancellationPolicy` is the app-wide cancellation and refund text. For a theme park send date and tickets (id:quantity). quote.selectedTickets and quote.availableTickets are the ticket step."
+          }
+        },
+        {
+          "name": "2b. Check Tickets (تسعير تذاكر دريم بارك)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/bookings/check?advertisement={{dreamParkId}}&date={{visitDate}}&tickets={{ticketId}}:2,{{familyTicketId}}:1&addOns={{addOnId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "bookings",
+                "check"
+              ],
+              "query": [
+                {
+                  "key": "advertisement",
+                  "value": "{{dreamParkId}}"
+                },
+                {
+                  "key": "date",
+                  "value": "{{visitDate}}",
+                  "description": "Visit day YYYY-MM-DD"
+                },
+                {
+                  "key": "tickets",
+                  "value": "{{ticketId}}:2,{{familyTicketId}}:1",
+                  "description": "id:quantity, comma-separated. JSON is also accepted."
+                },
+                {
+                  "key": "addOns",
+                  "value": "{{addOnId}}",
+                  "description": "Optional add-on ids from stay.addOns"
+                }
+              ]
+            },
+            "description": "Public. Theme park quote. Send one visit day and ticket quantities. Nothing is saved. totalPrice is the amount the review, payment, and confirmation screens must show. quote.selectedTickets lists the chosen passes."
+          }
+        },
+        {
+          "name": "3d. Create Ticket Booking (حجز تذاكر)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const booking = pm.response.json()?.data?.booking;",
+                  "if (booking) pm.collectionVariables.set('bookingId', booking.id || booking._id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/bookings",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "bookings"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"advertisement\": \"{{dreamParkId}}\",\n  \"date\": \"{{visitDate}}\",\n  \"tickets\": [\n    {\n      \"id\": \"{{ticketId}}\",\n      \"quantity\": 2\n    },\n    {\n      \"id\": \"{{familyTicketId}}\",\n      \"quantity\": 1\n    }\n  ],\n  \"addOns\": [\n    \"{{addOnId}}\"\n  ],\n  \"guestDetails\": {\n    \"adults\": 2,\n    \"children\": 2,\n    \"bookingFor\": \"me\",\n    \"email\": \"nadia.hassan@example.com\",\n    \"phoneCountryCode\": \"+20\",\n    \"phone\": \"1258966\",\n    \"firstName\": \"Nadia\",\n    \"lastName\": \"Hassan\"\n  },\n  \"paymentMethod\": \"on_arrival\",\n  \"acceptedTerms\": true,\n  \"notes\": \"\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Requires login. Saves a ticket booking for one visit day. The server recalculates the quote. Status stays pending / unpaid until the owner confirms."
           }
         },
         {
@@ -3625,6 +3809,119 @@
             },
             "description": "Requires login. Only pending or confirmed bookings can be cancelled. The slot becomes free again."
           }
+        }
+      ]
+    },
+    {
+      "name": "Maps",
+      "description": "Google Maps helpers for the mobile app. Config returns the Maps key, data returns listing markers, and resolve extracts coordinates from a Google Maps URL.",
+      "item": [
+        {
+          "name": "Maps Config",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/maps/config",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "maps",
+                "config"
+              ]
+            },
+            "description": "Public. enabled is true when a Google Maps key is configured on the server.",
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        },
+        {
+          "name": "Resolve Map URL",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/maps/resolve",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "maps",
+                "resolve"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"url\": \"https://www.google.com/maps?q=29.9668,30.9326\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Public. Resolves a Google Maps URL to latitude and longitude.",
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        },
+        {
+          "name": "Map Data",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/maps/data",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "maps",
+                "data"
+              ]
+            },
+            "description": "Public. Returns every published listing that has coordinates, for Google Maps markers. Each item has id, title, image, latitude, and longitude. Title follows Accept-Language (ar or en).",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const persistVar = function (key, value) {",
+                  "  if (!value) return;",
+                  "  pm.collectionVariables.set(key, String(value));",
+                  "  try { pm.environment.set(key, String(value)); } catch (_) {}",
+                  "};",
+                  "const res = pm.response.json();",
+                  "pm.test(\"map data returns listing markers\", function () {",
+                  "  pm.expect(pm.response.code).to.eql(200);",
+                  "  pm.expect(Array.isArray(res.data && res.data.advertisements)).to.eql(true);",
+                  "  pm.expect(res.results).to.eql(res.data.advertisements.length);",
+                  "  (res.data.advertisements || []).forEach(function (item) {",
+                  "    pm.expect(item.id).to.be.ok;",
+                  "    pm.expect(item.title).to.be.a(\"string\");",
+                  "    pm.expect(item.image).to.be.a(\"string\");",
+                  "    pm.expect(item.latitude).to.be.a(\"number\");",
+                  "    pm.expect(item.longitude).to.be.a(\"number\");",
+                  "  });",
+                  "});",
+                  "const first = res.data && res.data.advertisements && res.data.advertisements[0];",
+                  "if (first && first.id) persistVar(\"advertisementId\", first.id);"
+                ]
+              }
+            }
+          ]
         }
       ]
     },

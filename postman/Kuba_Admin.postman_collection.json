@@ -20,7 +20,7 @@
       "key": "baseUrl",
       "value": "https://kuba-app.com/api/v1",
       "type": "string",
-      "description": "Production: https://kuba-app.com/api/v1 | Local: http://localhost:3000/api/v1"
+      "description": "https://kuba-app.com/api/v1"
     },
     {
       "key": "token",
@@ -4269,6 +4269,27 @@
               ]
             },
             "description": "Public. Follows Google Maps short links and returns latitude/longitude when they can be extracted."
+          }
+        },
+        {
+          "name": "Map Data",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/maps/data",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "maps",
+                "data"
+              ]
+            },
+            "description": "Public. Returns every published listing that has coordinates, for Google Maps markers. Each item has id, title, image, latitude, and longitude."
           }
         }
       ]
