@@ -42,7 +42,7 @@ window.KUBA_UI_PHRASES = {
     'بيانات الإعلان': 'Listing details',
     'موقع الإعلان': 'Listing location',
     'موقع الإعلان على الخريطة': 'Listing location on the map',
-    'حدد الموقع على الخريطة أو الصق رابط الإعلان، ثم احفظ.': 'Pick the location on the map or paste the listing link, then save.',
+    'حدد الموقع على الخريطة، ثم احفظ.': 'Pick the location on the map, then save.',
     'حفظ الموقع': 'Save location',
     'تم حفظ موقع الإعلان بنجاح': 'Listing location saved',
     'جاري تحميل الخريطة...': 'Loading the map...',

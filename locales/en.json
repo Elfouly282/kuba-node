@@ -179,7 +179,6 @@
         "conversationNotFound": "Conversation not found.",
         "listingHasNoOwner": "This listing has no owner, so a chat cannot be started.",
         "cannotChatSelf": "You cannot start a chat with your own listing.",
-        "invalidOwnerId": "Invalid owner ID.",
         "ownerNotFound": "Owner not found."
     },
     "validation": {

@@ -3990,7 +3990,7 @@ function promptQuickCityCircleZone() {
     showToast(`تم رسم دائرة بنصف قطر ${radiusKm} كم بنجاح (${numPoints} نقطة)`, 'success');
 }
 
-async function goToCityCoordinates() {
+function goToCityCoordinates() {
     const latInput = document.getElementById('city-nav-latitude');
     const lngInput = document.getElementById('city-nav-longitude');
     if (!latInput || !lngInput) return;
@@ -3998,9 +3998,9 @@ async function goToCityCoordinates() {
     let latVal = latInput.value.trim();
     let lngVal = lngInput.value.trim();
 
-    const parsed = await resolveCoordsFromPastedLink(`${latVal}, ${lngVal}`)
-        || await resolveCoordsFromPastedLink(latVal)
-        || await resolveCoordsFromPastedLink(lngVal);
+    const parsed = parseCoordsString(`${latVal}, ${lngVal}`)
+        || parseCoordsString(latVal)
+        || parseCoordsString(lngVal);
     if (parsed) {
         latInput.value = parsed.lat;
         lngInput.value = parsed.lng;
@@ -4011,7 +4011,7 @@ async function goToCityCoordinates() {
         }
         showToast(`📍 تم الانتقال لموقع الإحداثيات: ${parsed.lat}, ${parsed.lng}`, 'success');
     } else {
-        showToast('يرجى إدخال خط عرض وطول صحيحين أو رابط موقع', 'error');
+        showToast('يرجى إدخال خط عرض وطول صحيحين', 'error');
     }
 }
 
@@ -6502,8 +6502,6 @@ let currentFullscreenMapType = null;
 
 function parseCoordsString(str) {
     if (!str || typeof str !== 'string') return null;
-    const fromUrl = coordinatesFromPastedLink(str);
-    if (fromUrl) return fromUrl;
     const cleaned = str.trim().replace(/[^\d.,\s-]/g, ' ');
     const parts = cleaned.split(/[\s,]+/).filter(Boolean).map(Number);
     if (parts.length >= 2) {
@@ -6516,102 +6514,17 @@ function parseCoordsString(str) {
     return null;
 }
 
-function coordinatesFromPastedLink(value) {
-    const raw = String(value || '');
-    const patterns = [
-        { re: /!3d(-?\d{1,3}(?:\.\d+)?)!4d(-?\d{1,3}(?:\.\d+)?)/, swap: false },
-        { re: /!2d(-?\d{1,3}(?:\.\d+)?)!3d(-?\d{1,3}(?:\.\d+)?)/, swap: true },
-        { re: /@(-?\d{1,3}(?:\.\d+)?),\s*(-?\d{1,3}(?:\.\d+)?)/, swap: false },
-        { re: /[?&](?:q|ll|query|destination|center)=(-?\d{1,3}(?:\.\d+)?),\s*(-?\d{1,3}(?:\.\d+)?)/i, swap: false },
-    ];
-    for (let i = 0; i < patterns.length; i += 1) {
-        const match = raw.match(patterns[i].re);
-        if (!match) continue;
-        const lat = Number(patterns[i].swap ? match[2] : match[1]);
-        const lng = Number(patterns[i].swap ? match[1] : match[2]);
-        if (!isNaN(lat) && !isNaN(lng) && lat >= -90 && lat <= 90 && lng >= -180 && lng <= 180) {
-            return { lat: Number(lat.toFixed(6)), lng: Number(lng.toFixed(6)) };
-        }
-    }
-    return null;
-}
-
-function looksLikeHttpUrl(value) {
-    return /^https?:\/\//i.test(String(value || '').trim());
-}
-
-async function resolveCoordsFromPastedLink(value) {
-    const raw = String(value || '').trim();
-    if (!raw) return null;
-    const local = parseCoordsString(raw);
-    if (local) return { ...local, mapUrl: looksLikeHttpUrl(raw) ? raw : '' };
-    if (!looksLikeHttpUrl(raw)) return null;
-
-    try {
-        const res = await apiFetch('/api/v1/maps/resolve', {
-            method: 'POST',
-            body: JSON.stringify({ url: raw }),
-            silent: true,
-        });
-        const lat = Number(res?.data?.latitude);
-        const lng = Number(res?.data?.longitude);
-        if (!isNaN(lat) && !isNaN(lng) && lat >= -90 && lat <= 90 && lng >= -180 && lng <= 180) {
-            return {
-                lat: Number(lat.toFixed(6)),
-                lng: Number(lng.toFixed(6)),
-                mapUrl: res?.data?.mapUrl || raw,
-            };
-        }
-    } catch (_) {}
-    return null;
-}
-
-function fillAdMapUrlField(mapUrl) {
-    const input = document.getElementById('ad-modal-map-url');
-    if (input && mapUrl) input.value = mapUrl;
-}
-
-async function applyAdLocationLink(raw, { silentEmpty = false } = {}) {
-    const text = String(raw || '').trim();
-    if (!text) {
-        if (!silentEmpty) showToast(state.lang === 'ar' ? 'الصق رابط الإعلان أو خرائط جوجل' : 'Paste the listing or Google Maps link', 'error');
-        return false;
-    }
-
-    showToast(state.lang === 'ar' ? 'جاري استخراج الموقع من الرابط...' : 'Extracting location from the link...', 'info');
-    const parsed = await resolveCoordsFromPastedLink(text);
-    if (!parsed) {
-        showToast(state.lang === 'ar' ? 'تعذر قراءة خط العرض والطول من هذا الرابط' : 'Could not read latitude and longitude from this link', 'error');
-        return false;
-    }
-
+function handleAdCoordPaste(e) {
+    const text = (e.clipboardData || window.clipboardData)?.getData('text');
+    if (!text) return;
+    const parsed = parseCoordsString(text);
+    if (!parsed) return;
+    e.preventDefault();
     const latInput = document.getElementById('ad-modal-latitude');
     const lngInput = document.getElementById('ad-modal-longitude');
     if (latInput) latInput.value = parsed.lat;
     if (lngInput) lngInput.value = parsed.lng;
-    fillAdMapUrlField(parsed.mapUrl || (looksLikeHttpUrl(text) ? text : ''));
-    initAdMapPicker();
-    setAdMapCoordinates(parsed.lat, parsed.lng, true);
-    if (adMapInstance) {
-        adMapInstance.setView([parsed.lat, parsed.lng], 17);
-        addMapPulseEffect(adMapInstance, parsed.lat, parsed.lng);
-    }
-    showToast(`📍 تم تحديد الموقع: ${parsed.lat}, ${parsed.lng}`, 'success');
-    return true;
-}
-
-async function applyAdMapUrlFromInput() {
-    const input = document.getElementById('ad-modal-map-url');
-    return applyAdLocationLink(input?.value || '');
-}
-
-async function handleAdCoordPaste(e) {
-    const text = (e.clipboardData || window.clipboardData)?.getData('text');
-    if (!text) return;
-    if (looksLikeHttpUrl(text) || coordinatesFromPastedLink(text) || parseCoordsString(text)) {
-        e.preventDefault();
-        await applyAdLocationLink(text);
-    }
+    applyAdCoordinatesFromInputs();
 }
 
 function applyAdCoordinatesFromInputs() {
@@ -6636,18 +6549,13 @@ function applyAdCoordinatesFromInputs() {
         return;
     }
 
-    const linkCandidate = latVal || lngVal;
-    if (looksLikeHttpUrl(linkCandidate)) {
-        applyAdLocationLink(linkCandidate);
-        return;
-    }
     showToast('يرجى إدخال خط عرض وطول صحيحين (مثال: 30.044420 و 31.235712)', 'error');
 }
 
-async function handleRegionCoordPaste(e) {
+function handleRegionCoordPaste(e) {
     const text = (e.clipboardData || window.clipboardData)?.getData('text');
     if (!text) return;
-    const parsed = await resolveCoordsFromPastedLink(text);
+    const parsed = parseCoordsString(text);
     if (parsed) {
         e.preventDefault();
         const latInput = document.getElementById('region-nav-latitude');
@@ -6663,10 +6571,10 @@ async function handleRegionCoordPaste(e) {
     }
 }
 
-async function handleCityCoordPaste(e) {
+function handleCityCoordPaste(e) {
     const text = (e.clipboardData || window.clipboardData)?.getData('text');
     if (!text) return;
-    const parsed = await resolveCoordsFromPastedLink(text);
+    const parsed = parseCoordsString(text);
     if (parsed) {
         e.preventDefault();
         const latInput = document.getElementById('city-nav-latitude');
@@ -6682,24 +6590,7 @@ async function handleCityCoordPaste(e) {
     }
 }
 
-async function applyOwnerLocationLink(raw) {
-    const parsed = await resolveCoordsFromPastedLink(raw);
-    if (!parsed) {
-        showToast(state.lang === 'ar' ? 'تعذر قراءة خط العرض والطول من هذا الرابط' : 'Could not read latitude and longitude from this link', 'error');
-        return false;
-    }
-    const mapInput = document.getElementById('owner-form-map-url');
-    if (mapInput && (parsed.mapUrl || looksLikeHttpUrl(raw))) mapInput.value = parsed.mapUrl || raw;
-    setOwnerMapCoordinates(parsed.lat, parsed.lng, true);
-    if (state.ownerMapInstance) {
-        state.ownerMapInstance.setView([parsed.lat, parsed.lng], 17);
-        addMapPulseEffect(state.ownerMapInstance, parsed.lat, parsed.lng);
-    }
-    showToast(`📍 تم تحديد الموقع: ${parsed.lat}, ${parsed.lng}`, 'success');
-    return true;
-}
-
-async function goToRegionCoordinates() {
+function goToRegionCoordinates() {
     const latInput = document.getElementById('region-nav-latitude');
     const lngInput = document.getElementById('region-nav-longitude');
     if (!latInput || !lngInput) return;
@@ -6707,9 +6598,9 @@ async function goToRegionCoordinates() {
     let latVal = latInput.value.trim();
     let lngVal = lngInput.value.trim();
 
-    const parsed = await resolveCoordsFromPastedLink(`${latVal}, ${lngVal}`)
-        || await resolveCoordsFromPastedLink(latVal)
-        || await resolveCoordsFromPastedLink(lngVal);
+    const parsed = parseCoordsString(`${latVal}, ${lngVal}`)
+        || parseCoordsString(latVal)
+        || parseCoordsString(lngVal);
     if (parsed) {
         latInput.value = parsed.lat;
         lngInput.value = parsed.lng;
@@ -6720,7 +6611,7 @@ async function goToRegionCoordinates() {
         }
         showToast(`📍 تم الانتقال لموقع الإحداثيات: ${parsed.lat}, ${parsed.lng}`, 'success');
     } else {
-        showToast('يرجى إدخال خط عرض وطول صحيحين أو رابط موقع', 'error');
+        showToast('يرجى إدخال خط عرض وطول صحيحين', 'error');
     }
 }
 

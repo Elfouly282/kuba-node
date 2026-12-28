@@ -9,7 +9,7 @@ const APIError = require('../../../utils/apiError');
 const { SuccessResponse, FailResponse } = require('../../../utils/apiResponse');
 const { getImageUrl, getRelativeImagePath, deleteImageFile } = require('../../../utils/imageUrl');
 const { findRegionForCoordinates } = require('../../../utils/geospatial');
-const { normalizeMapUrl, fillCoordinatesFromMapUrlAsync } = require('../../../utils/googleMapsUrl');
+const { normalizeMapUrl } = require('../../../utils/googleMapsUrl');
 const { searchAdvertisements, isPublicListing } = require('../../search/listingSearch');
 const { attachDetailsHtml } = require('../presentDetails');
 const { normalizeDescriptionHtml } = require('../../../utils/descriptionHtml');
@@ -520,17 +520,14 @@ exports.create = async (req, res, next) => {
         return next(new APIError('errors.advertisementGalleryLimit', 400));
     }
 
-    let parsedLat = (latitude !== undefined && latitude !== null && latitude !== '' && !isNaN(Number(latitude))) ? Number(latitude) : null;
-    let parsedLng = (longitude !== undefined && longitude !== null && longitude !== '' && !isNaN(Number(longitude))) ? Number(longitude) : null;
+    const parsedLat = (latitude !== undefined && latitude !== null && latitude !== '' && !isNaN(Number(latitude))) ? Number(latitude) : null;
+    const parsedLng = (longitude !== undefined && longitude !== null && longitude !== '' && !isNaN(Number(longitude))) ? Number(longitude) : null;
 
     const mapUrl = normalizeMapUrl(req.body.mapUrl);
     if (mapUrl === null) {
         discardNewUploads([...uploadedGallery, ...uploadedMain]);
         return next(new APIError('validation.invalidMapUrl', 400));
     }
-    const filledCoords = await fillCoordinatesFromMapUrlAsync(mapUrl, parsedLat, parsedLng);
-    parsedLat = filledCoords.latitude;
-    parsedLng = filledCoords.longitude;
 
     let finalCity = (req.body.city && mongoose.Types.ObjectId.isValid(req.body.city)) ? req.body.city : null;
     let finalRegion = region && mongoose.Types.ObjectId.isValid(region) ? region : null;
@@ -663,11 +660,6 @@ exports.update = async (req, res, next) => {
             return next(new APIError('validation.invalidMapUrl', 400));
         }
         advertisement.mapUrl = nextMapUrl;
-        if (nextMapUrl && (advertisement.latitude === null || advertisement.longitude === null)) {
-            const filled = await fillCoordinatesFromMapUrlAsync(nextMapUrl, advertisement.latitude, advertisement.longitude);
-            advertisement.latitude = filled.latitude;
-            advertisement.longitude = filled.longitude;
-        }
     }
     if (req.body.active !== undefined) advertisement.active = String(req.body.active) === 'true' || req.body.active === true;
     if (req.body.isFlashSale !== undefined) {

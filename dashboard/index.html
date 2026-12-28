@@ -2485,7 +2485,7 @@
                             <div class="listing-map-toolbar">
                                 <div>
                                     <h2>موقع الإعلان</h2>
-                                    <p>حدد الموقع على الخريطة أو الصق رابط الإعلان، ثم احفظ.</p>
+                                    <p>حدد الموقع على الخريطة، ثم احفظ.</p>
                                 </div>
                                 <div class="page-actions">
                                     <button type="button" onclick="getOwnerCurrentLocation()" class="btn-secondary text-xs">
@@ -2502,10 +2502,7 @@
                                 <div class="kuba-map-row text-xs">
                                     <div>
                                         <label class="block text-[11px] font-semibold text-slate-700 mb-1">رابط الإعلان / خرائط جوجل</label>
-                                        <div class="flex gap-1.5">
-                                            <input type="url" id="owner-form-map-url" class="form-input text-xs flex-1" dir="ltr" placeholder="https://maps.app.goo.gl/...">
-                                            <button type="button" onclick="applyOwnerLocationLink(document.getElementById('owner-form-map-url')?.value)" class="bg-[#2D4F2E] hover:bg-[#223e23] text-white text-xs px-2.5 py-1.5 rounded-lg whitespace-nowrap">استخراج</button>
-                                        </div>
+                                        <input type="url" id="owner-form-map-url" class="form-input text-xs w-full" dir="ltr" placeholder="https://maps.app.goo.gl/...">
                                     </div>
                                     <div>
                                         <label class="block text-[11px] font-semibold text-slate-700 mb-1">خط العرض</label>
@@ -4225,10 +4222,7 @@
                         <div class="kuba-map-row text-xs">
                             <div>
                                 <label class="block text-[11px] font-semibold text-slate-700 mb-1">رابط الإعلان / خرائط جوجل</label>
-                                <div class="flex gap-1.5">
-                                    <input type="url" id="ad-modal-map-url" class="form-input text-xs flex-1 bg-white" dir="ltr" placeholder="https://maps.app.goo.gl/..." onpaste="handleAdCoordPaste(event)" onkeydown="if(event.key==='Enter'){event.preventDefault();applyAdMapUrlFromInput();}">
-                                    <button type="button" onclick="applyAdMapUrlFromInput()" class="bg-[#2D4F2E] hover:bg-[#223e23] text-white text-xs px-2.5 py-1.5 rounded-lg whitespace-nowrap">استخراج</button>
-                                </div>
+                                <input type="url" id="ad-modal-map-url" class="form-input text-xs w-full bg-white" dir="ltr" placeholder="https://maps.app.goo.gl/...">
                             </div>
                             <div>
                                 <label class="block text-[11px] font-semibold text-slate-700 mb-1">خط العرض</label>

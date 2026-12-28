@@ -318,25 +318,6 @@ function previewImages() {
     }
 }
 
-function coordinatesFromMapUrl(value) {
-    const raw = String(value || '');
-    const patterns = [
-        /@(-?\d{1,3}(?:\.\d+)?),\s*(-?\d{1,3}(?:\.\d+)?)/,
-        /[?&](?:q|ll|query)=(-?\d{1,3}(?:\.\d+)?),\s*(-?\d{1,3}(?:\.\d+)?)/i,
-        /!3d(-?\d{1,3}(?:\.\d+)?)!4d(-?\d{1,3}(?:\.\d+)?)/,
-    ];
-    for (let i = 0; i < patterns.length; i += 1) {
-        const match = raw.match(patterns[i]);
-        if (!match) continue;
-        const latitude = Number(match[1]);
-        const longitude = Number(match[2]);
-        if (latitude >= -90 && latitude <= 90 && longitude >= -180 && longitude <= 180) {
-            return { latitude, longitude };
-        }
-    }
-    return null;
-}
-
 function isMapsLink(value) {
     const raw = String(value || '').trim();
     if (!raw) return true;
@@ -355,32 +336,6 @@ function isMapsLink(value) {
     } catch (_) {
         return false;
     }
-}
-
-async function fillCoordsFromMapLink() {
-    const link = document.getElementById('field-map-url')?.value?.trim();
-    let coords = coordinatesFromMapUrl(link);
-    if (!coords && link) {
-        try {
-            const res = await fetch(`${API}/maps/resolve`, {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ url: link }),
-            });
-            const payload = await res.json().catch(() => ({}));
-            if (payload?.data?.latitude != null && payload?.data?.longitude != null) {
-                coords = {
-                    latitude: Number(payload.data.latitude),
-                    longitude: Number(payload.data.longitude),
-                };
-            }
-        } catch (_) {}
-    }
-    if (!coords) return;
-    const latInput = document.querySelector('[name="latitude"]');
-    const lngInput = document.querySelector('[name="longitude"]');
-    if (latInput && !latInput.value.trim()) latInput.value = String(coords.latitude);
-    if (lngInput && !lngInput.value.trim()) lngInput.value = String(coords.longitude);
 }
 
 async function submitListing(e) {
@@ -406,8 +361,6 @@ async function submitListing(e) {
         showToast(t('errMapUrl'), 'err');
         return;
     }
-    await fillCoordsFromMapLink();
-
     const fd = new FormData(form);
     const detailedAddress = form.address?.value?.trim() || '';
     fd.set('address', detailedAddress);
@@ -465,7 +418,6 @@ document.addEventListener('DOMContentLoaded', () => {
     document.getElementById('btn-back-otp')?.addEventListener('click', () => goStep(1));
     document.getElementById('field-city')?.addEventListener('change', onCityChange);
     document.getElementById('field-image')?.addEventListener('change', previewImages);
-    document.getElementById('field-map-url')?.addEventListener('change', fillCoordsFromMapLink);
     document.getElementById('listing-form')?.addEventListener('submit', submitListing);
     document.getElementById('btn-new-request')?.addEventListener('click', resetFlow);
     renderSteps();

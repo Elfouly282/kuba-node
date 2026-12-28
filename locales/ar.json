@@ -179,7 +179,6 @@
         "conversationNotFound": "المحادثة غير موجودة.",
         "listingHasNoOwner": "هذا الإعلان غير مربوط بمالك، لذلك لا يمكن بدء محادثة.",
         "cannotChatSelf": "لا يمكن بدء محادثة مع إعلانك.",
-        "invalidOwnerId": "معرف المالك غير صالح.",
         "ownerNotFound": "المالك غير موجود."
     },
     "validation": {

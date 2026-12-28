@@ -1,14 +1,8 @@
 const express = require('express');
 const mongoose = require('mongoose');
 const { SuccessResponse } = require('../../../utils/apiResponse');
-const APIError = require('../../../utils/apiError');
 const { getImageUrl } = require('../../../utils/imageUrl');
 const Advertisement = require('../../advertisements/models/advertisementModel');
-const {
-    normalizeMapUrl,
-    resolveMapUrl,
-    resolveCoordinatesFromMapUrl,
-} = require('../../../utils/googleMapsUrl');
 
 const router = express.Router();
 
@@ -87,34 +81,6 @@ router.get('/data', async (req, res, next) => {
         return SuccessResponse.ok(res, {
             results: advertisements.length,
             data: { advertisements },
-        });
-    } catch (err) {
-        return next(err);
-    }
-});
-
-router.post('/resolve', async (req, res, next) => {
-    try {
-        const raw = String(req.body?.url || req.body?.mapUrl || '').trim();
-        if (!raw) {
-            return next(new APIError('validation.invalidMapUrl', 400));
-        }
-
-        const mapUrl = normalizeMapUrl(raw);
-        if (mapUrl === null) {
-            return next(new APIError('validation.invalidMapUrl', 400));
-        }
-
-        const resolved = await resolveMapUrl(mapUrl);
-        const coordinates = resolved?.coordinates || await resolveCoordinatesFromMapUrl(resolved?.resolvedUrl || mapUrl);
-
-        return SuccessResponse.ok(res, {
-            data: {
-                mapUrl,
-                resolvedUrl: resolved?.resolvedUrl || mapUrl,
-                latitude: coordinates?.latitude ?? null,
-                longitude: coordinates?.longitude ?? null,
-            },
         });
     } catch (err) {
         return next(err);

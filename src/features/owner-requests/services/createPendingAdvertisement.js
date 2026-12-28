@@ -5,7 +5,7 @@ const City = require('../../cities/models/cityModel');
 const APIError = require('../../../utils/apiError');
 const { getRelativeImagePath, deleteImageFile } = require('../../../utils/imageUrl');
 const { findRegionForCoordinates } = require('../../../utils/geospatial');
-const { normalizeMapUrl, fillCoordinatesFromMapUrlAsync } = require('../../../utils/googleMapsUrl');
+const { normalizeMapUrl } = require('../../../utils/googleMapsUrl');
 const { normalizeDescriptionHtml } = require('../../../utils/descriptionHtml');
 const { normalizeStay } = require('../../advertisements/stayOptions');
 const { normalizeTickets } = require('../../advertisements/ticketOptions');
@@ -112,17 +112,14 @@ const createPendingAdvertisement = async (req) => {
         throw new APIError('errors.advertisementGalleryLimit', 400);
     }
 
-    let parsedLat = (latitude !== undefined && latitude !== null && latitude !== '' && !isNaN(Number(latitude))) ? Number(latitude) : null;
-    let parsedLng = (longitude !== undefined && longitude !== null && longitude !== '' && !isNaN(Number(longitude))) ? Number(longitude) : null;
+    const parsedLat = (latitude !== undefined && latitude !== null && latitude !== '' && !isNaN(Number(latitude))) ? Number(latitude) : null;
+    const parsedLng = (longitude !== undefined && longitude !== null && longitude !== '' && !isNaN(Number(longitude))) ? Number(longitude) : null;
 
     const mapUrl = normalizeMapUrl(req.body.mapUrl);
     if (mapUrl === null) {
         discardNewUploads([...uploadedGallery, ...uploadedMain]);
         throw new APIError('validation.invalidMapUrl', 400);
     }
-    const filledCoords = await fillCoordinatesFromMapUrlAsync(mapUrl, parsedLat, parsedLng);
-    parsedLat = filledCoords.latitude;
-    parsedLng = filledCoords.longitude;
 
     let finalCity = (req.body.city && mongoose.Types.ObjectId.isValid(req.body.city)) ? req.body.city : null;
     let finalRegion = region && mongoose.Types.ObjectId.isValid(region) ? region : null;
