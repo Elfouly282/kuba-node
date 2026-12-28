@@ -31,6 +31,12 @@ const listingSpacesState = {
     files: {},
 };
 
+const hotelRoomMediaState = {
+    images: [],
+    bathroomImages: [],
+    kitchenImages: [],
+};
+
 function listingSpacesLang() {
     return (typeof state !== 'undefined' && state.lang === 'en') ? 'en' : 'ar';
 }
@@ -66,7 +72,15 @@ function spaceTypeLabel(type) {
     return listingSpacesLang() === 'en' ? item.en : item.ar;
 }
 
+function relativeUploadPath(img) {
+    const raw = String(img || '').trim();
+    if (!raw) return '';
+    const match = raw.match(/\/uploads\/(.+)$/);
+    return match ? match[1] : raw.replace(/^\/+/, '');
+}
+
 function spaceImageSrc(img) {
+    if (img && typeof img === 'object') img = img.url || img.src || img.path || img.image || '';
     if (typeof roomImageSrc === 'function') return roomImageSrc(img);
     if (!img) return 'images/kuba-logo.jpeg';
     if (String(img).startsWith('http')) return img;
@@ -145,7 +159,7 @@ function normalizeLoadedSpace(space, index) {
         titleAr: space.titleAr || '',
         description: space.descriptionEn || space.description || '',
         descriptionAr: space.descriptionAr || '',
-        images: Array.isArray(space.images) ? space.images.slice() : [],
+        images: Array.isArray(space.images) ? space.images.filter(Boolean).slice() : (space.image ? [space.image] : []),
         private: space.private !== false,
         kitchenType: space.kitchenType || '',
     };
@@ -401,6 +415,13 @@ async function loadListingSpacesTab() {
         listingSpacesState.files = {};
         if (!listingSpacesState.spaces.length) {
             listingSpacesState.spaces = suggestedSpacesFromAd(fresh);
+        } else {
+            const existingKeys = new Set(listingSpacesState.spaces.map((space) => space.key));
+            suggestedSpacesFromAd(fresh).forEach((space) => {
+                if (!existingKeys.has(space.key) && ['bedroom', 'bathroom', 'kitchen'].includes(space.type)) {
+                    listingSpacesState.spaces.push(space);
+                }
+            });
         }
         fillListingAmenityDetails(fresh);
         updateListingSpacesCopy(fresh);
@@ -429,10 +450,7 @@ async function saveListingSpaces() {
     const payload = new FormData();
     payload.append('spaces', JSON.stringify(listingSpacesState.spaces.map((space) => ({
         ...space,
-        images: (space.images || []).map((img) => {
-            const match = String(img).match(/\/uploads\/(.+)$/);
-            return match ? match[1] : img;
-        }),
+        images: (space.images || []).map((img) => relativeUploadPath(img)).filter(Boolean),
     }))));
     payload.append('amenityDetails', JSON.stringify(details));
 
@@ -505,21 +523,122 @@ function onHotelRoomAmenityChange() {
     document.getElementById('hroom-kitchen-photos-wrap')?.classList.toggle('hidden', !selected.kitchen);
 }
 
-function previewHotelRoomSpaceImages(kind, input) {
-    const preview = document.getElementById(kind === 'kitchen' ? 'hroom-kitchen-preview' : 'hroom-bathroom-preview');
+function hotelRoomKeptImages(kind) {
+    if (kind === 'kitchen') return hotelRoomMediaState.kitchenImages;
+    if (kind === 'bathroom') return hotelRoomMediaState.bathroomImages;
+    return hotelRoomMediaState.images;
+}
+
+function hotelRoomPendingInput(kind) {
+    if (kind === 'kitchen') return document.getElementById('hroom-kitchen-images');
+    if (kind === 'bathroom') return document.getElementById('hroom-bathroom-images');
+    return document.getElementById('hroom-images');
+}
+
+function hotelRoomPreviewEl(kind) {
+    if (kind === 'kitchen') return document.getElementById('hroom-kitchen-preview');
+    if (kind === 'bathroom') return document.getElementById('hroom-bathroom-preview');
+    return document.getElementById('hroom-images-preview');
+}
+
+function hotelRoomPhotoLimit(kind) {
+    return kind === 'room' ? 6 : 4;
+}
+
+function resetHotelRoomMediaState() {
+    hotelRoomMediaState.images = [];
+    hotelRoomMediaState.bathroomImages = [];
+    hotelRoomMediaState.kitchenImages = [];
+    ['room', 'bathroom', 'kitchen'].forEach((kind) => {
+        const input = hotelRoomPendingInput(kind);
+        if (input) input.value = '';
+        const preview = hotelRoomPreviewEl(kind);
+        if (preview) preview.innerHTML = '';
+    });
+}
+
+function fillHotelRoomMediaFromRoom(room) {
+    const bathroom = (room?.spaces || []).find((space) => space.type === 'bathroom');
+    const kitchen = (room?.spaces || []).find((space) => space.type === 'kitchen');
+    hotelRoomMediaState.images = [...(Array.isArray(room?.images) && room.images.length ? room.images : (room?.image ? [room.image] : []))];
+    hotelRoomMediaState.bathroomImages = [...(bathroom?.images || [])];
+    hotelRoomMediaState.kitchenImages = [...(kitchen?.images || [])];
+    ['room', 'bathroom', 'kitchen'].forEach((kind) => {
+        const input = hotelRoomPendingInput(kind);
+        if (input) input.value = '';
+    });
+    renderHotelRoomMediaPreviews();
+}
+
+function renderHotelRoomPhotoThumbs(kind) {
+    const preview = hotelRoomPreviewEl(kind);
     if (!preview) return;
-    let files = Array.from(input?.files || []);
-    if (files.length > 4) {
-        showToast('كل مساحة تقبل حتى 4 صور', 'warning');
-        const dt = new DataTransfer();
-        files.slice(0, 4).forEach((file) => dt.items.add(file));
-        input.files = dt.files;
-        files = Array.from(input.files);
+    const kept = hotelRoomKeptImages(kind);
+    const pending = Array.from(hotelRoomPendingInput(kind)?.files || []);
+    const thumbs = [
+        ...kept.map((img, index) => `
+            <div class="listing-space-thumb">
+                <img src="${spaceImageSrc(img)}" alt="" onerror="this.src='images/kuba-logo.jpeg'">
+                <button type="button" onclick="removeHotelRoomKeptImage('${kind}', ${index})" title="حذف">&times;</button>
+            </div>
+        `),
+        ...pending.map((file, index) => `
+            <div class="listing-space-thumb is-pending">
+                <img src="${URL.createObjectURL(file)}" alt="">
+                <button type="button" onclick="removeHotelRoomPendingImage('${kind}', ${index})" title="حذف">&times;</button>
+            </div>
+        `),
+    ];
+    preview.innerHTML = thumbs.join('') || `<span class="text-[11px] text-slate-400">${listingSpacesLang() === 'en' ? 'No photos yet' : 'لا توجد صور بعد'}</span>`;
+}
+
+function renderHotelRoomMediaPreviews() {
+    renderHotelRoomPhotoThumbs('room');
+    renderHotelRoomPhotoThumbs('bathroom');
+    renderHotelRoomPhotoThumbs('kitchen');
+}
+
+function removeHotelRoomKeptImage(kind, index) {
+    const list = hotelRoomKeptImages(kind);
+    if (!list[index]) return;
+    list.splice(index, 1);
+    renderHotelRoomPhotoThumbs(kind);
+}
+
+function setHotelRoomPendingFiles(kind, files) {
+    const input = hotelRoomPendingInput(kind);
+    if (!input) return;
+    const dt = new DataTransfer();
+    files.forEach((file) => dt.items.add(file));
+    input.files = dt.files;
+}
+
+function removeHotelRoomPendingImage(kind, index) {
+    const files = Array.from(hotelRoomPendingInput(kind)?.files || []);
+    files.splice(index, 1);
+    setHotelRoomPendingFiles(kind, files);
+    renderHotelRoomPhotoThumbs(kind);
+}
+
+function queueHotelRoomPendingFiles(kind, input) {
+    const kept = hotelRoomKeptImages(kind);
+    const incoming = Array.from(input?.files || []);
+    const limit = hotelRoomPhotoLimit(kind);
+    const roomLeft = Math.max(0, limit - kept.length);
+    if (incoming.length > roomLeft) {
+        showToast(
+            kind === 'room'
+                ? (listingSpacesLang() === 'en' ? 'Each room can have up to 6 photos' : 'يمكن إضافة 6 صور كحد أقصى للغرفة')
+                : (listingSpacesLang() === 'en' ? 'Each space can have up to 4 photos' : 'كل مساحة تقبل حتى 4 صور'),
+            'warning'
+        );
     }
-    preview.innerHTML = files.map((file) => {
-        const url = URL.createObjectURL(file);
-        return `<div class="relative w-16 h-16 rounded-lg overflow-hidden border border-slate-200"><img src="${url}" class="w-full h-full object-cover" alt=""></div>`;
-    }).join('');
+    setHotelRoomPendingFiles(kind, incoming.slice(0, roomLeft));
+    renderHotelRoomPhotoThumbs(kind);
+}
+
+function previewHotelRoomSpaceImages(kind, input) {
+    queueHotelRoomPendingFiles(kind === 'kitchen' ? 'kitchen' : 'bathroom', input);
 }
 
 function collectHotelRoomMediaPayload(payload) {
@@ -542,16 +661,22 @@ function collectHotelRoomMediaPayload(payload) {
     };
     payload.append('amenityDetails', JSON.stringify(amenityDetails));
 
+    const bathroomKept = hotelRoomMediaState.bathroomImages.map((img) => relativeUploadPath(img)).filter(Boolean);
+    const kitchenKept = hotelRoomMediaState.kitchenImages.map((img) => relativeUploadPath(img)).filter(Boolean);
+    const bathroomFiles = Array.from(document.getElementById('hroom-bathroom-images')?.files || []).slice(0, Math.max(0, 4 - bathroomKept.length));
+    const kitchenFiles = selected.kitchen
+        ? Array.from(document.getElementById('hroom-kitchen-images')?.files || []).slice(0, Math.max(0, 4 - kitchenKept.length))
+        : [];
+
     const spaces = [{
         key: 'bathroom-1',
         type: 'bathroom',
         title: 'Bathroom',
         titleAr: 'الحمام',
-        images: [],
+        images: bathroomKept,
         private: true,
     }];
     const map = [];
-    const bathroomFiles = Array.from(document.getElementById('hroom-bathroom-images')?.files || []).slice(0, 4);
     if (bathroomFiles.length) {
         map.push({ key: 'bathroom-1', count: bathroomFiles.length });
         bathroomFiles.forEach((file) => payload.append('spaceImages', file));
@@ -562,10 +687,9 @@ function collectHotelRoomMediaPayload(payload) {
             type: 'kitchen',
             title: 'Kitchen',
             titleAr: 'المطبخ',
-            images: [],
+            images: kitchenKept,
             kitchenType: 'kitchenette',
         });
-        const kitchenFiles = Array.from(document.getElementById('hroom-kitchen-images')?.files || []).slice(0, 4);
         if (kitchenFiles.length) {
             map.push({ key: 'kitchen-1', count: kitchenFiles.length });
             kitchenFiles.forEach((file) => payload.append('spaceImages', file));
@@ -573,6 +697,7 @@ function collectHotelRoomMediaPayload(payload) {
     }
     payload.append('spaces', JSON.stringify(spaces));
     payload.append('spaceImageMap', JSON.stringify(map));
+    payload.append('images', JSON.stringify(hotelRoomMediaState.images.map((img) => relativeUploadPath(img)).filter(Boolean)));
     return { selected, amenityDetails };
 }
 
@@ -597,3 +722,12 @@ window.previewHotelRoomSpaceImages = previewHotelRoomSpaceImages;
 window.collectHotelRoomMediaPayload = collectHotelRoomMediaPayload;
 window.selectedHotelRoomAmenities = selectedHotelRoomAmenities;
 window.renderHotelRoomAmenityChips = renderHotelRoomAmenityChips;
+window.ROOM_AMENITY_CHIPS = ROOM_AMENITY_CHIPS;
+window.resetHotelRoomMediaState = resetHotelRoomMediaState;
+window.fillHotelRoomMediaFromRoom = fillHotelRoomMediaFromRoom;
+window.renderHotelRoomMediaPreviews = renderHotelRoomMediaPreviews;
+window.removeHotelRoomKeptImage = removeHotelRoomKeptImage;
+window.removeHotelRoomPendingImage = removeHotelRoomPendingImage;
+window.queueHotelRoomPendingFiles = queueHotelRoomPendingFiles;
+window.hotelRoomMediaState = hotelRoomMediaState;
+window.relativeUploadPath = relativeUploadPath;

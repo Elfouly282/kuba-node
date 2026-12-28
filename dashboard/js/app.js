@@ -600,6 +600,7 @@ const state = {
     activeHotelTitle: '',
     hotelRooms: [],
     managingAdId: null,
+    editingHotelRoomId: null,
 };
 
 const assetPromises = {};
@@ -8930,6 +8931,38 @@ function openHotelRoomsManagementModal(hotelId, hotelTitle) {
     openAdWorkspace(hotelId, 'owner-rooms');
 }
 
+function hotelRoomPhotoGroupHtml(label, images) {
+    const list = Array.isArray(images) ? images.filter(Boolean) : [];
+    const thumbs = list.length
+        ? list.map((img) => `<div class="listing-space-thumb"><img src="${roomImageSrc(img)}" alt="" onerror="this.src='images/kuba-logo.jpeg'"></div>`).join('')
+        : `<span class="text-[11px] text-amber-700">${state.lang === 'en' ? 'No photos' : 'لا توجد صور'}</span>`;
+    return `
+        <div class="hotel-room-photo-group">
+            <strong>${label} (${list.length})</strong>
+            <div class="listing-space-thumbs">${thumbs}</div>
+        </div>
+    `;
+}
+
+function roomSpaceImages(room, type) {
+    const space = (room?.spaces || []).find((item) => item.type === type);
+    if (Array.isArray(space?.images) && space.images.length) return space.images;
+    return space?.image ? [space.image] : [];
+}
+
+function setHotelRoomFormMode(isEdit) {
+    const addLabel = document.getElementById('tab-btn-hotel-rooms-add-label');
+    const submitLabel = document.getElementById('hroom-submit-label');
+    const submitIcon = document.querySelector('#hroom-submit-btn i');
+    if (addLabel) addLabel.textContent = isEdit
+        ? (state.lang === 'en' ? 'Edit room' : 'تعديل الغرفة')
+        : (state.lang === 'en' ? 'Add a room' : 'إضافة غرفة جديدة');
+    if (submitLabel) submitLabel.textContent = isEdit
+        ? (state.lang === 'en' ? 'Save room changes' : 'حفظ تعديلات الغرفة')
+        : (state.lang === 'en' ? 'Add room now' : 'إضافة الغرفة الآن');
+    if (submitIcon) submitIcon.className = isEdit ? 'fas fa-floppy-disk me-1' : 'fas fa-plus-circle me-1';
+}
+
 function switchHotelRoomsSubTab(tab) {
     const listContainer = document.getElementById('hotel-rooms-list-container');
     const addForm = document.getElementById('hotel-room-add-form');
@@ -8938,26 +8971,91 @@ function switchHotelRoomsSubTab(tab) {
 
     if (tab === 'add') {
         if (listContainer) listContainer.classList.add('hidden');
-        if (addForm) {
-            addForm.classList.remove('hidden');
-            addForm.reset();
-            clearHotelRoomImagePreview();
-        }
+        if (addForm) addForm.classList.remove('hidden');
         if (addBtn) addBtn.className = 'flex-1 py-1.5 rounded-md text-center transition bg-white text-[#2D4F2E] shadow-sm cursor-pointer';
         if (listBtn) listBtn.className = 'flex-1 py-1.5 rounded-md text-center transition text-slate-600 hover:text-slate-900 cursor-pointer';
+        setHotelRoomFormMode(Boolean(state.editingHotelRoomId));
     } else {
+        state.editingHotelRoomId = null;
         if (listContainer) listContainer.classList.remove('hidden');
         if (addForm) addForm.classList.add('hidden');
         if (listBtn) listBtn.className = 'flex-1 py-1.5 rounded-md text-center transition bg-white text-[#2D4F2E] shadow-sm cursor-pointer';
         if (addBtn) addBtn.className = 'flex-1 py-1.5 rounded-md text-center transition text-slate-600 hover:text-slate-900 cursor-pointer';
+        setHotelRoomFormMode(false);
+    }
+}
+
+function startAddHotelRoom() {
+    state.editingHotelRoomId = null;
+    const addForm = document.getElementById('hotel-room-add-form');
+    addForm?.reset();
+    if (typeof resetHotelRoomMediaState === 'function') resetHotelRoomMediaState();
+    document.getElementById('hroom-wifi-fields')?.classList.add('hidden');
+    document.getElementById('hroom-kitchen-photos-wrap')?.classList.add('hidden');
+    document.querySelectorAll('#hroom-amenity-chips [data-room-amenity]').forEach((el) => { el.checked = false; });
+    switchHotelRoomsSubTab('add');
+}
+
+function fillHotelRoomForm(room) {
+    const setVal = (id, value) => {
+        const el = document.getElementById(id);
+        if (el) el.value = value ?? '';
+    };
+    setVal('hroom-title', room.titleEn || room.title || '');
+    setVal('hroom-title-ar', room.titleAr || '');
+    setVal('hroom-number', room.roomNumber || '');
+    setVal('hroom-type', room.roomType || 'standard');
+    setVal('hroom-price', room.pricing?.finalPrice || room.price || '');
+    setVal('hroom-adults', room.capacity?.adults || 2);
+    setVal('hroom-children', room.capacity?.children || 0);
+    setVal('hroom-beds-count', room.beds?.count || 1);
+    setVal('hroom-area', room.area || '');
+    setVal('hroom-bathrooms', room.bathrooms || 1);
+    setVal('hroom-bed-type', room.beds?.bedTypeEn || room.beds?.bedType || '');
+    setVal('hroom-bed-type-ar', room.beds?.bedTypeAr || '');
+    setVal('hroom-description', room.descriptionEn || room.descriptionSource || '');
+    setVal('hroom-description-ar', room.descriptionAr || '');
+    setVal('hroom-wifi-ssid', room.amenityDetails?.wifi?.networkName || '');
+    setVal('hroom-wifi-password', room.amenityDetails?.wifi?.password || '');
+    setVal('hroom-wifi-speed', room.amenityDetails?.wifi?.speed || '');
+
+    if (typeof renderHotelRoomAmenityChips === 'function') renderHotelRoomAmenityChips();
+    const amenityText = [...(room.amenities || []), ...(room.amenitiesAr || [])].map((item) => String(item || '').toLowerCase());
+    const kitchenOn = Boolean(room.amenityDetails?.kitchen?.enabled) || (room.spaces || []).some((space) => space.type === 'kitchen');
+    const wifiOn = Boolean(room.amenityDetails?.wifi?.enabled);
+    document.querySelectorAll('#hroom-amenity-chips [data-room-amenity]').forEach((el) => {
+        const key = el.getAttribute('data-room-amenity');
+        const chip = (window.ROOM_AMENITY_CHIPS || []).find((item) => item.key === key);
+        const matched = amenityText.some((item) => item === key || item === String(chip?.en || '').toLowerCase() || item === String(chip?.ar || '').toLowerCase());
+        el.checked = matched || (key === 'kitchen' && kitchenOn) || (key === 'wifi' && wifiOn);
+    });
+    if (typeof onHotelRoomAmenityChange === 'function') onHotelRoomAmenityChange();
+    if (kitchenOn) document.getElementById('hroom-kitchen-photos-wrap')?.classList.remove('hidden');
+    if (typeof fillHotelRoomMediaFromRoom === 'function') fillHotelRoomMediaFromRoom(room);
+}
+
+async function openHotelRoomEditor(roomId) {
+    if (!roomId) return;
+    try {
+        const res = await apiFetchLang('/api/v1/rooms/' + roomId, 'en');
+        const room = res.data?.room || res.data;
+        if (!room) {
+            showToast(state.lang === 'en' ? 'Room not found' : 'الغرفة غير موجودة', 'error');
+            return;
+        }
+        state.editingHotelRoomId = room.id || room._id || roomId;
+        switchHotelRoomsSubTab('add');
+        fillHotelRoomForm(room);
+    } catch (err) {
+        // apiFetch shows the error
     }
 }
 
 async function loadHotelRooms(hotelId) {
-    const tbody = document.getElementById('hotel-rooms-table-body');
+    const cards = document.getElementById('hotel-rooms-cards');
     const badge = document.getElementById('hotel-rooms-count-badge');
-    if (tbody) {
-        tbody.innerHTML = '<tr><td colspan="5" class="text-center py-6 text-slate-400">جاري تحميل الغرف الفندقية...</td></tr>';
+    if (cards) {
+        cards.innerHTML = `<div class="listing-empty">${state.lang === 'en' ? 'Loading rooms...' : 'جاري تحميل الغرف الفندقية...'}</div>`;
     }
 
     try {
@@ -8967,17 +9065,15 @@ async function loadHotelRooms(hotelId) {
 
         if (badge) badge.textContent = rooms.length;
 
-        if (!tbody) return;
+        if (!cards) return;
 
         if (rooms.length === 0) {
-            tbody.innerHTML = `
-                <tr>
-                    <td colspan="5" class="text-center py-8 text-slate-400">
-                        <i class="fas fa-door-open text-3xl mb-2 text-slate-300 block"></i>
-                        <div class="font-bold text-slate-600">لا توجد غرف مسجلة لهذا الفندق حتى الآن</div>
-                        <div class="text-[11px] text-slate-400 mt-1">اضغط على زر "إضافة غرفة جديدة" بالقسم العلوي لإضافة غرفة فندقية</div>
-                    </td>
-                </tr>
+            cards.innerHTML = `
+                <div class="listing-empty">
+                    <i class="fas fa-door-open text-3xl mb-2 text-slate-300 block"></i>
+                    <div class="font-bold text-slate-600">${state.lang === 'en' ? 'No rooms yet' : 'لا توجد غرف مسجلة لهذا الفندق حتى الآن'}</div>
+                    <div class="text-[11px] text-slate-400 mt-1">${state.lang === 'en' ? 'Use Add a room to create the first room.' : 'اضغط على زر "إضافة غرفة جديدة" بالقسم العلوي لإضافة غرفة فندقية'}</div>
+                </div>
             `;
             return;
         }
@@ -8993,12 +9089,11 @@ async function loadHotelRooms(hotelId) {
             chalet_room: 'Chalet Room (غرفة شاليه)',
         };
 
-        tbody.innerHTML = rooms.map(r => {
+        cards.innerHTML = rooms.map((r) => {
             const rId = r.id || r._id;
             const gallery = (Array.isArray(r.images) && r.images.length ? r.images : (r.image ? [r.image] : [])).slice(0, 6);
-            const thumbs = gallery.length
-                ? gallery.map((img) => `<img src="${roomImageSrc(img)}" class="w-9 h-9 rounded-lg object-cover border border-slate-200 shrink-0" onerror="this.src='images/kuba-logo.jpeg'">`).join('')
-                : `<span class="w-9 h-9 rounded-lg border border-dashed border-slate-300 text-slate-300 flex items-center justify-center shrink-0"><i class="fas fa-image text-[10px]"></i></span>`;
+            const bathroomImages = roomSpaceImages(r, 'bathroom');
+            const kitchenImages = roomSpaceImages(r, 'kitchen');
             const priceVal = r.pricing?.finalPrice || r.price || 0;
             const capAdults = r.capacity?.adults || 2;
             const capChildren = r.capacity?.children || 0;
@@ -9006,49 +9101,40 @@ async function loadHotelRooms(hotelId) {
             const bedType = r.beds?.bedType || 'King';
 
             return `
-                <tr class="hover:bg-slate-50 transition border-b border-slate-100">
-                    <td class="p-2.5">
-                        <div class="flex items-center gap-2">
-                            <div class="flex items-center gap-1">${thumbs}</div>
-                            <div>
-                                <div class="font-bold text-slate-800">${r.title || 'غرفة فندقية'}</div>
-                                <div class="text-[10px] text-slate-400 font-mono">رقم: ${r.roomNumber || '--'} · صور ${gallery.length}/6</div>
-                                ${r.detailsHtml ? `<div class="room-details-preview">${r.detailsHtml}</div>` : ''}
-                            </div>
+                <article class="hotel-room-card">
+                    <div class="hotel-room-card-head">
+                        <div>
+                            <h3>${r.title || 'غرفة فندقية'}</h3>
+                            <div class="text-[11px] text-slate-400">رقم: ${r.roomNumber || '--'} · ${roomTypeNames[r.roomType] || r.roomType || 'standard'}</div>
+                            <div class="text-[11px] text-slate-500 mt-1">${capAdults} بالغين ${capChildren > 0 ? ('+ ' + capChildren + ' أطفال') : ''} · ${bedsCount} سرير (${bedType})${r.area ? ` · ${r.area} م²` : ''}</div>
                         </div>
-                    </td>
-                    <td class="p-2.5">
-                        <span class="badge bg-purple-50 text-purple-700 border border-purple-200 font-bold whitespace-nowrap">
-                            ${roomTypeNames[r.roomType] || r.roomType || 'standard'}
-                        </span>
-                    </td>
-                    <td class="p-2.5">
-                        <div class="text-slate-800 font-semibold">${capAdults} بالغين ${capChildren > 0 ? ('+ ' + capChildren + ' أطفال') : ''}</div>
-                        <div class="text-[10px] text-slate-400">${bedsCount} سرير (${bedType})${r.area ? ` · ${r.area} م²` : ''}</div>
-                    </td>
-                    <td class="p-2.5">
-                        <div class="font-bold text-[#2D4F2E] text-sm">${dashboardMoney(priceVal)}</div>
-                        <div class="text-[10px] text-slate-400">لكل ليلة</div>
-                    </td>
-                    <td class="p-2.5 text-center">
-                        <div class="inline-flex items-center justify-center gap-1">
-                            <label class="text-slate-400 hover:text-purple-700 p-1.5 transition rounded hover:bg-purple-50 cursor-pointer" title="رفع صور الغرفة (حتى 6)">
-                                <i class="fas fa-images text-xs"></i>
-                                <input type="file" accept="image/jpeg,image/png,image/webp,image/gif" multiple class="hidden" onchange="uploadHotelRoomImages('${rId}', this)">
-                            </label>
-                            <button type="button" onclick="deleteHotelRoom('${rId}')" class="text-slate-400 hover:text-red-600 p-1.5 transition rounded hover:bg-red-50 cursor-pointer" title="حذف الغرفة">
-                                <i class="fas fa-trash-alt text-xs"></i>
-                            </button>
+                        <div class="text-end">
+                            <div class="font-bold text-[#2D4F2E] text-sm">${dashboardMoney(priceVal)}</div>
+                            <div class="text-[10px] text-slate-400">لكل ليلة</div>
                         </div>
-                    </td>
-                </tr>
+                    </div>
+                    <div class="hotel-room-photo-groups">
+                        ${hotelRoomPhotoGroupHtml(state.lang === 'en' ? 'Room photos' : 'صور الغرفة', gallery)}
+                        ${hotelRoomPhotoGroupHtml(state.lang === 'en' ? 'Bathroom photos' : 'صور الحمام', bathroomImages)}
+                        ${hotelRoomPhotoGroupHtml(state.lang === 'en' ? 'Kitchen photos' : 'صور المطبخ', kitchenImages)}
+                    </div>
+                    <div class="hotel-room-card-actions">
+                        <button type="button" onclick="openHotelRoomEditor('${rId}')" class="btn-secondary text-xs">
+                            <i class="fas fa-pen-to-square"></i>
+                            <span>${state.lang === 'en' ? 'Edit photos and details' : 'تعديل الصور والبيانات'}</span>
+                        </button>
+                        <button type="button" onclick="deleteHotelRoom('${rId}')" class="text-slate-400 hover:text-red-600 p-1.5 transition rounded hover:bg-red-50 cursor-pointer" title="حذف الغرفة">
+                            <i class="fas fa-trash-alt text-xs"></i>
+                        </button>
+                    </div>
+                </article>
             `;
         }).join('');
 
     } catch (err) {
         console.error('Error loading hotel rooms:', err);
-        if (tbody) {
-            tbody.innerHTML = `<tr><td colspan="5" class="text-center py-6 text-red-500">فشل في تحميل الغرف: ${err.message}</td></tr>`;
+        if (cards) {
+            cards.innerHTML = `<div class="listing-empty text-red-500">فشل في تحميل الغرف: ${err.message}</div>`;
         }
     }
 }
@@ -9087,12 +9173,13 @@ async function handleCreateHotelRoomSubmit(e) {
 
     const imageInput = document.getElementById('hroom-images');
     const imageFiles = Array.from(imageInput?.files || []);
+    const keptRoomImages = Array.isArray(window.hotelRoomMediaState?.images) ? window.hotelRoomMediaState.images : [];
 
-    if (!imageFiles.length) {
+    if (!imageFiles.length && !keptRoomImages.length) {
         showToast(state.lang === 'ar' ? 'أضف صورة واحدة على الأقل للغرفة' : 'Add at least one room photo', 'error');
         return;
     }
-    if (imageFiles.length > 6) {
+    if ((imageFiles.length + keptRoomImages.length) > 6) {
         showToast('يمكن إضافة 6 صور كحد أقصى للغرفة', 'error');
         return;
     }
@@ -9136,8 +9223,8 @@ async function handleCreateHotelRoomSubmit(e) {
         payload.append('area', String(Number(areaRaw)));
     }
     payload.append('active', 'true');
-    imageFiles.forEach((file) => payload.append('images', file));
     if (typeof collectHotelRoomMediaPayload === 'function') collectHotelRoomMediaPayload(payload);
+    imageFiles.forEach((file) => payload.append('images', file));
 
     const submitBtn = document.getElementById('hroom-submit-btn');
     const originalBtnHtml = submitBtn?.innerHTML;
@@ -9147,20 +9234,26 @@ async function handleCreateHotelRoomSubmit(e) {
     }
 
     try {
-        await apiFetch('/api/v1/advertisements/' + state.activeHotelId + '/rooms', {
-            method: 'POST',
-            body: payload,
-        });
-
-        showToast('تمت إضافة الغرفة الفندقية بنجاح!', 'success');
+        const editingId = state.editingHotelRoomId;
+        if (editingId) {
+            await apiFetch('/api/v1/rooms/' + editingId, {
+                method: 'PATCH',
+                body: payload,
+            });
+            showToast(state.lang === 'en' ? 'Room photos and details saved' : 'تم حفظ صور وبيانات الغرفة', 'success');
+        } else {
+            await apiFetch('/api/v1/advertisements/' + state.activeHotelId + '/rooms', {
+                method: 'POST',
+                body: payload,
+            });
+            showToast('تمت إضافة الغرفة الفندقية بنجاح!', 'success');
+        }
         document.getElementById('hotel-room-add-form')?.reset();
-        clearHotelRoomImagePreview();
+        if (typeof resetHotelRoomMediaState === 'function') resetHotelRoomMediaState();
+        else clearHotelRoomImagePreview();
         document.getElementById('hroom-wifi-fields')?.classList.add('hidden');
         document.getElementById('hroom-kitchen-photos-wrap')?.classList.add('hidden');
-        const bathPreview = document.getElementById('hroom-bathroom-preview');
-        const kitchenPreview = document.getElementById('hroom-kitchen-preview');
-        if (bathPreview) bathPreview.innerHTML = '';
-        if (kitchenPreview) kitchenPreview.innerHTML = '';
+        state.editingHotelRoomId = null;
         switchHotelRoomsSubTab('list');
         loadHotelRooms(state.activeHotelId);
     } catch (err) {
@@ -9187,38 +9280,30 @@ function clearHotelRoomImagePreview() {
 }
 
 function previewHotelRoomImages(input) {
+    if (typeof queueHotelRoomPendingFiles === 'function') {
+        queueHotelRoomPendingFiles('room', input);
+        return;
+    }
     const preview = document.getElementById('hroom-images-preview');
     if (!input || !preview) return;
-
-    let files = Array.from(input.files || []);
-    if (files.length > 6) {
-        showToast('يمكن إضافة 6 صور كحد أقصى للغرفة', 'warning');
-        const dt = new DataTransfer();
-        files.slice(0, 6).forEach((file) => dt.items.add(file));
-        input.files = dt.files;
-        files = Array.from(input.files);
-    }
-
-    preview.innerHTML = files.map((file, index) => {
+    preview.innerHTML = Array.from(input.files || []).map((file) => {
         const url = URL.createObjectURL(file);
-        const cover = index === 0
-            ? '<span class="absolute bottom-0 inset-x-0 bg-black/60 text-white text-[9px] text-center py-0.5">غلاف</span>'
-            : '';
-        return `<div class="relative w-16 h-16 rounded-lg overflow-hidden border border-slate-200"><img src="${url}" class="w-full h-full object-cover" alt="">${cover}</div>`;
+        return `<div class="listing-space-thumb is-pending"><img src="${url}" alt=""></div>`;
     }).join('');
 }
 
 async function uploadHotelRoomImages(roomId, input) {
     const files = Array.from(input?.files || []);
     if (!files.length) return;
-    if (files.length > 6) {
+    const room = (state.hotelRooms || []).find((item) => String(item.id || item._id) === String(roomId));
+    const existing = Array.isArray(room?.images) ? room.images.length : 0;
+    if ((existing + files.length) > 6) {
         showToast('يمكن إضافة 6 صور كحد أقصى للغرفة', 'error');
         input.value = '';
         return;
     }
 
     const payload = new FormData();
-    payload.append('replaceImages', 'true');
     files.forEach((file) => payload.append('images', file));
 
     try {
@@ -9259,6 +9344,8 @@ window.openBookingDetailsModal = openBookingDetailsModal;
 window.changeBookingStatusAndRefresh = changeBookingStatusAndRefresh;
 window.openHotelRoomsManagementModal = openHotelRoomsManagementModal;
 window.switchHotelRoomsSubTab = switchHotelRoomsSubTab;
+window.startAddHotelRoom = startAddHotelRoom;
+window.openHotelRoomEditor = openHotelRoomEditor;
 window.loadHotelRooms = loadHotelRooms;
 window.handleCreateHotelRoomSubmit = handleCreateHotelRoomSubmit;
 window.previewHotelRoomImages = previewHotelRoomImages;
