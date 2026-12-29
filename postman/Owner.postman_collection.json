@@ -1708,7 +1708,7 @@
     },
     {
       "name": "Reviews",
-      "description": "تقييمات إعلانات المالك.",
+      "description": "تقييمات إعلانات المالك. التقييم الجديد pending لحد ما توافق عليه. القبول يظهره للضيوف، والرفض يمسحه.",
       "item": [
         {
           "name": "List Reviews",
@@ -1730,12 +1730,59 @@
                   "value": "50"
                 },
                 {
+                  "key": "status",
+                  "value": "pending",
+                  "disabled": true,
+                  "description": "pending أو approved. التقييمات المرفوضة متمسوحة."
+                },
+                {
                   "key": "advertisement",
                   "value": "{{advertisementId}}",
                   "disabled": true
                 }
               ]
-            }
+            },
+            "description": "تقييمات الداشبورد. صاحب الإعلان يشوف تقييمات إعلاناته فقط. التقييم الجديد بيظهر pending لحد الموافقة."
+          }
+        },
+        {
+          "name": "Approve Review",
+          "request": {
+            "method": "PATCH",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/admin/reviews/{{reviewId}}/approve",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "reviews",
+                "{{reviewId}}",
+                "approve"
+              ]
+            },
+            "description": "صاحب الإعلان يقبل التقييم. بعد القبول يظهر للعامة ويتحدث ratingAverage و ratingCount."
+          }
+        },
+        {
+          "name": "Reject Review",
+          "request": {
+            "method": "PATCH",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/admin/reviews/{{reviewId}}/reject",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "reviews",
+                "{{reviewId}}",
+                "reject"
+              ]
+            },
+            "description": "صاحب الإعلان يرفض التقييم. التقييم بيتمسح ومش هيظهر للضيوف، والحجز مش هيتقيّم تاني."
           }
         }
       ]

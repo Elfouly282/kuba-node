@@ -50,6 +50,21 @@ const reviewSchema = new mongoose.Schema(
         communication: score,
         location: score,
         value: score,
+        status: {
+            type: String,
+            enum: ['pending', 'approved', 'rejected'],
+            default: 'approved',
+            index: true,
+        },
+        reviewedAt: {
+            type: Date,
+            default: null,
+        },
+        reviewedBy: {
+            type: mongoose.Schema.Types.ObjectId,
+            ref: 'User',
+            default: null,
+        },
     },
     {
         timestamps: true,
@@ -65,5 +80,6 @@ const reviewSchema = new mongoose.Schema(
 );
 
 reviewSchema.index({ advertisement: 1, createdAt: -1 });
+reviewSchema.index({ owner: 1, status: 1, createdAt: -1 });
 
 module.exports = mongoose.model('Review', reviewSchema);

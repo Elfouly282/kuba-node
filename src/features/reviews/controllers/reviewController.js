@@ -12,6 +12,9 @@ const {
     refreshListingRating,
     createReview,
     skipReview,
+    approveReview,
+    rejectReview,
+    PUBLIC_REVIEW_MATCH,
 } = require('../reviewService');
 
 const paging = (query) => {
@@ -27,7 +30,7 @@ exports.create = async (req, res, next) => {
     try {
         const result = await createReview({ user: req.user, body: req.body || {} });
         SuccessResponse.created(res, {
-            message: req.t('messages.reviewCreated'),
+            message: req.t('messages.reviewPending'),
             data: result,
         });
     } catch (err) {
@@ -58,7 +61,7 @@ exports.listForListing = async (req, res, next) => {
         if (!ad) return next(new APIError('errors.advertisementNotFound', 404));
 
         const { page, limit, skip } = paging(req.query);
-        const filter = { advertisement: advertisementId };
+        const filter = { advertisement: advertisementId, ...PUBLIC_REVIEW_MATCH };
         const [reviews, total] = await Promise.all([
             Review.find(filter).populate('user', 'name avatar').sort({ createdAt: -1 }).skip(skip).limit(limit),
             Review.countDocuments(filter),
@@ -107,6 +110,7 @@ exports.eligible = async (req, res, next) => {
             user: req.user._id,
             status: { $in: ['confirmed', 'completed'] },
             reviewSkipped: { $ne: true },
+            reviewClosed: { $ne: true },
         })
             .populate('advertisement', 'title titleAr image location locationAr address addressAr ratingAverage ratingCount')
             .populate('room', 'title titleAr image images')
@@ -117,7 +121,7 @@ exports.eligible = async (req, res, next) => {
         );
 
         const items = bookings
-            .filter((booking) => canReviewBooking(booking) && !booking.reviewSkipped && !reviewedIds.has(String(booking._id)))
+            .filter((booking) => canReviewBooking(booking) && !booking.reviewSkipped && !booking.reviewClosed && !reviewedIds.has(String(booking._id)))
             .map(presentEligibleBooking);
 
         SuccessResponse.ok(res, {
@@ -138,6 +142,11 @@ exports.listAdmin = async (req, res, next) => {
         }
         if (req.user?.role !== 'admin') {
             filter.owner = req.user._id;
+        }
+        if (['pending', 'approved', 'rejected'].includes(req.query.status)) {
+            filter.status = req.query.status;
+        } else {
+            filter.status = { $ne: 'rejected' };
         }
 
         const [reviews, total] = await Promise.all([
@@ -181,12 +190,40 @@ exports.removeAdmin = async (req, res, next) => {
         if (req.user?.role !== 'admin') return next(new APIError('errors.forbidden', 403));
 
         const advertisementId = review.advertisement;
+        const bookingId = review.booking;
         await review.deleteOne();
+        if (bookingId) {
+            await Booking.updateOne({ _id: bookingId }, { $set: { reviewClosed: true } });
+        }
         const summary = await refreshListingRating(advertisementId);
 
         SuccessResponse.ok(res, {
             message: req.t('messages.reviewDeleted'),
             data: summary,
+        });
+    } catch (err) {
+        next(err);
+    }
+};
+
+exports.approve = async (req, res, next) => {
+    try {
+        const result = await approveReview({ user: req.user, reviewId: req.params.id });
+        SuccessResponse.ok(res, {
+            message: req.t('messages.reviewApproved'),
+            data: result,
+        });
+    } catch (err) {
+        next(err);
+    }
+};
+
+exports.reject = async (req, res, next) => {
+    try {
+        const result = await rejectReview({ user: req.user, reviewId: req.params.id });
+        SuccessResponse.ok(res, {
+            message: req.t('messages.reviewRejected'),
+            data: result,
         });
     } catch (err) {
         next(err);

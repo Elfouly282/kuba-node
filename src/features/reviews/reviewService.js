@@ -7,6 +7,7 @@ const APIError = require('../../utils/apiError');
 const { getImageUrl } = require('../../utils/imageUrl');
 
 const CATEGORY_KEYS = ['cleanliness', 'accuracy', 'checkIn', 'communication', 'location', 'value'];
+const PUBLIC_REVIEW_MATCH = { status: { $nin: ['pending', 'rejected'] } };
 
 const isValidId = (value) => mongoose.Types.ObjectId.isValid(value);
 
@@ -34,7 +35,7 @@ const parseScore = (value, required) => {
 
 const refreshListingRating = async (advertisementId) => {
     const [stats] = await Review.aggregate([
-        { $match: { advertisement: new mongoose.Types.ObjectId(String(advertisementId)) } },
+        { $match: { advertisement: new mongoose.Types.ObjectId(String(advertisementId)), ...PUBLIC_REVIEW_MATCH } },
         {
             $group: {
                 _id: '$advertisement',
@@ -69,6 +70,7 @@ const presentReview = (doc) => {
         communication: obj.communication ?? null,
         location: obj.location ?? null,
         value: obj.value ?? null,
+        status: obj.status || 'approved',
         createdAt: obj.createdAt,
         guest: user
             ? {
@@ -132,7 +134,7 @@ const presentEligibleBooking = (booking) => {
 
 const listingReviewSummary = async (advertisementId, { limit = 3 } = {}) => {
     const ad = await Advertisement.findById(advertisementId).select('ratingAverage ratingCount');
-    const reviews = await Review.find({ advertisement: advertisementId })
+    const reviews = await Review.find({ advertisement: advertisementId, ...PUBLIC_REVIEW_MATCH })
         .populate('user', 'name avatar')
         .sort({ createdAt: -1 })
         .limit(limit);
@@ -155,6 +157,7 @@ const createReview = async ({ user, body }) => {
     if (!booking) throw new APIError('errors.bookingNotFound', 404);
     if (String(booking.user) !== String(user._id)) throw new APIError('errors.forbidden', 403);
     if (!canReviewBooking(booking)) throw new APIError('errors.reviewNotAllowed', 400);
+    if (booking.reviewClosed) throw new APIError('errors.reviewAlreadyExists', 400);
 
     const existing = await Review.findOne({ booking: booking._id });
     if (existing) throw new APIError('errors.reviewAlreadyExists', 400);
@@ -169,6 +172,7 @@ const createReview = async ({ user, body }) => {
         owner: advertisement.owner || null,
         rating: ratingParsed.value,
         comment: String(body.comment || '').trim().slice(0, 2000),
+        status: 'pending',
     };
 
     CATEGORY_KEYS.forEach((key) => {
@@ -178,9 +182,57 @@ const createReview = async ({ user, body }) => {
     });
 
     const review = await Review.create(payload);
-    const summary = await refreshListingRating(advertisement._id);
+    const listing = await Advertisement.findById(advertisement._id).select('ratingAverage ratingCount');
+    const populated = await Review.findById(review._id).populate('user', 'name avatar');
+    return {
+        review: presentReview(populated),
+        summary: {
+            ratingAverage: listing?.ratingAverage || 0,
+            ratingCount: listing?.ratingCount || 0,
+        },
+    };
+};
+
+const canModerateReview = (user, review) => {
+    if (!user || !review) return false;
+    if (user.role === 'admin') return true;
+    return Boolean(review.owner) && String(review.owner) === String(user._id);
+};
+
+const approveReview = async ({ user, reviewId }) => {
+    if (!isValidId(reviewId)) throw new APIError('errors.invalidReviewId', 400);
+    const review = await Review.findById(reviewId);
+    if (!review) throw new APIError('errors.reviewNotFound', 404);
+    if (!canModerateReview(user, review)) throw new APIError('errors.forbidden', 403);
+    if (review.status === 'rejected') throw new APIError('errors.reviewNotFound', 404);
+    if (review.status !== 'approved') {
+        review.status = 'approved';
+        review.reviewedAt = new Date();
+        review.reviewedBy = user._id;
+        await review.save();
+    }
+    const summary = await refreshListingRating(review.advertisement);
     const populated = await Review.findById(review._id).populate('user', 'name avatar');
     return { review: presentReview(populated), summary };
+};
+
+const rejectReview = async ({ user, reviewId }) => {
+    if (!isValidId(reviewId)) throw new APIError('errors.invalidReviewId', 400);
+    const review = await Review.findById(reviewId);
+    if (!review) throw new APIError('errors.reviewNotFound', 404);
+    if (!canModerateReview(user, review)) throw new APIError('errors.forbidden', 403);
+
+    const advertisementId = review.advertisement;
+    const bookingId = review.booking;
+    await review.deleteOne();
+    if (bookingId) {
+        await Booking.updateOne(
+            { _id: bookingId },
+            { $set: { reviewClosed: true } }
+        );
+    }
+    const summary = await refreshListingRating(advertisementId);
+    return { summary };
 };
 
 const skipReview = async ({ user, body }) => {
@@ -209,6 +261,7 @@ const skipReview = async ({ user, body }) => {
 
 module.exports = {
     CATEGORY_KEYS,
+    PUBLIC_REVIEW_MATCH,
     canReviewBooking,
     presentReview,
     presentEligibleBooking,
@@ -216,4 +269,6 @@ module.exports = {
     refreshListingRating,
     createReview,
     skipReview,
+    approveReview,
+    rejectReview,
 };

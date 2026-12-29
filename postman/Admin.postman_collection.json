@@ -4266,7 +4266,7 @@
     },
     {
       "name": "Reviews",
-      "description": "كل التقييمات. الحذف للأدمن فقط.",
+      "description": "كل التقييمات. الأدمن أو صاحب الإعلان يقدر يقبل أو يرفض التقييم pending. الحذف للأدمن فقط.",
       "item": [
         {
           "name": "List Reviews",
@@ -4288,12 +4288,59 @@
                   "value": "50"
                 },
                 {
+                  "key": "status",
+                  "value": "pending",
+                  "disabled": true,
+                  "description": "pending أو approved. التقييمات المرفوضة متمسوحة."
+                },
+                {
                   "key": "advertisement",
                   "value": "{{advertisementId}}",
                   "disabled": true
                 }
               ]
-            }
+            },
+            "description": "تقييمات الداشبورد. صاحب الإعلان يشوف تقييمات إعلاناته فقط. التقييم الجديد بيظهر pending لحد الموافقة."
+          }
+        },
+        {
+          "name": "Approve Review",
+          "request": {
+            "method": "PATCH",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/admin/reviews/{{reviewId}}/approve",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "reviews",
+                "{{reviewId}}",
+                "approve"
+              ]
+            },
+            "description": "صاحب الإعلان يقبل التقييم. بعد القبول يظهر للعامة ويتحدث ratingAverage و ratingCount."
+          }
+        },
+        {
+          "name": "Reject Review",
+          "request": {
+            "method": "PATCH",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/admin/reviews/{{reviewId}}/reject",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "reviews",
+                "{{reviewId}}",
+                "reject"
+              ]
+            },
+            "description": "صاحب الإعلان يرفض التقييم. التقييم بيتمسح ومش هيظهر للضيوف، والحجز مش هيتقيّم تاني."
           }
         },
         {
@@ -4302,22 +4349,17 @@
             "method": "DELETE",
             "header": [],
             "url": {
-              "raw": "{{baseUrl}}/admin/reviews/:id",
+              "raw": "{{baseUrl}}/admin/reviews/{{reviewId}}",
               "host": [
                 "{{baseUrl}}"
               ],
               "path": [
                 "admin",
                 "reviews",
-                ":id"
-              ],
-              "variable": [
-                {
-                  "key": "id",
-                  "value": "{{reviewId}}"
-                }
+                "{{reviewId}}"
               ]
-            }
+            },
+            "description": "حذف تقييم. للأدمن فقط."
           }
         }
       ]

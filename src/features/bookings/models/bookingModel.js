@@ -265,6 +265,10 @@ const bookingSchema = new mongoose.Schema(
             type: Date,
             default: null,
         },
+        reviewClosed: {
+            type: Boolean,
+            default: false,
+        },
     },
     {
         timestamps: true,

@@ -20,12 +20,16 @@ function reviewStars(rating) {
 async function loadReviewsTab() {
     const body = document.getElementById('reviews-table-body');
     if (!body) return;
-    body.innerHTML = `<tr><td colspan="6" class="text-center py-8 text-slate-400">${socialText('جاري تحميل التقييمات...', 'Loading reviews...')}</td></tr>`;
+    body.innerHTML = `<tr><td colspan="7" class="text-center py-8 text-slate-400">${socialText('جاري تحميل التقييمات...', 'Loading reviews...')}</td></tr>`;
     try {
         const res = await apiFetch('/api/v1/admin/reviews?limit=50');
-        socialState.reviews = res.data?.reviews || [];
+        socialState.reviews = (res.data?.reviews || []).slice().sort((a, b) => {
+            const pendingA = (a.status || 'approved') === 'pending' ? 0 : 1;
+            const pendingB = (b.status || 'approved') === 'pending' ? 0 : 1;
+            return pendingA - pendingB;
+        });
         if (!socialState.reviews.length) {
-            body.innerHTML = `<tr><td colspan="6" class="text-center py-8 text-slate-400">${socialText('لا توجد تقييمات بعد', 'No reviews yet')}</td></tr>`;
+            body.innerHTML = `<tr><td colspan="7" class="text-center py-8 text-slate-400">${socialText('لا توجد تقييمات بعد', 'No reviews yet')}</td></tr>`;
             return;
         }
         const canDelete = typeof isOwnerUser === 'function' ? !isOwnerUser() : true;
@@ -33,20 +37,53 @@ async function loadReviewsTab() {
             const listing = review.listing?.titleAr || review.listing?.title || review.advertisement || '—';
             const guest = review.guest?.name || '—';
             const date = review.createdAt ? new Date(review.createdAt).toLocaleDateString(socialLang() === 'en' ? 'en-GB' : 'ar-EG') : '—';
-            const actions = canDelete
-                ? `<button type="button" class="btn-danger text-xs" onclick="deleteDashboardReview('${review.id}')">${socialText('حذف', 'Delete')}</button>`
-                : '—';
+            const pending = (review.status || 'approved') === 'pending';
+            const statusLabel = pending
+                ? socialText('بانتظار الموافقة', 'Pending approval')
+                : socialText('ظاهر للضيوف', 'Visible to guests');
+            const statusClass = pending ? 'text-amber-600 font-bold' : 'text-emerald-700 font-bold';
+            const actions = [];
+            if (pending) {
+                actions.push(`<button type="button" class="btn-primary text-xs" onclick="approveDashboardReview('${review.id}')">${socialText('قبول', 'Approve')}</button>`);
+                actions.push(`<button type="button" class="btn-danger text-xs" onclick="rejectDashboardReview('${review.id}')">${socialText('رفض', 'Reject')}</button>`);
+            } else if (canDelete) {
+                actions.push(`<button type="button" class="btn-danger text-xs" onclick="deleteDashboardReview('${review.id}')">${socialText('حذف', 'Delete')}</button>`);
+            }
             return `<tr>
                 <td class="p-3">${socialEscape(listing)}</td>
                 <td class="p-3">${socialEscape(guest)}</td>
                 <td class="p-3">${reviewStars(review.rating)} <span class="ms-1 font-bold">${socialEscape(review.rating)}</span></td>
                 <td class="p-3">${socialEscape(review.comment || '—')}</td>
+                <td class="p-3 ${statusClass}">${socialEscape(statusLabel)}</td>
                 <td class="p-3">${socialEscape(date)}</td>
-                <td class="p-3 text-center">${actions}</td>
+                <td class="p-3 text-center"><div class="flex items-center justify-center gap-2">${actions.join('') || '—'}</div></td>
             </tr>`;
         }).join('');
     } catch (err) {
-        body.innerHTML = `<tr><td colspan="6" class="text-center py-8 text-red-500">${socialEscape(err.message || socialText('تعذّر تحميل التقييمات', 'Could not load reviews'))}</td></tr>`;
+        body.innerHTML = `<tr><td colspan="7" class="text-center py-8 text-red-500">${socialEscape(err.message || socialText('تعذّر تحميل التقييمات', 'Could not load reviews'))}</td></tr>`;
+    }
+}
+
+async function approveDashboardReview(id) {
+    if (!id) return;
+    try {
+        await apiFetch(`/api/v1/admin/reviews/${id}/approve`, { method: 'PATCH' });
+        showToast(socialText('تم قبول التقييم وأصبح ظاهر للضيوف', 'Review approved and visible to guests'), 'success');
+        loadReviewsTab();
+    } catch (err) {
+        showToast(err.message || socialText('تعذّر قبول التقييم', 'Could not approve review'), 'error');
+    }
+}
+
+async function rejectDashboardReview(id) {
+    if (!id) return;
+    if (!window.confirm(socialText('رفض هذا التقييم ومسحه؟ مش هيظهر للضيوف.', 'Reject and delete this review? Guests will not see it.'))) return;
+    try {
+        await apiFetch(`/api/v1/admin/reviews/${id}/reject`, { method: 'PATCH' });
+        showToast(socialText('تم رفض التقييم وحذفه', 'Review rejected and deleted'), 'success');
+        loadReviewsTab();
+    } catch (err) {
+        showToast(err.message || socialText('تعذّر رفض التقييم', 'Could not reject review'), 'error');
     }
 }
 
@@ -239,6 +276,8 @@ async function loadListingsMapTab() {
 }
 
 window.loadReviewsTab = loadReviewsTab;
+window.approveDashboardReview = approveDashboardReview;
+window.rejectDashboardReview = rejectDashboardReview;
 window.deleteDashboardReview = deleteDashboardReview;
 window.loadConversationsTab = loadConversationsTab;
 window.openDashboardConversation = openDashboardConversation;

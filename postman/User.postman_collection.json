@@ -2533,7 +2533,7 @@
     },
     {
       "name": "Reviews",
-      "description": "تقييم الضيف بعد الإقامة. مسموح بعد حجز completed، أو confirmed وتاريخ النهاية عدّى. تقييم واحد لكل حجز. rating من 1 لـ 5. الدرجات الاختيارية: cleanliness, accuracy, checkIn, communication, location, value. لو الضيف داس X استخدم Skip Review، والحجز مش هيرجع في Eligible Bookings. لو قفل بلاحقًا من غير skip، الحجز يفضل ظاهر. محتاج login.",
+      "description": "تقييم الضيف بعد الإقامة. مسموح بعد حجز completed، أو confirmed وتاريخ النهاية عدّى. تقييم واحد لكل حجز. التقييم الجديد بيتبعت للداشبورد ويستنى موافقة صاحب الإعلان. لو اتقبل يظهر للضيوف، ولو اترفض يتمسح. rating من 1 لـ 5. الدرجات الاختيارية: cleanliness, accuracy, checkIn, communication, location, value. لو الضيف داس X استخدم Skip Review. محتاج login.",
       "item": [
         {
           "name": "Eligible Bookings",
@@ -2817,7 +2817,7 @@
                 "reviews"
               ]
             },
-            "description": "ينشئ تقييم لإقامة خلصت. bookingId و rating مطلوبين. comment اختياري لحد 2000 حرف. بعد النجاح بيتحدث ratingAverage و ratingCount على الإعلان.",
+            "description": "ينشئ تقييم لإقامة خلصت. bookingId و rating مطلوبين. comment اختياري لحد 2000 حرف. التقييم بيتسجل pending ومش بيظهر للعامة غير بعد ما صاحب الإعلان يقبله من الداشبورد. ratingAverage و ratingCount مش بيتغيروا قبل الموافقة.",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"bookingId\": \"{{bookingId}}\",\n  \"rating\": 5,\n  \"comment\": \"إقامة ممتازة\",\n  \"cleanliness\": 5,\n  \"accuracy\": 5,\n  \"checkIn\": 5,\n  \"communication\": 5,\n  \"location\": 5,\n  \"value\": 4\n}",
@@ -2841,8 +2841,9 @@
                   "};",
                   "const res = pm.response.json();",
                   "if (pm.response.code === 201) {",
-                  "  pm.test(\"review created\", function () {",
+                  "  pm.test(\"review created pending approval\", function () {",
                   "    pm.expect(res.data.review.rating).to.be.within(1, 5);",
+                  "    pm.expect(res.data.review.status).to.eql(\"pending\");",
                   "    pm.expect(res.data.summary).to.have.property(\"ratingAverage\");",
                   "  });",
                   "  if (res.data.review && res.data.review.id) persistVar(\"reviewId\", res.data.review.id);",
@@ -2875,7 +2876,7 @@
                     "reviews"
                   ]
                 },
-                "description": "ينشئ تقييم لإقامة خلصت. bookingId و rating مطلوبين. comment اختياري لحد 2000 حرف. بعد النجاح بيتحدث ratingAverage و ratingCount على الإعلان.",
+                "description": "ينشئ تقييم لإقامة خلصت. bookingId و rating مطلوبين. comment اختياري لحد 2000 حرف. التقييم بيتسجل pending ومش بيظهر للعامة غير بعد ما صاحب الإعلان يقبله من الداشبورد. ratingAverage و ratingCount مش بيتغيروا قبل الموافقة.",
                 "body": {
                   "mode": "raw",
                   "raw": "{\n  \"bookingId\": \"{{bookingId}}\",\n  \"rating\": 5,\n  \"comment\": \"إقامة ممتازة\",\n  \"cleanliness\": 5,\n  \"accuracy\": 5,\n  \"checkIn\": 5,\n  \"communication\": 5,\n  \"location\": 5,\n  \"value\": 4\n}",
@@ -2895,7 +2896,7 @@
                   "value": "application/json"
                 }
               ],
-              "body": "{\n  \"status\": \"success\",\n  \"message\": \"Your review was saved.\",\n  \"data\": {\n    \"review\": {\n      \"id\": \"64b000000000000000000099\",\n      \"advertisement\": \"6b26fa05632fed50b84c2cfd\",\n      \"booking\": \"64b000000000000000000088\",\n      \"rating\": 5,\n      \"comment\": \"إقامة ممتازة\",\n      \"cleanliness\": 5,\n      \"accuracy\": 5,\n      \"checkIn\": 5,\n      \"communication\": 5,\n      \"location\": 5,\n      \"value\": 4,\n      \"guest\": {\n        \"id\": \"64b000000000000000000077\",\n        \"name\": \"Guest\",\n        \"avatar\": \"\"\n      }\n    },\n    \"summary\": {\n      \"ratingAverage\": 5,\n      \"ratingCount\": 1\n    }\n  }\n}"
+              "body": "{\n  \"status\": \"success\",\n  \"message\": \"Your review was sent and will appear after the owner approves it.\",\n  \"data\": {\n    \"review\": {\n      \"id\": \"64b000000000000000000099\",\n      \"advertisement\": \"6b26fa05632fed50b84c2cfd\",\n      \"booking\": \"64b000000000000000000088\",\n      \"rating\": 5,\n      \"comment\": \"إقامة ممتازة\",\n      \"cleanliness\": 5,\n      \"accuracy\": 5,\n      \"checkIn\": 5,\n      \"communication\": 5,\n      \"location\": 5,\n      \"value\": 4,\n      \"status\": \"pending\",\n      \"guest\": {\n        \"id\": \"64b000000000000000000077\",\n        \"name\": \"Guest\",\n        \"avatar\": \"\"\n      }\n    },\n    \"summary\": {\n      \"ratingAverage\": 4.8,\n      \"ratingCount\": 12\n    }\n  }\n}"
             },
             {
               "name": "Stay not finished",
@@ -2920,7 +2921,7 @@
                     "reviews"
                   ]
                 },
-                "description": "ينشئ تقييم لإقامة خلصت. bookingId و rating مطلوبين. comment اختياري لحد 2000 حرف. بعد النجاح بيتحدث ratingAverage و ratingCount على الإعلان.",
+                "description": "ينشئ تقييم لإقامة خلصت. bookingId و rating مطلوبين. comment اختياري لحد 2000 حرف. التقييم بيتسجل pending ومش بيظهر للعامة غير بعد ما صاحب الإعلان يقبله من الداشبورد. ratingAverage و ratingCount مش بيتغيروا قبل الموافقة.",
                 "body": {
                   "mode": "raw",
                   "raw": "{\n  \"bookingId\": \"{{bookingId}}\",\n  \"rating\": 5,\n  \"comment\": \"إقامة ممتازة\",\n  \"cleanliness\": 5,\n  \"accuracy\": 5,\n  \"checkIn\": 5,\n  \"communication\": 5,\n  \"location\": 5,\n  \"value\": 4\n}",
