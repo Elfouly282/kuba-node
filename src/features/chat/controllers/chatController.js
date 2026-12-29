@@ -7,6 +7,7 @@ const APIError = require('../../../utils/apiError');
 const { SuccessResponse } = require('../../../utils/apiResponse');
 const { getImageUrl, deleteImageFile } = require('../../../utils/imageUrl');
 const { notifyUser } = require('../chatNotify');
+const chatRealtime = require('../chatRealtime');
 
 const EDIT_WINDOW_MS = 15 * 60 * 1000;
 const ALLOWED_REACTIONS = ['👍', '❤️', '😂', '😮', '😢', '🙏'];
@@ -109,6 +110,7 @@ const presentMessage = (doc, user) => {
         canDeleteEveryone: !deleted && (mine || user?.role === 'admin'),
         readAt: obj.readAt,
         createdAt: obj.createdAt,
+        hiddenFor: obj.hiddenFor || [],
     };
 };
 
@@ -241,6 +243,7 @@ exports.open = async (req, res, next) => {
         }
 
         const populated = await populateConversation(Conversation.findById(conversation._id));
+        await chatRealtime.syncConversation(populated);
         SuccessResponse.ok(res, {
             data: { conversation: presentConversation(populated, req.user._id) },
         });
@@ -265,6 +268,7 @@ exports.list = async (req, res, next) => {
         const conversations = await populateConversation(
             Conversation.find(filter).sort({ lastMessageAt: -1, updatedAt: -1 })
         );
+        await Promise.all(conversations.map((item) => chatRealtime.syncConversation(item)));
 
         SuccessResponse.ok(res, {
             results: conversations.length,
@@ -280,6 +284,7 @@ exports.list = async (req, res, next) => {
 exports.getOne = async (req, res, next) => {
     try {
         const conversation = await loadConversation(req.params.id, req.user);
+        await chatRealtime.syncConversation(conversation);
         SuccessResponse.ok(res, {
             data: { conversation: presentConversation(conversation, req.user._id) },
         });
@@ -307,10 +312,12 @@ exports.listMessages = async (req, res, next) => {
                 .sort({ createdAt: -1 })
                 .limit(limit)
         );
+        const ordered = messages.reverse();
+        await chatRealtime.syncMessages(conversation, ordered.map((item) => presentMessage(item, req.user)));
 
         SuccessResponse.ok(res, {
-            results: messages.length,
-            data: { messages: messages.reverse().map((item) => presentMessage(item, req.user)) },
+            results: ordered.length,
+            data: { messages: ordered.map((item) => presentMessage(item, req.user)) },
         });
     } catch (err) {
         next(err);
@@ -373,6 +380,7 @@ exports.sendMessage = async (req, res, next) => {
         await conversation.save();
 
         const populated = await populateMessage(Message.findById(message._id));
+        await chatRealtime.syncMessage(conversation, presentMessage(populated, req.user));
         const recipientId = senderIsGuest
             ? (conversation.owner?._id || conversation.owner)
             : (conversation.guest?._id || conversation.guest);
@@ -424,6 +432,7 @@ exports.editMessage = async (req, res, next) => {
         }
 
         const populated = await populateMessage(Message.findById(message._id));
+        await chatRealtime.syncMessage(conversation, presentMessage(populated, req.user));
         SuccessResponse.ok(res, {
             message: req.t('messages.messageUpdated'),
             data: { message: presentMessage(populated, req.user) },
@@ -457,6 +466,7 @@ exports.deleteMessage = async (req, res, next) => {
                 await conversation.save();
             }
             const populated = await populateMessage(Message.findById(message._id));
+            await chatRealtime.syncMessage(conversation, presentMessage(populated, req.user));
             return SuccessResponse.ok(res, {
                 message: req.t('messages.messageDeleted'),
                 data: { message: presentMessage(populated, req.user) },
@@ -467,6 +477,8 @@ exports.deleteMessage = async (req, res, next) => {
         hidden.add(String(req.user._id));
         message.hiddenFor = [...hidden];
         await message.save();
+        const hiddenMessage = await populateMessage(Message.findById(message._id));
+        await chatRealtime.syncMessage(conversation, presentMessage(hiddenMessage, req.user));
 
         SuccessResponse.ok(res, {
             message: req.t('messages.messageHidden'),
@@ -498,6 +510,7 @@ exports.reactToMessage = async (req, res, next) => {
         await message.save();
 
         const populated = await populateMessage(Message.findById(message._id));
+        await chatRealtime.syncMessage(conversation, presentMessage(populated, req.user));
         SuccessResponse.ok(res, {
             data: { message: presentMessage(populated, req.user) },
         });
@@ -515,6 +528,7 @@ exports.removeReaction = async (req, res, next) => {
         await message.save();
 
         const populated = await populateMessage(Message.findById(message._id));
+        await chatRealtime.syncMessage(conversation, presentMessage(populated, req.user));
         SuccessResponse.ok(res, {
             data: { message: presentMessage(populated, req.user) },
         });
@@ -533,6 +547,7 @@ exports.deleteConversation = async (req, res, next) => {
             });
             await Message.deleteMany({ conversation: conversation._id });
             await Conversation.deleteOne({ _id: conversation._id });
+            await chatRealtime.deleteConversationData(conversation);
             return SuccessResponse.ok(res, {
                 message: req.t('messages.conversationDeleted'),
             });
@@ -542,6 +557,7 @@ exports.deleteConversation = async (req, res, next) => {
         hidden.add(String(req.user._id));
         conversation.hiddenFor = [...hidden];
         await conversation.save();
+        await chatRealtime.syncConversation(conversation);
 
         SuccessResponse.ok(res, {
             message: req.t('messages.conversationHidden'),
@@ -558,17 +574,120 @@ exports.markRead = async (req, res, next) => {
         const uid = String(req.user._id);
         const isGuest = String(conversation.guest?._id || conversation.guest) === uid;
 
+        const unread = await Message.find({
+            conversation: conversation._id,
+            sender: { $ne: req.user._id },
+            readAt: null,
+        }).select('_id');
+        const readAt = new Date();
         await Message.updateMany(
             { conversation: conversation._id, sender: { $ne: req.user._id }, readAt: null },
-            { $set: { readAt: new Date() } }
+            { $set: { readAt } }
         );
 
         if (isGuest) conversation.guestUnread = 0;
         else if (String(conversation.owner?._id || conversation.owner) === uid) conversation.ownerUnread = 0;
         await conversation.save();
+        await chatRealtime.markMessagesRead(
+            conversation,
+            unread.map((item) => item._id),
+            readAt,
+            isGuest
+        );
 
         SuccessResponse.ok(res, {
             data: { conversation: presentConversation(conversation, req.user._id) },
+        });
+    } catch (err) {
+        next(err);
+    }
+};
+
+const openLiveStream = (res) => {
+    res.setHeader('Content-Type', 'text/event-stream');
+    res.setHeader('Cache-Control', 'no-cache, no-transform');
+    res.setHeader('Connection', 'keep-alive');
+    res.setHeader('X-Accel-Buffering', 'no');
+    res.flushHeaders?.();
+};
+
+const writeLiveEvent = (res, event, data) => {
+    res.write(`event: ${event}\n`);
+    res.write(`data: ${JSON.stringify(data)}\n\n`);
+};
+
+exports.liveInbox = async (req, res, next) => {
+    try {
+        openLiveStream(res);
+        const stop = chatRealtime.listenInbox(
+            req.user,
+            Boolean(req.adminChat),
+            (conversations) => {
+                const uid = String(req.user._id);
+                const visible = conversations.filter((item) => {
+                    if (req.user.role === 'admin' && req.adminChat) return true;
+                    return !(item.hiddenFor || []).map(String).includes(uid);
+                }).map((item) => ({
+                    id: item.id,
+                    advertisement: item.advertisement,
+                    guest: item.guest,
+                    owner: item.owner,
+                    booking: item.bookingId || null,
+                    lastMessage: item.lastMessage || '',
+                    lastMessageType: item.lastMessageType || 'text',
+                    lastMessageDeleted: Boolean(item.lastMessageDeleted),
+                    lastMessageAt: item.lastMessageAt,
+                    unread: String(item.guestId) === uid ? (item.guestUnread || 0) : (item.ownerUnread || 0),
+                    createdAt: item.updatedAt,
+                }));
+                writeLiveEvent(res, 'conversations', { conversations: visible });
+            },
+            (err) => writeLiveEvent(res, 'error', { message: err.message })
+        );
+        const heartbeat = setInterval(() => res.write(': ping\n\n'), 25000);
+        req.on('close', () => {
+            clearInterval(heartbeat);
+            stop();
+        });
+    } catch (err) {
+        next(err);
+    }
+};
+
+exports.liveMessages = async (req, res, next) => {
+    try {
+        const conversation = await loadConversation(req.params.id, req.user);
+        openLiveStream(res);
+        const uid = String(req.user._id);
+        const stop = chatRealtime.listenMessages(
+            conversation._id,
+            (messages) => {
+                const visible = messages.filter((item) => {
+                    if (req.user.role === 'admin') return true;
+                    return !(item.hiddenFor || []).map(String).includes(uid);
+                }).map((item) => {
+                    const mine = String(item.senderId || item.sender?.id) === uid;
+                    const createdAt = item.createdAt ? new Date(item.createdAt).getTime() : 0;
+                    return {
+                        ...item,
+                        conversation: item.conversationId || conversation._id,
+                        mine,
+                        canEdit: mine && !item.deleted && createdAt && (Date.now() - createdAt) <= EDIT_WINDOW_MS,
+                        canDeleteEveryone: !item.deleted && (mine || req.user.role === 'admin'),
+                        reactions: (item.reactions || []).map((reaction) => ({
+                            ...reaction,
+                            me: (reaction.users || []).some((user) => String(user.id || user) === uid),
+                        })),
+                    };
+                });
+                writeLiveEvent(res, 'messages', { messages: visible });
+            },
+            (err) => writeLiveEvent(res, 'error', { message: err.message })
+        );
+        const heartbeat = setInterval(() => res.write(': ping\n\n'), 25000);
+        req.on('close', () => {
+            clearInterval(heartbeat);
+            stop();
         });
     } catch (err) {
         next(err);

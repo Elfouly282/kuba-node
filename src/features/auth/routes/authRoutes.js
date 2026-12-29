@@ -12,6 +12,7 @@ const {
     resetPassword,
     changePassword,
     getMe,
+    firebaseToken,
     updateProfile,
     deleteAccount,
     googleLogin,
@@ -49,6 +50,7 @@ router.put('/fcm-token', protect, registerFcmToken);
 router.delete('/fcm-token', protect, removeFcmToken);
 router.patch('/change-password', protect, validateChangePassword, changePassword);
 router.get('/me', protect, getMe);
+router.get('/firebase-token', protect, firebaseToken);
 router.patch('/update-profile', protect, updateProfile);
 router.post('/select-city', protect, selectCity);
 router.patch('/select-city', protect, selectCity);

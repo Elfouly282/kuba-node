@@ -5,6 +5,8 @@ const socialState = {
     conversations: [],
     activeConversationId: null,
     replyTo: null,
+    inboxLive: null,
+    threadLive: null,
     map: null,
     markers: [],
 };
@@ -125,6 +127,59 @@ function renderConversationList() {
     }).join('');
 }
 
+async function readChatLiveStream(path, onEvent, signal) {
+    const baseUrl = typeof getApiBaseUrl === 'function' ? getApiBaseUrl() : '';
+    const res = await fetch(`${baseUrl}${path}`, {
+        headers: {
+            Authorization: `Bearer ${state.token}`,
+            Accept: 'text/event-stream',
+            lang: state.lang || 'ar',
+        },
+        signal,
+    });
+    if (!res.ok || !res.body) throw new Error(socialText('تعذّر فتح الاتصال المباشر', 'Could not open the live connection'));
+    const reader = res.body.getReader();
+    const decoder = new TextDecoder();
+    let buffer = '';
+    while (true) {
+        const { value, done } = await reader.read();
+        if (done) break;
+        buffer += decoder.decode(value, { stream: true });
+        const chunks = buffer.split('\n\n');
+        buffer = chunks.pop();
+        chunks.forEach((chunk) => {
+            const eventLine = chunk.split('\n').find((line) => line.startsWith('event:'));
+            const dataLine = chunk.split('\n').filter((line) => line.startsWith('data:')).map((line) => line.slice(5).trim()).join('');
+            if (!dataLine) return;
+            onEvent(eventLine ? eventLine.slice(6).trim() : 'message', JSON.parse(dataLine));
+        });
+    }
+}
+
+function startDashboardInboxLive() {
+    socialState.inboxLive?.abort();
+    const controller = new AbortController();
+    socialState.inboxLive = controller;
+    readChatLiveStream('/api/v1/admin/conversations/live', (event, payload) => {
+        if (event !== 'conversations' || !Array.isArray(payload.conversations)) return;
+        if (!payload.conversations.length && socialState.conversations.length) return;
+        socialState.conversations = payload.conversations;
+        renderConversationList();
+    }, controller.signal).catch(() => {});
+}
+
+function startDashboardThreadLive(id) {
+    socialState.threadLive?.abort();
+    const controller = new AbortController();
+    socialState.threadLive = controller;
+    readChatLiveStream(`/api/v1/admin/conversations/${id}/live`, (event, payload) => {
+        if (String(socialState.activeConversationId) !== String(id)) return;
+        if (event === 'messages' && Array.isArray(payload.messages)) {
+            renderDashboardMessages(payload.messages);
+        }
+    }, controller.signal).catch(() => {});
+}
+
 async function loadConversationsTab() {
     const list = document.getElementById('chat-thread-list');
     if (list) list.innerHTML = `<div class="text-xs text-slate-400 p-4">${socialText('جاري تحميل المحادثات...', 'Loading conversations...')}</div>`;
@@ -132,6 +187,7 @@ async function loadConversationsTab() {
         const res = await apiFetch('/api/v1/admin/conversations');
         socialState.conversations = res.data?.conversations || [];
         renderConversationList();
+        startDashboardInboxLive();
         if (socialState.activeConversationId) {
             await openDashboardConversation(socialState.activeConversationId);
         }
@@ -250,6 +306,7 @@ async function openDashboardConversation(id) {
         renderDashboardMessages(messages);
         form?.classList.remove('hidden');
         renderReplyBar();
+        startDashboardThreadLive(id);
         await apiFetch(`/api/v1/admin/conversations/${id}/read`, { method: 'PATCH' }).catch(() => {});
     } catch (err) {
         box.innerHTML = `<div class="text-xs text-red-500">${socialEscape(err.message || socialText('تعذّر فتح المحادثة', 'Could not open conversation'))}</div>`;

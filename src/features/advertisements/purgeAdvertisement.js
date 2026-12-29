@@ -8,6 +8,7 @@ const OwnerRegistrationRequest = require('../owner-requests/models/ownerRegistra
 const Review = require('../reviews/models/reviewModel');
 const Conversation = require('../chat/models/conversationModel');
 const Message = require('../chat/models/messageModel');
+const chatRealtime = require('../chat/chatRealtime');
 const { deleteImageFile } = require('../../utils/imageUrl');
 const { deleteSpaceImages } = require('../listings/listingSpaces');
 
@@ -69,8 +70,9 @@ const purgeAdvertisements = async (seedIds) => {
     await OwnerRegistrationRequest.deleteMany({ advertisement: { $in: allIds } });
     await User.updateMany({ wishlist: { $in: allIds } }, { $pull: { wishlist: { $in: allIds } } });
     await Review.deleteMany({ advertisement: { $in: allIds } });
-    const conversations = await Conversation.find({ advertisement: { $in: allIds } }).select('_id');
+    const conversations = await Conversation.find({ advertisement: { $in: allIds } }).select('_id guest owner');
     if (conversations.length) {
+        await Promise.all(conversations.map((conversation) => chatRealtime.deleteConversationData(conversation)));
         await Message.deleteMany({ conversation: { $in: conversations.map((item) => item._id) } });
         await Conversation.deleteMany({ _id: { $in: conversations.map((item) => item._id) } });
     }

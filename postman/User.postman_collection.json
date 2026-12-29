@@ -3101,8 +3101,31 @@
     },
     {
       "name": "Conversations",
-      "description": "شات الضيف مع صاحب الإعلان. محادثة واحدة لكل ضيف وإعلان. تقدر تبعت نص أو صورة، ترد على رسالة، تعدّل خلال 15 دقيقة، تعمل رياكت، وتمسح الرسالة عندك أو عند الطرفين. محتاج login.",
+      "description": "شات الضيف مع صاحب الإعلان. محادثة واحدة لكل ضيف وإعلان. الإرسال والتعديل والرياكت والمسح من الـ API، والسيرفر بينشر نفس الحالة على Firestore عشان التطبيق يسمع realtime.\n\nبعد login خد firebaseToken من الرد، أو اطلب GET /auth/firebase-token. سجّل الدخول في Firebase بـ signInWithCustomToken.\nاسمع:\n- inboxes/{mongoId}/conversations مرتبة بـ updatedAt\n- conversations/{conversationId}/messages مرتبة بـ createdAt\nالكتابة من التطبيق على Firestore مقفولة. ابعت وعدّل وامسح من الـ API زي ما هو.",
       "item": [
+        {
+          "name": "Firebase Token",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/auth/firebase-token",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "firebase-token"
+              ]
+            },
+            "description": "يرجع custom token عشان التطبيق يعمل signInWithCustomToken ويسمع رسائل الشات من Firestore. mongoId هو معرف المستخدم اللي هيتحط في قواعد القراءة."
+          }
+        },
         {
           "name": "Open Conversation",
           "request": {

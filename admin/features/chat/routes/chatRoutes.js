@@ -14,12 +14,16 @@ const {
     removeReaction,
     deleteConversation,
     markRead,
+    liveInbox,
+    liveMessages,
     markAdminList,
 } = require('../../../../src/features/chat/controllers/chatController');
 
 router.use(protectAdmin);
 router.get('/', markAdminList, list);
 router.post('/', open);
+router.get('/live', markAdminList, liveInbox);
+router.get('/:id/live', liveMessages);
 router.get('/:id', getOne);
 router.delete('/:id', markAdminList, deleteConversation);
 router.get('/:id/messages', listMessages);

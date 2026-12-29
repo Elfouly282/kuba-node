@@ -12,6 +12,7 @@ const Notification = require('../../notifications/models/notificationModel');
 const Review = require('../../reviews/models/reviewModel');
 const Conversation = require('../../chat/models/conversationModel');
 const Message = require('../../chat/models/messageModel');
+const chatRealtime = require('../../chat/chatRealtime');
 const { refreshListingRating } = require('../../reviews/reviewService');
 const { purgeAdvertisements } = require('../../advertisements/purgeAdvertisement');
 const APIError = require('../../../utils/apiError');
@@ -21,6 +22,16 @@ const { sendVerificationEmail, sendPasswordResetOtpEmail } = require('../../../u
 const { deleteImageFile } = require('../../../utils/imageUrl');
 const { linkFcmToken, parseFcmToken, removeFcmToken: removeStoredFcmToken } = require('../../notifications/fcmToken');
 const { normalizeLocale } = require('../../../../utils/i18n');
+const { issueFirebaseToken } = require('../../chat/chatFirebaseAuth');
+
+const withFirebaseToken = async (user) => {
+    try {
+        return await issueFirebaseToken(user);
+    } catch (err) {
+        console.error('FIREBASE TOKEN:', err.message);
+        return null;
+    }
+};
 
 const hashToken = (token) => crypto.createHash('sha256').update(token).digest('hex');
 
@@ -62,9 +73,10 @@ const deleteUserData = async (userId) => {
     await Promise.all(ratedAds.map((id) => refreshListingRating(id)));
     const userConversations = await Conversation.find({
         $or: [{ guest: userId }, { owner: userId }],
-    }).select('_id');
+    }).select('_id guest owner');
     if (userConversations.length) {
         const conversationIds = userConversations.map((item) => item._id);
+        await Promise.all(userConversations.map((conversation) => chatRealtime.deleteConversationData(conversation)));
         await Message.deleteMany({ conversation: { $in: conversationIds } });
         await Conversation.deleteMany({ _id: { $in: conversationIds } });
     }
@@ -145,10 +157,11 @@ exports.login = async (req, res, next) => {
         return next(err);
     }
 
+    const firebaseToken = await withFirebaseToken(user);
     SuccessResponse.ok(res, {
         message: req.t('messages.loginSuccess'),
         token: authToken(user),
-        data: { user: clean(user), fcmTokenLinked },
+        data: { user: clean(user), fcmTokenLinked, firebaseToken },
     });
 };
 
@@ -380,6 +393,21 @@ exports.getMe = (req, res) => {
     SuccessResponse.ok(res, { data: { user: presentUser(req.user) } });
 };
 
+exports.firebaseToken = async (req, res, next) => {
+    try {
+        const firebaseToken = await issueFirebaseToken(req.user);
+        if (!firebaseToken) return next(new APIError('errors.somethingWentWrong', 500));
+        SuccessResponse.ok(res, {
+            data: {
+                firebaseToken,
+                mongoId: String(req.user._id),
+            },
+        });
+    } catch (err) {
+        next(err);
+    }
+};
+
 exports.updateProfile = async (req, res, next) => {
     const updates = pick(req.body, ['name', 'avatar', 'language']);
     if (updates.language && updates.language !== 'ar' && updates.language !== 'en') {
@@ -551,6 +579,7 @@ const socialLogin = (provider) => async (req, res, next) => {
         }
         const presented = presentUser(user);
 
+        const chatFirebaseToken = await withFirebaseToken(user);
         SuccessResponse.ok(res, {
             message: req.t('messages.loginSuccess'),
             token: authToken(user),
@@ -561,6 +590,7 @@ const socialLogin = (provider) => async (req, res, next) => {
                 picture: presented.picture || decoded.picture || null,
                 user: presented,
                 fcmTokenLinked,
+                firebaseToken: chatFirebaseToken,
             },
         });
     } catch (err) {
