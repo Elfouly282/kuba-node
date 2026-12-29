@@ -4,9 +4,12 @@ const socialState = {
     reviews: [],
     conversations: [],
     activeConversationId: null,
+    replyTo: null,
     map: null,
     markers: [],
 };
+
+const CHAT_REACTIONS = ['👍', '❤️', '😂', '😮', '😢', '🙏'];
 
 const socialLang = () => (typeof state !== 'undefined' && state.lang === 'en' ? 'en' : 'ar');
 const socialText = (ar, en) => (socialLang() === 'en' ? en : ar);
@@ -111,10 +114,13 @@ function renderConversationList() {
         const people = [item.guest?.name, item.owner?.name].filter(Boolean).join(' · ');
         const unread = item.unread ? `<span class="ms-1 text-[10px] font-bold text-[#2D4F2E]">${item.unread}</span>` : '';
         const active = String(item.id) === String(socialState.activeConversationId) ? ' active' : '';
+        const preview = item.lastMessageDeleted
+            ? socialText('تم حذف الرسالة', 'Message deleted')
+            : (item.lastMessage || (item.lastMessageType === 'image' ? socialText('صورة', 'Photo') : socialText('لا توجد رسائل', 'No messages')));
         return `<button type="button" class="chat-thread-item${active}" onclick="openDashboardConversation('${item.id}')">
             <div class="text-xs font-bold text-slate-800">${socialEscape(title)}${unread}</div>
             <div class="text-[11px] text-slate-500 mt-1">${socialEscape(people)}</div>
-            <div class="text-[11px] text-slate-400 mt-1 truncate">${socialEscape(item.lastMessage || socialText('لا توجد رسائل', 'No messages'))}</div>
+            <div class="text-[11px] text-slate-400 mt-1 truncate">${socialEscape(preview)}</div>
         </button>`;
     }).join('');
 }
@@ -132,6 +138,93 @@ async function loadConversationsTab() {
     } catch (err) {
         if (list) list.innerHTML = `<div class="text-xs text-red-500 p-4">${socialEscape(err.message || socialText('تعذّر تحميل المحادثات', 'Could not load conversations'))}</div>`;
     }
+}
+
+function chatPreviewText(message) {
+    if (!message) return '';
+    if (message.deleted) return socialText('تم حذف الرسالة', 'Message deleted');
+    if (message.text) return message.text;
+    if (message.image) return socialText('صورة', 'Photo');
+    return '';
+}
+
+function renderReplyBar() {
+    const bar = document.getElementById('chat-reply-bar');
+    const preview = document.getElementById('chat-reply-preview');
+    if (!bar) return;
+    if (!socialState.replyTo) {
+        bar.classList.add('hidden');
+        if (preview) preview.textContent = '';
+        return;
+    }
+    bar.classList.remove('hidden');
+    if (preview) preview.textContent = chatPreviewText(socialState.replyTo);
+}
+
+function cancelDashboardChatReply() {
+    socialState.replyTo = null;
+    renderReplyBar();
+}
+
+function startDashboardChatReply(messageId) {
+    const box = document.getElementById('chat-thread-messages');
+    const encoded = box?.dataset.messages;
+    const messages = encoded ? JSON.parse(encoded) : [];
+    socialState.replyTo = messages.find((item) => String(item.id) === String(messageId)) || { id: messageId };
+    renderReplyBar();
+    document.getElementById('chat-thread-input')?.focus();
+}
+
+function renderDashboardMessages(messages) {
+    const box = document.getElementById('chat-thread-messages');
+    if (!box) return;
+    box.dataset.messages = JSON.stringify(messages || []);
+    if (!messages.length) {
+        box.innerHTML = `<div class="text-xs text-slate-400">${socialText('لا توجد رسائل في هذه المحادثة', 'No messages in this conversation')}</div>`;
+        return;
+    }
+    box.innerHTML = messages.map((message) => {
+        const mine = Boolean(message.mine);
+        const deletedClass = message.deleted ? ' deleted' : '';
+        const reply = message.replyTo
+            ? `<div class="chat-reply-quote">${socialEscape(message.replyTo.sender?.name || '')}: ${socialEscape(chatPreviewText(message.replyTo))}</div>`
+            : '';
+        const image = !message.deleted && message.image
+            ? `<img class="chat-bubble-image" src="${socialEscape(message.image)}" alt="">`
+            : '';
+        const body = message.deleted
+            ? socialText('تم حذف هذه الرسالة', 'This message was deleted')
+            : socialEscape(message.text || '');
+        const edited = message.editedAt ? ` · ${socialText('معدّلة', 'edited')}` : '';
+        const reactions = (message.reactions || []).map((item) => (
+            `<button type="button" class="chat-reaction-chip${item.me ? ' me' : ''}" onclick="reactDashboardChatMessage('${message.id}', '${item.emoji}')">${item.emoji} ${item.count}</button>`
+        )).join('');
+        const picker = message.deleted ? '' : CHAT_REACTIONS.map((emoji) => (
+            `<button type="button" class="chat-action-btn" onclick="reactDashboardChatMessage('${message.id}', '${emoji}')">${emoji}</button>`
+        )).join('');
+        const actions = message.deleted ? '' : `
+            <div class="chat-actions">
+                <button type="button" class="chat-action-btn" onclick="startDashboardChatReply('${message.id}')">${socialText('رد', 'Reply')}</button>
+                ${message.canEdit ? `<button type="button" class="chat-action-btn" onclick="editDashboardChatMessage('${message.id}')">${socialText('تعديل', 'Edit')}</button>` : ''}
+                <button type="button" class="chat-action-btn" onclick="deleteDashboardChatMessage('${message.id}', ${message.canDeleteEveryone ? 'true' : 'false'})">${socialText('مسح', 'Delete')}</button>
+                ${picker}
+            </div>`;
+        return `<div class="chat-bubble${mine ? ' mine' : ''}${deletedClass}">
+            <div class="text-[10px] text-slate-400 mb-1">${socialEscape(message.sender?.name || '')}${edited}</div>
+            ${reply}
+            <div>${body}</div>
+            ${image}
+            ${reactions ? `<div class="chat-reactions">${reactions}</div>` : ''}
+            ${actions}
+        </div>`;
+    }).join('');
+    box.scrollTop = box.scrollHeight;
+}
+
+async function refreshDashboardConversations() {
+    const res = await apiFetch('/api/v1/admin/conversations');
+    socialState.conversations = res.data?.conversations || [];
+    renderConversationList();
 }
 
 async function openDashboardConversation(id) {
@@ -154,18 +247,9 @@ async function openDashboardConversation(id) {
             const people = [conversation?.guest?.name, conversation?.owner?.name].filter(Boolean).join(' · ');
             head.textContent = [title, people].filter(Boolean).join(' — ') || socialText('محادثة', 'Conversation');
         }
-        const myId = state.user?.id || state.user?._id;
-        box.innerHTML = messages.length
-            ? messages.map((message) => {
-                const mine = String(message.sender?.id) === String(myId);
-                return `<div class="chat-bubble${mine ? ' mine' : ''}">
-                    <div class="text-[10px] text-slate-400 mb-1">${socialEscape(message.sender?.name || '')}</div>
-                    <div>${socialEscape(message.text)}</div>
-                </div>`;
-            }).join('')
-            : `<div class="text-xs text-slate-400">${socialText('لا توجد رسائل في هذه المحادثة', 'No messages in this conversation')}</div>`;
-        box.scrollTop = box.scrollHeight;
+        renderDashboardMessages(messages);
         form?.classList.remove('hidden');
+        renderReplyBar();
         await apiFetch(`/api/v1/admin/conversations/${id}/read`, { method: 'PATCH' }).catch(() => {});
     } catch (err) {
         box.innerHTML = `<div class="text-xs text-red-500">${socialEscape(err.message || socialText('تعذّر فتح المحادثة', 'Could not open conversation'))}</div>`;
@@ -175,22 +259,93 @@ async function openDashboardConversation(id) {
 async function sendDashboardChatMessage(event) {
     event?.preventDefault();
     const input = document.getElementById('chat-thread-input');
+    const imageInput = document.getElementById('chat-thread-image');
     const text = input?.value.trim();
-    if (!socialState.activeConversationId || !text) return false;
+    const file = imageInput?.files?.[0];
+    if (!socialState.activeConversationId || (!text && !file)) return false;
     try {
-        await apiFetch(`/api/v1/admin/conversations/${socialState.activeConversationId}/messages`, {
-            method: 'POST',
-            body: JSON.stringify({ text }),
-        });
+        if (file) {
+            const formData = new FormData();
+            if (text) formData.append('text', text);
+            if (socialState.replyTo?.id) formData.append('replyTo', socialState.replyTo.id);
+            formData.append('image', file);
+            await apiFetch(`/api/v1/admin/conversations/${socialState.activeConversationId}/messages`, {
+                method: 'POST',
+                body: formData,
+            });
+        } else {
+            await apiFetch(`/api/v1/admin/conversations/${socialState.activeConversationId}/messages`, {
+                method: 'POST',
+                body: JSON.stringify({
+                    text,
+                    replyTo: socialState.replyTo?.id || undefined,
+                }),
+            });
+        }
         if (input) input.value = '';
+        if (imageInput) imageInput.value = '';
+        cancelDashboardChatReply();
         await openDashboardConversation(socialState.activeConversationId);
-        const res = await apiFetch('/api/v1/admin/conversations');
-        socialState.conversations = res.data?.conversations || [];
-        renderConversationList();
+        await refreshDashboardConversations();
     } catch (err) {
         showToast(err.message || socialText('تعذّر إرسال الرسالة', 'Could not send message'), 'error');
     }
     return false;
+}
+
+async function reactDashboardChatMessage(messageId, emoji) {
+    if (!socialState.activeConversationId || !messageId || !emoji) return;
+    try {
+        await apiFetch(`/api/v1/admin/conversations/${socialState.activeConversationId}/messages/${messageId}/reaction`, {
+            method: 'PUT',
+            body: JSON.stringify({ emoji }),
+        });
+        await openDashboardConversation(socialState.activeConversationId);
+    } catch (err) {
+        showToast(err.message || socialText('تعذّر إضافة الرياكت', 'Could not react'), 'error');
+    }
+}
+
+async function editDashboardChatMessage(messageId) {
+    if (!socialState.activeConversationId || !messageId) return;
+    const box = document.getElementById('chat-thread-messages');
+    const messages = box?.dataset.messages ? JSON.parse(box.dataset.messages) : [];
+    const current = messages.find((item) => String(item.id) === String(messageId));
+    const next = window.prompt(socialText('عدّل الرسالة', 'Edit message'), current?.text || '');
+    if (next === null) return;
+    try {
+        await apiFetch(`/api/v1/admin/conversations/${socialState.activeConversationId}/messages/${messageId}`, {
+            method: 'PATCH',
+            body: JSON.stringify({ text: next }),
+        });
+        await openDashboardConversation(socialState.activeConversationId);
+        await refreshDashboardConversations();
+    } catch (err) {
+        showToast(err.message || socialText('تعذّر تعديل الرسالة', 'Could not edit message'), 'error');
+    }
+}
+
+async function deleteDashboardChatMessage(messageId, canDeleteEveryone) {
+    if (!socialState.activeConversationId || !messageId) return;
+    const everyone = canDeleteEveryone
+        ? window.confirm(socialText('مسح الرسالة عند الطرفين؟', 'Delete this message for everyone?'))
+        : window.confirm(socialText('مسح الرسالة من عندك فقط؟', 'Remove this message from your chat?'));
+    if (!everyone && canDeleteEveryone) {
+        const mineOnly = window.confirm(socialText('طب تمسحها من عندك فقط؟', 'Remove it from your chat only instead?'));
+        if (!mineOnly) return;
+    } else if (!everyone) {
+        return;
+    }
+    const scope = canDeleteEveryone && everyone ? 'everyone' : 'me';
+    try {
+        await apiFetch(`/api/v1/admin/conversations/${socialState.activeConversationId}/messages/${messageId}?scope=${scope}`, {
+            method: 'DELETE',
+        });
+        await openDashboardConversation(socialState.activeConversationId);
+        await refreshDashboardConversations();
+    } catch (err) {
+        showToast(err.message || socialText('تعذّر مسح الرسالة', 'Could not delete message'), 'error');
+    }
 }
 
 function listingMapPrice(ad) {
@@ -282,4 +437,9 @@ window.deleteDashboardReview = deleteDashboardReview;
 window.loadConversationsTab = loadConversationsTab;
 window.openDashboardConversation = openDashboardConversation;
 window.sendDashboardChatMessage = sendDashboardChatMessage;
+window.startDashboardChatReply = startDashboardChatReply;
+window.cancelDashboardChatReply = cancelDashboardChatReply;
+window.reactDashboardChatMessage = reactDashboardChatMessage;
+window.editDashboardChatMessage = editDashboardChatMessage;
+window.deleteDashboardChatMessage = deleteDashboardChatMessage;
 window.loadListingsMapTab = loadListingsMapTab;

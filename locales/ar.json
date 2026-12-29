@@ -70,7 +70,12 @@
         "reviewApproved": "تم قبول التقييم وأصبح ظاهر للضيوف.",
         "reviewRejected": "تم رفض التقييم وحذفه.",
         "reviewDeleted": "تم حذف التقييم.",
-        "messageSent": "تم إرسال الرسالة."
+        "messageSent": "تم إرسال الرسالة.",
+        "messageUpdated": "تم تعديل الرسالة.",
+        "messageDeleted": "تم حذف الرسالة.",
+        "messageHidden": "اتشالت الرسالة من الشات عندك.",
+        "conversationHidden": "اتشالت المحادثة من قائمة الشات عندك.",
+        "conversationDeleted": "تم حذف المحادثة."
     },
     "errors": {
         "somethingWentWrong": "حدث خطأ ما. يرجى المحاولة مرة أخرى لاحقاً.",
@@ -181,6 +186,12 @@
         "reviewNotAllowed": "يمكن التقييم بعد انتهاء الإقامة المؤكدة فقط.",
         "invalidConversationId": "معرف المحادثة غير صالح.",
         "conversationNotFound": "المحادثة غير موجودة.",
+        "invalidMessageId": "معرف الرسالة غير صالح.",
+        "messageNotFound": "الرسالة غير موجودة.",
+        "cannotEditMessage": "تقدر تعدّل رسائلك فقط.",
+        "cannotDeleteMessage": "الحذف عند الطرفين متاح فقط لصاحب الرسالة.",
+        "messageDeleted": "الرسالة دي اتمسحت.",
+        "messageEditExpired": "تقدر تعدّل الرسالة خلال 15 دقيقة من إرسالها فقط.",
         "listingHasNoOwner": "هذا الإعلان غير مربوط بمالك، لذلك لا يمكن بدء محادثة.",
         "cannotChatSelf": "لا يمكن بدء محادثة مع إعلانك.",
         "ownerNotFound": "المالك غير موجود."
@@ -248,7 +259,8 @@
         "invalidMonth": "الشهر لازم يكون بالشكل YYYY-MM، زي 2026-12.",
         "blockInPast": "الفترة دي خلّصت. اختار ميعاد لسه جاي.",
         "invalidRating": "التقييم لازم يكون رقم صحيح من 1 إلى 5.",
-        "messageRequired": "اكتب نص الرسالة.",
-        "messageTooLong": "الرسالة طويلة جداً."
+        "messageRequired": "اكتب رسالة أو أرفق صورة.",
+        "messageTooLong": "الرسالة طويلة جداً.",
+        "invalidReaction": "اختار رياكت من دول: 👍 ❤️ 😂 😮 😢 🙏."
     }
 }

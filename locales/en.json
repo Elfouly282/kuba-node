@@ -70,7 +70,12 @@
         "reviewApproved": "The review was approved and is now visible.",
         "reviewRejected": "The review was rejected and deleted.",
         "reviewDeleted": "The review was deleted.",
-        "messageSent": "Message sent."
+        "messageSent": "Message sent.",
+        "messageUpdated": "Message updated.",
+        "messageDeleted": "Message deleted.",
+        "messageHidden": "Message removed from your chat.",
+        "conversationHidden": "Conversation removed from your chats.",
+        "conversationDeleted": "Conversation deleted."
     },
     "errors": {
         "somethingWentWrong": "Something went wrong. Please try again later.",
@@ -181,6 +186,12 @@
         "reviewNotAllowed": "You can review only after a confirmed stay has ended.",
         "invalidConversationId": "Invalid conversation ID.",
         "conversationNotFound": "Conversation not found.",
+        "invalidMessageId": "Invalid message ID.",
+        "messageNotFound": "Message not found.",
+        "cannotEditMessage": "You can edit only your own messages.",
+        "cannotDeleteMessage": "You can delete this message for everyone only if you sent it.",
+        "messageDeleted": "This message was deleted.",
+        "messageEditExpired": "You can edit a message only within 15 minutes of sending it.",
         "listingHasNoOwner": "This listing has no owner, so a chat cannot be started.",
         "cannotChatSelf": "You cannot start a chat with your own listing.",
         "ownerNotFound": "Owner not found."
@@ -248,7 +259,8 @@
         "invalidMonth": "Month must look like YYYY-MM, for example 2026-12.",
         "blockInPast": "That period has already ended. Choose a time that is still ahead.",
         "invalidRating": "Rating must be a whole number from 1 to 5.",
-        "messageRequired": "Enter a message.",
-        "messageTooLong": "The message is too long."
+        "messageRequired": "Enter a message or attach a photo.",
+        "messageTooLong": "The message is too long.",
+        "invalidReaction": "Choose a reaction: 👍 ❤️ 😂 😮 😢 🙏."
     }
 }

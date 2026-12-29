@@ -30,10 +30,23 @@ const conversationSchema = new mongoose.Schema(
             trim: true,
             default: '',
         },
+        lastMessageType: {
+            type: String,
+            enum: ['text', 'image'],
+            default: 'text',
+        },
+        lastMessageDeleted: {
+            type: Boolean,
+            default: false,
+        },
         lastMessageAt: {
             type: Date,
             default: Date.now,
             index: true,
+        },
+        hiddenFor: {
+            type: [{ type: mongoose.Schema.Types.ObjectId, ref: 'User' }],
+            default: [],
         },
         guestUnread: {
             type: Number,

@@ -79,6 +79,12 @@
       "description": "Chat conversation id"
     },
     {
+      "key": "messageId",
+      "value": "",
+      "type": "string",
+      "description": "Chat message id"
+    },
+    {
       "key": "reviewId",
       "value": "",
       "type": "string",
@@ -3095,7 +3101,7 @@
     },
     {
       "name": "Conversations",
-      "description": "شات الضيف مع صاحب الإعلان. محادثة واحدة لكل ضيف وإعلان. REST فقط: افتح أو أعد استخدام المحادثة، اعرض الرسائل، ابعت، وعلّم مقروء. محتاج login.",
+      "description": "شات الضيف مع صاحب الإعلان. محادثة واحدة لكل ضيف وإعلان. تقدر تبعت نص أو صورة، ترد على رسالة، تعدّل خلال 15 دقيقة، تعمل رياكت، وتمسح الرسالة عندك أو عند الطرفين. محتاج login.",
       "item": [
         {
           "name": "Open Conversation",
@@ -3318,7 +3324,7 @@
                 }
               ]
             },
-            "description": "رسائل المحادثة من الأقدم للأحدث. limit افتراضي 50 وحد أقصى 100. ابعت before بمعرف رسالة عشان تجيب الأقدم منها."
+            "description": "رسائل المحادثة من الأقدم للأحدث. كل رسالة فيها replyTo و reactions و deleted و image و canEdit. limit افتراضي 50 وحد أقصى 100. ابعت before بمعرف رسالة عشان تجيب الأقدم منها."
           },
           "event": [
             {
@@ -3371,7 +3377,7 @@
                 }
               }
             },
-            "description": "يبعت رسالة نصية. text مطلوب وحد أقصى 4000 حرف. بيزود unread عند الطرف التاني، ولو عنده جهاز مسجّل بيتبعت إشعار."
+            "description": "يبعت رسالة. ابعت text أو صورة image، أو الاتنين. replyTo اختياري لمعرف رسالة في نفس المحادثة. النص حد أقصى 4000 حرف. بيزود unread عند الطرف التاني، ولو عنده جهاز مسجّل بيتبعت إشعار. ينفع كمان multipart/form-data."
           },
           "event": [
             {
@@ -3379,11 +3385,18 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
+                  "const persistVar = function (key, value) {",
+                  "  if (!value) return;",
+                  "  pm.collectionVariables.set(key, String(value));",
+                  "  try { pm.environment.set(key, String(value)); } catch (_) {}",
+                  "};",
                   "const res = pm.response.json();",
                   "if (pm.response.code === 201) {",
                   "  pm.test(\"message sent\", function () {",
+                  "    pm.expect(res.data.message.id).to.be.ok;",
                   "    pm.expect(res.data.message.text).to.be.a(\"string\");",
                   "  });",
+                  "  persistVar(\"messageId\", res.data.message.id);",
                   "}"
                 ]
               }
@@ -3435,9 +3448,204 @@
                   "value": "application/json"
                 }
               ],
-              "body": "{\n  \"status\": \"success\",\n  \"message\": \"Message sent.\",\n  \"data\": {\n    \"message\": {\n      \"id\": \"64b000000000000000000055\",\n      \"conversation\": \"64b000000000000000000066\",\n      \"sender\": {\n        \"id\": \"64b000000000000000000077\",\n        \"name\": \"Guest\",\n        \"avatar\": \"\"\n      },\n      \"text\": \"مرحبا، هل الوحدة متاحة الأسبوع الجاي؟\",\n      \"readAt\": null\n    }\n  }\n}"
+              "body": "{\n  \"status\": \"success\",\n  \"message\": \"Message sent.\",\n  \"data\": {\n    \"message\": {\n      \"id\": \"64b000000000000000000055\",\n      \"conversation\": \"64b000000000000000000066\",\n      \"sender\": {\n        \"id\": \"64b000000000000000000077\",\n        \"name\": \"Guest\",\n        \"avatar\": \"\"\n      },\n      \"text\": \"مرحبا، هل الوحدة متاحة الأسبوع الجاي؟\",\n      \"image\": \"\",\n      \"type\": \"text\",\n      \"replyTo\": null,\n      \"reactions\": [],\n      \"deleted\": false,\n      \"editedAt\": null,\n      \"mine\": true,\n      \"canEdit\": true,\n      \"canDeleteEveryone\": true,\n      \"readAt\": null\n    }\n  }\n}"
             }
           ]
+        },
+        {
+          "name": "Reply To Message",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/conversations/{{conversationId}}/messages",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "conversations",
+                "{{conversationId}}",
+                "messages"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"text\": \"تمام، هأكد الحجز\",\n  \"replyTo\": \"{{messageId}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "رد على رسالة. replyTo لازم يكون معرف رسالة في نفس المحادثة. الرد بيرجع جوه replyTo ومعاه نص الرسالة الأصلية أو deleted لو اتمسحت."
+          }
+        },
+        {
+          "name": "Edit Message",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/conversations/{{conversationId}}/messages/{{messageId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "conversations",
+                "{{conversationId}}",
+                "messages",
+                "{{messageId}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"text\": \"مرحبا، هل الوحدة متاحة يوم الخميس؟\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "تعديل نص رسالتك خلال 15 دقيقة من الإرسال. بعد التعديل editedAt بيتسجل."
+          }
+        },
+        {
+          "name": "React To Message",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/conversations/{{conversationId}}/messages/{{messageId}}/reaction",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "conversations",
+                "{{conversationId}}",
+                "messages",
+                "{{messageId}}",
+                "reaction"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"emoji\": \"❤️\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "رياكت على رسالة. الإيموجي المسموح: 👍 ❤️ 😂 😮 😢 🙏. كل مستخدم رياكت واحد. لو بعت نفس الإيموجي تاني بيتشال."
+          }
+        },
+        {
+          "name": "Remove Reaction",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/conversations/{{conversationId}}/messages/{{messageId}}/reaction",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "conversations",
+                "{{conversationId}}",
+                "messages",
+                "{{messageId}}",
+                "reaction"
+              ]
+            },
+            "description": "يشيل الرياكت بتاع المستخدم الحالي من الرسالة."
+          }
+        },
+        {
+          "name": "Delete Message",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/conversations/{{conversationId}}/messages/{{messageId}}?scope=everyone",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "conversations",
+                "{{conversationId}}",
+                "messages",
+                "{{messageId}}"
+              ],
+              "query": [
+                {
+                  "key": "scope",
+                  "value": "everyone",
+                  "description": "everyone = delete for both sides if you sent it. me = hide from your chat only."
+                }
+              ]
+            },
+            "description": "مسح رسالة. scope=everyone لصاحب الرسالة وبتفضل ظاهرة كرسالة محذوفة. scope=me بتشيلها من الشات عندك فقط."
+          }
+        },
+        {
+          "name": "Hide Conversation",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/conversations/{{conversationId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "conversations",
+                "{{conversationId}}"
+              ]
+            },
+            "description": "يشيل المحادثة من قائمة الشات عند المستخدم الحالي. لو وصلت رسالة جديدة المحادثة بترجع تظهر."
+          }
         },
         {
           "name": "Mark Read",
@@ -4053,7 +4261,7 @@
       "script": {
         "type": "text/javascript",
         "exec": [
-          "const keys = [\"token\",\"resetToken\",\"userId\",\"advertisementId\",\"hotelId\",\"roomId\",\"bookingId\",\"contactEmail\",\"blockedPeriodId\",\"notificationId\",\"contactVerificationToken\",\"ownerRequestId\",\"conversationId\",\"reviewId\"];",
+          "const keys = [\"token\",\"resetToken\",\"userId\",\"advertisementId\",\"hotelId\",\"roomId\",\"bookingId\",\"contactEmail\",\"blockedPeriodId\",\"notificationId\",\"contactVerificationToken\",\"ownerRequestId\",\"conversationId\",\"messageId\",\"reviewId\"];",
           "keys.forEach(function (key) {",
           "  const value = pm.collectionVariables.get(key);",
           "  if (value === undefined || value === null) return;",

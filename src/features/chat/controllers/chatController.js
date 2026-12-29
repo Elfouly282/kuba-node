@@ -5,10 +5,20 @@ const Advertisement = require('../../advertisements/models/advertisementModel');
 const Booking = require('../../bookings/models/bookingModel');
 const APIError = require('../../../utils/apiError');
 const { SuccessResponse } = require('../../../utils/apiResponse');
-const { getImageUrl } = require('../../../utils/imageUrl');
+const { getImageUrl, deleteImageFile } = require('../../../utils/imageUrl');
 const { notifyUser } = require('../chatNotify');
 
+const EDIT_WINDOW_MS = 15 * 60 * 1000;
+const ALLOWED_REACTIONS = ['👍', '❤️', '😂', '😮', '😢', '🙏'];
+
 const isValidId = (value) => mongoose.Types.ObjectId.isValid(value);
+
+const normalizeEmoji = (value) => String(value || '').replace(/\uFE0F/g, '').trim();
+
+const canonicalEmoji = (value) => {
+    const incoming = normalizeEmoji(value);
+    return ALLOWED_REACTIONS.find((emoji) => normalizeEmoji(emoji) === incoming) || null;
+};
 
 const person = (user) => {
     if (!user || typeof user !== 'object') return null;
@@ -39,19 +49,64 @@ const presentConversation = (doc, userId) => {
         owner: person(obj.owner),
         booking: obj.booking || null,
         lastMessage: obj.lastMessage || '',
+        lastMessageType: obj.lastMessageType || 'text',
+        lastMessageDeleted: Boolean(obj.lastMessageDeleted),
         lastMessageAt: obj.lastMessageAt,
         unread: isGuest ? (obj.guestUnread || 0) : (obj.ownerUnread || 0),
         createdAt: obj.createdAt,
     };
 };
 
-const presentMessage = (doc) => {
+const presentReply = (reply) => {
+    if (!reply) return null;
+    if (typeof reply !== 'object') return { id: reply };
+    const deleted = Boolean(reply.deletedAt);
+    return {
+        id: reply._id || reply.id,
+        sender: person(reply.sender) || { id: reply.sender },
+        text: deleted ? '' : (reply.text || ''),
+        image: deleted || !reply.image ? '' : getImageUrl(reply.image),
+        deleted,
+    };
+};
+
+const presentReactions = (reactions, userId) => {
+    const groups = new Map();
+    (reactions || []).forEach((item) => {
+        const emoji = item.emoji;
+        if (!emoji) return;
+        if (!groups.has(emoji)) groups.set(emoji, []);
+        groups.get(emoji).push(item);
+    });
+    return [...groups.entries()].map(([emoji, items]) => ({
+        emoji,
+        count: items.length,
+        me: items.some((item) => String(item.user?._id || item.user) === String(userId)),
+        users: items.map((item) => person(item.user) || { id: item.user }),
+    }));
+};
+
+const presentMessage = (doc, user) => {
     const obj = typeof doc.toJSON === 'function' ? doc.toJSON() : { ...doc };
+    const deleted = Boolean(obj.deletedAt);
+    const senderId = obj.sender?._id || obj.sender;
+    const mine = String(senderId) === String(user?._id);
+    const createdAt = obj.createdAt ? new Date(obj.createdAt).getTime() : 0;
+    const withinEditWindow = createdAt && (Date.now() - createdAt) <= EDIT_WINDOW_MS;
     return {
         id: obj.id || obj._id,
         conversation: obj.conversation,
         sender: person(obj.sender) || { id: obj.sender },
-        text: obj.text,
+        text: deleted ? '' : (obj.text || ''),
+        image: deleted || !obj.image ? '' : getImageUrl(obj.image),
+        type: obj.image && !obj.text ? 'image' : 'text',
+        replyTo: presentReply(obj.replyTo),
+        reactions: deleted ? [] : presentReactions(obj.reactions, user?._id),
+        deleted,
+        editedAt: deleted ? null : (obj.editedAt || null),
+        mine,
+        canEdit: mine && !deleted && withinEditWindow,
+        canDeleteEveryone: !deleted && (mine || user?.role === 'admin'),
         readAt: obj.readAt,
         createdAt: obj.createdAt,
     };
@@ -62,6 +117,14 @@ const populateConversation = (query) => query
     .populate('guest', 'name avatar')
     .populate('owner', 'name avatar');
 
+const populateMessage = (query) => query
+    .populate('sender', 'name avatar')
+    .populate({
+        path: 'replyTo',
+        populate: { path: 'sender', select: 'name avatar' },
+    })
+    .populate('reactions.user', 'name avatar');
+
 const canAccess = (conversation, user) => {
     if (!conversation || !user) return false;
     if (user.role === 'admin') return true;
@@ -70,12 +133,67 @@ const canAccess = (conversation, user) => {
         || String(conversation.owner?._id || conversation.owner) === uid;
 };
 
+const isAdminViewer = (user) => user?.role === 'admin';
+
 const loadConversation = async (id, user) => {
     if (!isValidId(id)) throw new APIError('errors.invalidConversationId', 400);
     const conversation = await populateConversation(Conversation.findById(id));
     if (!conversation) throw new APIError('errors.conversationNotFound', 404);
     if (!canAccess(conversation, user)) throw new APIError('errors.forbidden', 403);
     return conversation;
+};
+
+const loadMessage = async (conversation, messageId, user) => {
+    if (!isValidId(messageId)) throw new APIError('errors.invalidMessageId', 400);
+    const message = await populateMessage(Message.findOne({
+        _id: messageId,
+        conversation: conversation._id,
+    }));
+    if (!message) throw new APIError('errors.messageNotFound', 404);
+    if (!isAdminViewer(user)) {
+        const hidden = (message.hiddenFor || []).some((id) => String(id) === String(user._id));
+        if (hidden) throw new APIError('errors.messageNotFound', 404);
+    }
+    return message;
+};
+
+const uploadedImagePath = (req) => (req.file ? `chat/${req.file.filename}` : '');
+
+const discardUpload = (req) => {
+    const image = uploadedImagePath(req);
+    if (image) deleteImageFile(image);
+};
+
+const refreshConversationPreview = async (conversation) => {
+    const last = await Message.findOne({ conversation: conversation._id }).sort({ createdAt: -1 });
+    if (!last) {
+        conversation.lastMessage = '';
+        conversation.lastMessageType = 'text';
+        conversation.lastMessageDeleted = false;
+        conversation.lastMessageAt = conversation.createdAt || new Date();
+        return;
+    }
+    conversation.lastMessageAt = last.createdAt;
+    conversation.lastMessageDeleted = Boolean(last.deletedAt);
+    if (last.deletedAt) {
+        conversation.lastMessage = '';
+        conversation.lastMessageType = last.image ? 'image' : 'text';
+        return;
+    }
+    conversation.lastMessage = (last.text || '').slice(0, 240);
+    conversation.lastMessageType = last.image && !last.text ? 'image' : 'text';
+};
+
+const unhideConversation = (conversation, userIds = []) => {
+    const hidden = new Set((conversation.hiddenFor || []).map((id) => String(id)));
+    userIds.filter(Boolean).forEach((id) => hidden.delete(String(id)));
+    conversation.hiddenFor = [...hidden];
+};
+
+const notifyPreview = (text, image) => {
+    if (text) return text.slice(0, 120);
+    if (image) return '📷';
+    return '';
 };
 
 exports.open = async (req, res, next) => {
@@ -116,8 +234,9 @@ exports.open = async (req, res, next) => {
                 owner: ad.owner,
                 booking: bookingId,
             });
-        } else if (bookingId && !conversation.booking) {
-            conversation.booking = bookingId;
+        } else {
+            if (bookingId && !conversation.booking) conversation.booking = bookingId;
+            unhideConversation(conversation, [req.user._id]);
             await conversation.save();
         }
 
@@ -137,8 +256,10 @@ exports.list = async (req, res, next) => {
             // Admin dashboard sees every thread.
         } else if (req.user.role === 'owner' || req.user.role === 'advertiser') {
             filter.$or = [{ owner: req.user._id }, { guest: req.user._id }];
+            filter.hiddenFor = { $ne: req.user._id };
         } else {
             filter.guest = req.user._id;
+            filter.hiddenFor = { $ne: req.user._id };
         }
 
         const conversations = await populateConversation(
@@ -175,19 +296,21 @@ exports.listMessages = async (req, res, next) => {
         limit = Math.min(limit, 100);
 
         const filter = { conversation: conversation._id };
+        if (!isAdminViewer(req.user)) filter.hiddenFor = { $ne: req.user._id };
         if (req.query.before && isValidId(req.query.before)) {
             const before = await Message.findById(req.query.before).select('createdAt');
             if (before) filter.createdAt = { $lt: before.createdAt };
         }
 
-        const messages = await Message.find(filter)
-            .populate('sender', 'name avatar')
-            .sort({ createdAt: -1 })
-            .limit(limit);
+        const messages = await populateMessage(
+            Message.find(filter)
+                .sort({ createdAt: -1 })
+                .limit(limit)
+        );
 
         SuccessResponse.ok(res, {
             results: messages.length,
-            data: { messages: messages.reverse().map(presentMessage) },
+            data: { messages: messages.reverse().map((item) => presentMessage(item, req.user)) },
         });
     } catch (err) {
         next(err);
@@ -195,33 +318,68 @@ exports.listMessages = async (req, res, next) => {
 };
 
 exports.sendMessage = async (req, res, next) => {
+    let saved = false;
     try {
         const conversation = await loadConversation(req.params.id, req.user);
         const text = String(req.body?.text || '').trim();
-        if (!text) return next(new APIError('validation.messageRequired', 400));
-        if (text.length > 4000) return next(new APIError('validation.messageTooLong', 400));
+        const image = uploadedImagePath(req);
+        if (!text && !image) {
+            discardUpload(req);
+            return next(new APIError('validation.messageRequired', 400));
+        }
+        if (text.length > 4000) {
+            discardUpload(req);
+            return next(new APIError('validation.messageTooLong', 400));
+        }
+
+        let replyTo = null;
+        const replyToId = req.body?.replyTo || req.body?.replyToId;
+        if (replyToId) {
+            if (!isValidId(replyToId)) {
+                discardUpload(req);
+                return next(new APIError('errors.invalidMessageId', 400));
+            }
+            const original = await Message.findOne({
+                _id: replyToId,
+                conversation: conversation._id,
+            }).select('_id');
+            if (!original) {
+                discardUpload(req);
+                return next(new APIError('errors.messageNotFound', 404));
+            }
+            replyTo = original._id;
+        }
 
         const message = await Message.create({
             conversation: conversation._id,
             sender: req.user._id,
             text,
+            image,
+            replyTo,
         });
+        saved = true;
 
         const senderIsGuest = String(conversation.guest?._id || conversation.guest) === String(req.user._id);
         conversation.lastMessage = text.slice(0, 240);
+        conversation.lastMessageType = image && !text ? 'image' : 'text';
+        conversation.lastMessageDeleted = false;
         conversation.lastMessageAt = new Date();
+        unhideConversation(conversation, [
+            conversation.guest?._id || conversation.guest,
+            conversation.owner?._id || conversation.owner,
+        ]);
         if (senderIsGuest) conversation.ownerUnread = (conversation.ownerUnread || 0) + 1;
         else conversation.guestUnread = (conversation.guestUnread || 0) + 1;
         await conversation.save();
 
-        const populated = await Message.findById(message._id).populate('sender', 'name avatar');
+        const populated = await populateMessage(Message.findById(message._id));
         const recipientId = senderIsGuest
             ? (conversation.owner?._id || conversation.owner)
             : (conversation.guest?._id || conversation.guest);
 
         notifyUser(recipientId, {
             title: req.user.name || 'Kuba',
-            body: text.slice(0, 120),
+            body: notifyPreview(text, image),
             data: {
                 type: 'chat',
                 conversationId: String(conversation._id),
@@ -231,7 +389,163 @@ exports.sendMessage = async (req, res, next) => {
 
         SuccessResponse.created(res, {
             message: req.t('messages.messageSent'),
-            data: { message: presentMessage(populated) },
+            data: { message: presentMessage(populated, req.user) },
+        });
+    } catch (err) {
+        if (!saved) discardUpload(req);
+        next(err);
+    }
+};
+
+exports.editMessage = async (req, res, next) => {
+    try {
+        const conversation = await loadConversation(req.params.id, req.user);
+        const message = await loadMessage(conversation, req.params.messageId, req.user);
+        if (String(message.sender?._id || message.sender) !== String(req.user._id)) {
+            return next(new APIError('errors.cannotEditMessage', 403));
+        }
+        if (message.deletedAt) return next(new APIError('errors.messageDeleted', 400));
+        if ((Date.now() - new Date(message.createdAt).getTime()) > EDIT_WINDOW_MS) {
+            return next(new APIError('errors.messageEditExpired', 400));
+        }
+
+        const text = String(req.body?.text || '').trim();
+        if (!text && !message.image) return next(new APIError('validation.messageRequired', 400));
+        if (text.length > 4000) return next(new APIError('validation.messageTooLong', 400));
+
+        message.text = text;
+        message.editedAt = new Date();
+        await message.save();
+
+        const last = await Message.findOne({ conversation: conversation._id }).sort({ createdAt: -1 }).select('_id');
+        if (last && String(last._id) === String(message._id)) {
+            await refreshConversationPreview(conversation);
+            await conversation.save();
+        }
+
+        const populated = await populateMessage(Message.findById(message._id));
+        SuccessResponse.ok(res, {
+            message: req.t('messages.messageUpdated'),
+            data: { message: presentMessage(populated, req.user) },
+        });
+    } catch (err) {
+        next(err);
+    }
+};
+
+exports.deleteMessage = async (req, res, next) => {
+    try {
+        const conversation = await loadConversation(req.params.id, req.user);
+        const message = await loadMessage(conversation, req.params.messageId, req.user);
+        const mine = String(message.sender?._id || message.sender) === String(req.user._id);
+        const requested = String(req.query.scope || req.body?.scope || '').toLowerCase();
+        const everyone = requested === 'everyone' || (!requested && (mine || req.user.role === 'admin'));
+
+        if (everyone) {
+            if (!mine && req.user.role !== 'admin') {
+                return next(new APIError('errors.cannotDeleteMessage', 403));
+            }
+            if (!message.deletedAt) {
+                if (message.image) deleteImageFile(message.image);
+                message.text = '';
+                message.image = '';
+                message.reactions = [];
+                message.deletedAt = new Date();
+                message.deletedBy = req.user._id;
+                await message.save();
+                await refreshConversationPreview(conversation);
+                await conversation.save();
+            }
+            const populated = await populateMessage(Message.findById(message._id));
+            return SuccessResponse.ok(res, {
+                message: req.t('messages.messageDeleted'),
+                data: { message: presentMessage(populated, req.user) },
+            });
+        }
+
+        const hidden = new Set((message.hiddenFor || []).map((id) => String(id)));
+        hidden.add(String(req.user._id));
+        message.hiddenFor = [...hidden];
+        await message.save();
+
+        SuccessResponse.ok(res, {
+            message: req.t('messages.messageHidden'),
+            data: { messageId: message._id, hidden: true },
+        });
+    } catch (err) {
+        next(err);
+    }
+};
+
+exports.reactToMessage = async (req, res, next) => {
+    try {
+        const conversation = await loadConversation(req.params.id, req.user);
+        const message = await loadMessage(conversation, req.params.messageId, req.user);
+        if (message.deletedAt) return next(new APIError('errors.messageDeleted', 400));
+
+        const emoji = canonicalEmoji(req.body?.emoji);
+        if (!emoji) return next(new APIError('validation.invalidReaction', 400));
+
+        const uid = String(req.user._id);
+        const existing = (message.reactions || []).find((item) => String(item.user?._id || item.user) === uid);
+        if (existing && existing.emoji === emoji) {
+            message.reactions = message.reactions.filter((item) => String(item.user?._id || item.user) !== uid);
+        } else if (existing) {
+            existing.emoji = emoji;
+        } else {
+            message.reactions.push({ user: req.user._id, emoji });
+        }
+        await message.save();
+
+        const populated = await populateMessage(Message.findById(message._id));
+        SuccessResponse.ok(res, {
+            data: { message: presentMessage(populated, req.user) },
+        });
+    } catch (err) {
+        next(err);
+    }
+};
+
+exports.removeReaction = async (req, res, next) => {
+    try {
+        const conversation = await loadConversation(req.params.id, req.user);
+        const message = await loadMessage(conversation, req.params.messageId, req.user);
+        const uid = String(req.user._id);
+        message.reactions = (message.reactions || []).filter((item) => String(item.user?._id || item.user) !== uid);
+        await message.save();
+
+        const populated = await populateMessage(Message.findById(message._id));
+        SuccessResponse.ok(res, {
+            data: { message: presentMessage(populated, req.user) },
+        });
+    } catch (err) {
+        next(err);
+    }
+};
+
+exports.deleteConversation = async (req, res, next) => {
+    try {
+        const conversation = await loadConversation(req.params.id, req.user);
+        if (req.user.role === 'admin' && req.adminChat) {
+            const messages = await Message.find({ conversation: conversation._id }).select('image');
+            messages.forEach((item) => {
+                if (item.image) deleteImageFile(item.image);
+            });
+            await Message.deleteMany({ conversation: conversation._id });
+            await Conversation.deleteOne({ _id: conversation._id });
+            return SuccessResponse.ok(res, {
+                message: req.t('messages.conversationDeleted'),
+            });
+        }
+
+        const hidden = new Set((conversation.hiddenFor || []).map((id) => String(id)));
+        hidden.add(String(req.user._id));
+        conversation.hiddenFor = [...hidden];
+        await conversation.save();
+
+        SuccessResponse.ok(res, {
+            message: req.t('messages.conversationHidden'),
+            data: { conversationId: conversation._id, hidden: true },
         });
     } catch (err) {
         next(err);
