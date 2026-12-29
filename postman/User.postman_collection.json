@@ -2533,7 +2533,7 @@
     },
     {
       "name": "Reviews",
-      "description": "تقييم الضيف بعد الإقامة. مسموح بعد حجز completed، أو confirmed وتاريخ النهاية عدّى. تقييم واحد لكل حجز. rating من 1 لـ 5. الدرجات الاختيارية: cleanliness, accuracy, checkIn, communication, location, value. محتاج login.",
+      "description": "تقييم الضيف بعد الإقامة. مسموح بعد حجز completed، أو confirmed وتاريخ النهاية عدّى. تقييم واحد لكل حجز. rating من 1 لـ 5. الدرجات الاختيارية: cleanliness, accuracy, checkIn, communication, location, value. لو الضيف داس X استخدم Skip Review، والحجز مش هيرجع في Eligible Bookings. لو قفل بلاحقًا من غير skip، الحجز يفضل ظاهر. محتاج login.",
       "item": [
         {
           "name": "Eligible Bookings",
@@ -2555,7 +2555,7 @@
                 "eligible"
               ]
             },
-            "description": "الحجوزات اللي الضيف لسه يقدر يقيّمها. استخدم bookingId في Create Review."
+            "description": "الحجوزات اللي الضيف لسه يقدر يقيّمها، من غير اللي اتقيّمت أو اتعمل لها Skip. كل حجز راجع بصورة الإعلان واسمه والموقع وتواريخ الإقامة عشان العميل يفتكر. استخدم bookingId في Create Review أو Skip Review."
           },
           "event": [
             {
@@ -2574,12 +2574,54 @@
                   "  pm.expect(Array.isArray(res.data && res.data.bookings)).to.eql(true);",
                   "});",
                   "const first = res.data && res.data.bookings && res.data.bookings[0];",
-                  "if (first && first.bookingId) persistVar(\"bookingId\", first.bookingId);"
+                  "if (first) {",
+                  "  pm.test(\"eligible booking reminder fields\", function () {",
+                  "    pm.expect(first.bookingId).to.exist;",
+                  "    pm.expect(first).to.have.property(\"image\");",
+                  "    pm.expect(first).to.have.property(\"title\");",
+                  "    pm.expect(first).to.have.property(\"startDate\");",
+                  "    pm.expect(first).to.have.property(\"endDate\");",
+                  "  });",
+                  "  if (first.bookingId) persistVar(\"bookingId\", first.bookingId);",
+                  "}"
                 ]
               }
             }
           ],
           "response": [
+            {
+              "name": "Has eligible stay",
+              "originalRequest": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/reviews/eligible",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "reviews",
+                    "eligible"
+                  ]
+                },
+                "description": "الحجوزات اللي الضيف لسه يقدر يقيّمها، من غير اللي اتقيّمت أو اتعمل لها Skip. كل حجز راجع بصورة الإعلان واسمه والموقع وتواريخ الإقامة عشان العميل يفتكر. استخدم bookingId في Create Review أو Skip Review."
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"status\": \"success\",\n  \"results\": 1,\n  \"data\": {\n    \"bookings\": [\n      {\n        \"bookingId\": \"64b000000000000000000088\",\n        \"reference\": \"KUBA-1024\",\n        \"status\": \"completed\",\n        \"startDate\": \"2026-12-20T12:00:00.000Z\",\n        \"endDate\": \"2026-12-24T10:00:00.000Z\",\n        \"image\": \"https://kuba-app.com/uploads/listings/chalet.jpg\",\n        \"title\": \"Sea View Chalet\",\n        \"titleAr\": \"شاليه بإطلالة بحر\",\n        \"location\": \"Sahl Hasheesh\",\n        \"locationAr\": \"سهل حشيش\",\n        \"advertisement\": {\n          \"id\": \"6b26fa05632fed50b84c2cfd\",\n          \"title\": \"Sea View Chalet\",\n          \"titleAr\": \"شاليه بإطلالة بحر\",\n          \"image\": \"https://kuba-app.com/uploads/listings/chalet.jpg\",\n          \"location\": \"Sahl Hasheesh\",\n          \"locationAr\": \"سهل حشيش\",\n          \"ratingAverage\": 4.8,\n          \"ratingCount\": 12\n        },\n        \"room\": null\n      }\n    ]\n  }\n}"
+            },
             {
               "name": "No eligible stays",
               "originalRequest": {
@@ -2600,7 +2642,7 @@
                     "eligible"
                   ]
                 },
-                "description": "الحجوزات اللي الضيف لسه يقدر يقيّمها. استخدم bookingId في Create Review."
+                "description": "الحجوزات اللي الضيف لسه يقدر يقيّمها، من غير اللي اتقيّمت أو اتعمل لها Skip. كل حجز راجع بصورة الإعلان واسمه والموقع وتواريخ الإقامة عشان العميل يفتكر. استخدم bookingId في Create Review أو Skip Review."
               },
               "status": "OK",
               "code": 200,
@@ -2633,7 +2675,7 @@
                     "eligible"
                   ]
                 },
-                "description": "الحجوزات اللي الضيف لسه يقدر يقيّمها. استخدم bookingId في Create Review."
+                "description": "الحجوزات اللي الضيف لسه يقدر يقيّمها، من غير اللي اتقيّمت أو اتعمل لها Skip. كل حجز راجع بصورة الإعلان واسمه والموقع وتواريخ الإقامة عشان العميل يفتكر. استخدم bookingId في Create Review أو Skip Review."
               },
               "status": "Unauthorized",
               "code": 401,
@@ -2882,6 +2924,152 @@
                 "body": {
                   "mode": "raw",
                   "raw": "{\n  \"bookingId\": \"{{bookingId}}\",\n  \"rating\": 5,\n  \"comment\": \"إقامة ممتازة\",\n  \"cleanliness\": 5,\n  \"accuracy\": 5,\n  \"checkIn\": 5,\n  \"communication\": 5,\n  \"location\": 5,\n  \"value\": 4\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Bad Request",
+              "code": 400,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"status\": \"fail\",\n  \"message\": \"You can review only after a confirmed stay has ended.\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "Skip Review",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/reviews/skip",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "reviews",
+                "skip"
+              ]
+            },
+            "description": "زر X: الضيف مش عايز يقيّم الإقامة دي. bookingId مطلوب. بعد النجاح الحجز يتشال من Eligible Bookings ومش هيظهر تاني حتى لو فتح التطبيق. لو قفل بلاحقًا من غير الطلب ده، الحجز يفضل في Eligible.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"bookingId\": \"{{bookingId}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const res = pm.response.json();",
+                  "if (pm.response.code === 200) {",
+                  "  pm.test(\"review skipped\", function () {",
+                  "    pm.expect(res.data.reviewSkipped).to.eql(true);",
+                  "    pm.expect(res.data.bookingId).to.exist;",
+                  "  });",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "name": "Skipped",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{token}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/reviews/skip",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "reviews",
+                    "skip"
+                  ]
+                },
+                "description": "زر X: الضيف مش عايز يقيّم الإقامة دي. bookingId مطلوب. بعد النجاح الحجز يتشال من Eligible Bookings ومش هيظهر تاني حتى لو فتح التطبيق. لو قفل بلاحقًا من غير الطلب ده، الحجز يفضل في Eligible.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"bookingId\": \"{{bookingId}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"status\": \"success\",\n  \"message\": \"Review dismissed. We will not ask again for this stay.\",\n  \"data\": {\n    \"bookingId\": \"64b000000000000000000088\",\n    \"reviewSkipped\": true\n  }\n}"
+            },
+            {
+              "name": "Stay not finished",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{token}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/reviews/skip",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "reviews",
+                    "skip"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"bookingId\": \"{{bookingId}}\"\n}",
                   "options": {
                     "raw": {
                       "language": "json"

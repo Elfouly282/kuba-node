@@ -257,6 +257,14 @@ const bookingSchema = new mongoose.Schema(
             trim: true,
             default: '',
         },
+        reviewSkipped: {
+            type: Boolean,
+            default: false,
+        },
+        reviewSkippedAt: {
+            type: Date,
+            default: null,
+        },
     },
     {
         timestamps: true,

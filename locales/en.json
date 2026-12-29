@@ -65,6 +65,7 @@
         "ownerContactOtpSent": "A verification code was sent to your email.",
         "ownerContactVerified": "Email verified. You can submit your listing request.",
         "reviewCreated": "Your review was saved.",
+        "reviewSkipped": "Review dismissed. We will not ask again for this stay.",
         "reviewDeleted": "The review was deleted.",
         "messageSent": "Message sent."
     },

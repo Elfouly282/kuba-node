@@ -65,6 +65,7 @@
         "ownerContactOtpSent": "تم إرسال رمز التحقق إلى بريدك.",
         "ownerContactVerified": "تم التحقق من البريد. يمكنك إرسال طلب الإعلان.",
         "reviewCreated": "تم حفظ تقييمك بنجاح.",
+        "reviewSkipped": "تم تخطي التقييم. مش هنسألك تاني عن الإقامة دي.",
         "reviewDeleted": "تم حذف التقييم.",
         "messageSent": "تم إرسال الرسالة."
     },

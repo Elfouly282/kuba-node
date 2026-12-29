@@ -2,6 +2,7 @@ const mongoose = require('mongoose');
 const Review = require('./models/reviewModel');
 const Advertisement = require('../advertisements/models/advertisementModel');
 const Booking = require('../bookings/models/bookingModel');
+require('../rooms/models/roomModel');
 const APIError = require('../../utils/apiError');
 const { getImageUrl } = require('../../utils/imageUrl');
 
@@ -79,6 +80,56 @@ const presentReview = (doc) => {
     };
 };
 
+const imageUrl = (value) => (value ? (getImageUrl(value) || '') : '');
+
+const populatedDoc = (value) => (
+    value && typeof value === 'object' && !(value instanceof mongoose.Types.ObjectId) ? value : null
+);
+
+const presentEligibleBooking = (booking) => {
+    const ad = populatedDoc(booking.advertisement);
+    const room = populatedDoc(booking.room);
+    const snap = booking.staySnapshot || {};
+    const image = imageUrl(snap.image || room?.image || room?.images?.[0] || ad?.image || '');
+    const title = snap.propertyTitle || snap.title || ad?.title || '';
+    const titleAr = snap.propertyTitleAr || snap.titleAr || ad?.titleAr || '';
+    const location = ad?.location || ad?.address || '';
+    const locationAr = ad?.locationAr || ad?.addressAr || '';
+
+    return {
+        bookingId: booking._id,
+        reference: booking.reference || '',
+        status: booking.status,
+        startDate: booking.startDate,
+        endDate: booking.endDate,
+        image,
+        title,
+        titleAr,
+        location,
+        locationAr,
+        advertisement: ad
+            ? {
+                id: ad._id || ad.id,
+                title: ad.title || title,
+                titleAr: ad.titleAr || titleAr,
+                image: imageUrl(ad.image) || image,
+                location,
+                locationAr,
+                ratingAverage: ad.ratingAverage || 0,
+                ratingCount: ad.ratingCount || 0,
+            }
+            : { id: booking.advertisement || null },
+        room: room
+            ? {
+                id: room._id || room.id,
+                title: room.title || snap.title || '',
+                titleAr: room.titleAr || snap.titleAr || '',
+                image: imageUrl(room.image || room.images?.[0] || ''),
+            }
+            : null,
+    };
+};
+
 const listingReviewSummary = async (advertisementId, { limit = 3 } = {}) => {
     const ad = await Advertisement.findById(advertisementId).select('ratingAverage ratingCount');
     const reviews = await Review.find({ advertisement: advertisementId })
@@ -132,11 +183,37 @@ const createReview = async ({ user, body }) => {
     return { review: presentReview(populated), summary };
 };
 
+const skipReview = async ({ user, body }) => {
+    const bookingId = body.bookingId || body.booking;
+    if (!isValidId(bookingId)) throw new APIError('errors.invalidBookingId', 400);
+
+    const booking = await Booking.findById(bookingId);
+    if (!booking) throw new APIError('errors.bookingNotFound', 404);
+    if (String(booking.user) !== String(user._id)) throw new APIError('errors.forbidden', 403);
+    if (!canReviewBooking(booking)) throw new APIError('errors.reviewNotAllowed', 400);
+
+    const existing = await Review.findOne({ booking: booking._id });
+    if (existing) throw new APIError('errors.reviewAlreadyExists', 400);
+
+    if (!booking.reviewSkipped) {
+        booking.reviewSkipped = true;
+        booking.reviewSkippedAt = new Date();
+        await booking.save();
+    }
+
+    return {
+        bookingId: booking._id,
+        reviewSkipped: true,
+    };
+};
+
 module.exports = {
     CATEGORY_KEYS,
     canReviewBooking,
     presentReview,
+    presentEligibleBooking,
     listingReviewSummary,
     refreshListingRating,
     createReview,
+    skipReview,
 };

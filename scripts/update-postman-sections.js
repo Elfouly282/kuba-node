@@ -17,7 +17,7 @@ const upsertVariable = (collection, variable) => {
 
 const findFolder = (collection, name) => (collection.item || []).find((item) => item.name === name);
 
-const client = readJson('Kuba.postman_collection.json');
+const client = readJson('User.postman_collection.json');
 upsertVariable(client, {
     key: 'sectionId',
     value: '',
@@ -181,9 +181,9 @@ if (ads) {
     });
 }
 
-writeJson('Kuba.postman_collection.json', client);
+writeJson('User.postman_collection.json', client);
 
-const admin = readJson('Kuba_Admin.postman_collection.json');
+const admin = readJson('Admin.postman_collection.json');
 upsertVariable(admin, {
     key: 'sectionId',
     value: '',
@@ -367,9 +367,9 @@ if (categoriesFolder) {
     });
 }
 
-writeJson('Kuba_Admin.postman_collection.json', admin);
+writeJson('Admin.postman_collection.json', admin);
 
-const owner = readJson('Kuba_Owner.postman_collection.json');
+const owner = readJson('Owner.postman_collection.json');
 upsertVariable(owner, {
     key: 'sectionId',
     value: '',
@@ -420,9 +420,9 @@ if (lookups) {
         ];
     }
 }
-writeJson('Kuba_Owner.postman_collection.json', owner);
+writeJson('Owner.postman_collection.json', owner);
 
-const register = readJson('Register_as_Owner.postman_collection.json');
+const register = readJson('Register.postman_collection.json');
 const reference = findFolder(register, 'Reference (public)');
 if (reference) {
     reference.item = reference.item.filter((item) => item.name !== 'Get Sections');
@@ -439,6 +439,6 @@ if (reference) {
         getCategories.request.description = 'التصنيفات. كل تصنيف فيه القسم التابع له.';
     }
 }
-writeJson('Register_as_Owner.postman_collection.json', register);
+writeJson('Register.postman_collection.json', register);
 
 console.log('Postman collections updated with sections.');

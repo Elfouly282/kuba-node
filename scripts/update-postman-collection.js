@@ -1,7 +1,7 @@
 const fs = require('fs');
 const path = require('path');
 
-const colPath = path.join(__dirname, '..', 'postman', 'Kuba.postman_collection.json');
+const colPath = path.join(__dirname, '..', 'postman', 'User.postman_collection.json');
 const col = JSON.parse(fs.readFileSync(colPath, 'utf8'));
 
 // 1. Update collection variables
@@ -848,7 +848,7 @@ col.item = keepUserRequests(col.item);
 
 // Write updated collection
 fs.writeFileSync(colPath, JSON.stringify(col, null, 2) + '\n', 'utf8');
-console.log('Kuba.postman_collection.json updated successfully!');
+console.log('User.postman_collection.json updated successfully!');
 
 // 8. Also generate environment files for easy switching:
 // Local Environment
@@ -918,9 +918,9 @@ const prodEnv = {
 };
 
 const envDir = path.join(__dirname, '..', 'postman');
-fs.writeFileSync(path.join(envDir, 'Kuba_Local.postman_environment.json'), JSON.stringify(localEnv, null, 2), 'utf8');
-fs.writeFileSync(path.join(envDir, 'Kuba_Production.postman_environment.json'), JSON.stringify(prodEnv, null, 2), 'utf8');
+fs.writeFileSync(path.join(envDir, 'Local.postman_environment.json'), JSON.stringify(localEnv, null, 2), 'utf8');
+fs.writeFileSync(path.join(envDir, 'Production.postman_environment.json'), JSON.stringify(prodEnv, null, 2), 'utf8');
 
 console.log('Environment files generated:');
-console.log('  - Kuba_Local.postman_environment.json');
-console.log('  - Kuba_Production.postman_environment.json');
+console.log('  - Local.postman_environment.json');
+console.log('  - Production.postman_environment.json');

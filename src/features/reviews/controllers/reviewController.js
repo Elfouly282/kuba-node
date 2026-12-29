@@ -7,9 +7,11 @@ const { SuccessResponse } = require('../../../utils/apiResponse');
 const {
     canReviewBooking,
     presentReview,
+    presentEligibleBooking,
     listingReviewSummary,
     refreshListingRating,
     createReview,
+    skipReview,
 } = require('../reviewService');
 
 const paging = (query) => {
@@ -26,6 +28,18 @@ exports.create = async (req, res, next) => {
         const result = await createReview({ user: req.user, body: req.body || {} });
         SuccessResponse.created(res, {
             message: req.t('messages.reviewCreated'),
+            data: result,
+        });
+    } catch (err) {
+        next(err);
+    }
+};
+
+exports.skip = async (req, res, next) => {
+    try {
+        const result = await skipReview({ user: req.user, body: req.body || {} });
+        SuccessResponse.ok(res, {
+            message: req.t('messages.reviewSkipped'),
             data: result,
         });
     } catch (err) {
@@ -92,8 +106,10 @@ exports.eligible = async (req, res, next) => {
         const bookings = await Booking.find({
             user: req.user._id,
             status: { $in: ['confirmed', 'completed'] },
+            reviewSkipped: { $ne: true },
         })
-            .populate('advertisement', 'title titleAr image ratingAverage ratingCount')
+            .populate('advertisement', 'title titleAr image location locationAr address addressAr ratingAverage ratingCount')
+            .populate('room', 'title titleAr image images')
             .sort({ endDate: -1 });
 
         const reviewedIds = new Set(
@@ -101,14 +117,8 @@ exports.eligible = async (req, res, next) => {
         );
 
         const items = bookings
-            .filter((booking) => canReviewBooking(booking) && !reviewedIds.has(String(booking._id)))
-            .map((booking) => ({
-                bookingId: booking._id,
-                status: booking.status,
-                startDate: booking.startDate,
-                endDate: booking.endDate,
-                advertisement: booking.advertisement,
-            }));
+            .filter((booking) => canReviewBooking(booking) && !booking.reviewSkipped && !reviewedIds.has(String(booking._id)))
+            .map(presentEligibleBooking);
 
         SuccessResponse.ok(res, {
             results: items.length,
