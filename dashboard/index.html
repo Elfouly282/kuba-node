@@ -21,7 +21,7 @@
     <link rel="dns-prefetch" href="https://maps.googleapis.com">
     <link rel="dns-prefetch" href="https://maps.gstatic.com">
     <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="css/style.css?v=20261229d">
+    <link rel="stylesheet" href="css/style.css?v=20261230a">
     <link rel="icon" type="image/jpeg" href="images/kuba-logo.jpeg">
 </head>
 <body class="bg-[#f8faf9] text-slate-900">
@@ -2163,27 +2163,39 @@
                             </div>
                         </div>
 
-                        <div class="listing-kpis">
-                            <div class="card listing-kpi">
-                                <span>إجمالي الحجوزات</span>
+                        <div class="listing-kpis listing-overview-kpis">
+                            <button type="button" class="card listing-kpi" onclick="switchTab('owner-bookings')">
+                                <span class="listing-kpi-top">
+                                    <span>إجمالي الحجوزات</span>
+                                    <i class="fas fa-calendar-days"></i>
+                                </span>
                                 <strong id="owner-kpi-total-bookings">0</strong>
                                 <small>كل الطلبات المسجلة</small>
-                            </div>
-                            <div class="card listing-kpi">
-                                <span>حجوزات مؤكدة</span>
+                            </button>
+                            <button type="button" class="card listing-kpi" onclick="switchTab('owner-bookings')">
+                                <span class="listing-kpi-top">
+                                    <span>حجوزات مؤكدة</span>
+                                    <i class="fas fa-circle-check"></i>
+                                </span>
                                 <strong id="owner-kpi-confirmed-bookings">0</strong>
                                 <small>مقبولة وجاهزة</small>
-                            </div>
-                            <div class="card listing-kpi is-pending">
-                                <span>قيد الانتظار</span>
+                            </button>
+                            <button type="button" class="card listing-kpi is-pending" onclick="switchTab('owner-bookings')">
+                                <span class="listing-kpi-top">
+                                    <span>قيد الانتظار</span>
+                                    <i class="fas fa-hourglass-half"></i>
+                                </span>
                                 <strong id="owner-kpi-pending-bookings">0</strong>
                                 <small>تنتظر التأكيد</small>
-                            </div>
-                            <div class="card listing-kpi">
-                                <span>الإيرادات</span>
-                                <strong id="owner-kpi-revenue">0 $</strong>
+                            </button>
+                            <button type="button" class="card listing-kpi is-revenue" onclick="switchTab('owner-bookings')">
+                                <span class="listing-kpi-top">
+                                    <span>الإيرادات</span>
+                                    <i class="fas fa-coins"></i>
+                                </span>
+                                <strong id="owner-kpi-revenue">0 دولار</strong>
                                 <small>من المؤكد والمكتمل</small>
-                            </div>
+                            </button>
                         </div>
 
                         <div class="listing-overview-grid">
@@ -2202,9 +2214,39 @@
                                     <span><i class="fas fa-images"></i><span id="owner-preview-photos-count">0</span> صور</span>
                                     <span id="owner-preview-type">وحدة سكنية</span>
                                 </div>
+                                <div class="listing-preview-actions">
+                                    <button type="button" onclick="switchTab('owner-listing')" class="gold-btn text-xs">
+                                        <i class="fas fa-pen-to-square"></i>
+                                        <span>تعديل البيانات</span>
+                                    </button>
+                                    <button type="button" onclick="switchTab('owner-gallery')" class="btn-secondary text-xs">
+                                        <i class="fas fa-images"></i>
+                                        <span>الصور</span>
+                                    </button>
+                                </div>
                             </div>
 
                             <div class="listing-overview-side">
+                                <div class="card listing-pending-card">
+                                    <div class="listing-section-head">
+                                        <h3>طلبات بانتظار التأكيد</h3>
+                                        <button type="button" onclick="switchTab('owner-bookings')" class="listing-text-btn">عرض الكل</button>
+                                    </div>
+                                    <div id="owner-overview-recent-bookings">
+                                        <div class="listing-empty">لا توجد طلبات جديدة بانتظار التأكيد حالياً</div>
+                                    </div>
+                                </div>
+
+                                <div class="card listing-recent-card">
+                                    <div class="listing-section-head">
+                                        <h3>أحدث الحجوزات</h3>
+                                        <button type="button" onclick="switchTab('owner-bookings')" class="listing-text-btn">عرض الكل</button>
+                                    </div>
+                                    <div id="owner-overview-latest-bookings">
+                                        <div class="listing-empty">لا توجد حجوزات بعد</div>
+                                    </div>
+                                </div>
+
                                 <div class="listing-shortcuts">
                                     <button type="button" onclick="switchTab('owner-listing')" class="card listing-shortcut">
                                         <i class="fas fa-pen-to-square"></i>
@@ -2241,16 +2283,6 @@
                                         <strong>المواعيد</strong>
                                         <span>قفل الأيام غير المتاحة</span>
                                     </button>
-                                </div>
-
-                                <div class="card listing-pending-card">
-                                    <div class="listing-section-head">
-                                        <h3>طلبات بانتظار التأكيد</h3>
-                                        <button type="button" onclick="switchTab('owner-bookings')" class="listing-text-btn">عرض الكل</button>
-                                    </div>
-                                    <div id="owner-overview-recent-bookings">
-                                        <div class="listing-empty">لا توجد طلبات جديدة بانتظار التأكيد حالياً</div>
-                                    </div>
                                 </div>
                             </div>
                         </div>
@@ -4424,8 +4456,8 @@
         </div>
     </div>
 
-    <script src="js/ui-phrases.js?v=20261228a" defer></script>
-    <script src="js/app.js?v=20261228a" defer></script>
+    <script src="js/ui-phrases.js?v=20261230a" defer></script>
+    <script src="js/app.js?v=20261230a" defer></script>
     <script src="js/listing-spaces.js?v=20261228a" defer></script>
     <script src="js/listing-social.js?v=20261229f" defer></script>
 </body>

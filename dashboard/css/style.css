@@ -1163,6 +1163,7 @@ input:checked + .slider:before { transform: translateX(20px); }
     font-weight: 800;
     color: #0f172a;
     line-height: 1.3;
+    overflow-wrap: anywhere;
 }
 
 .listing-kind-badge {
@@ -1202,6 +1203,10 @@ input:checked + .slider:before { transform: translateX(20px); }
     margin-top: 0.15rem;
     font-size: 0.75rem;
     color: #64748b;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
 }
 
 .listing-tabs {
@@ -1212,6 +1217,19 @@ input:checked + .slider:before { transform: translateX(20px); }
     padding: 0.25rem;
     background: #f4f7f4;
     border-radius: 12px;
+}
+
+@media (max-width: 900px) {
+    .listing-tabs {
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+        scrollbar-width: thin;
+    }
+
+    .listing-tab {
+        flex: 0 0 auto;
+    }
 }
 
 .listing-tab {
@@ -1947,14 +1965,73 @@ input:checked + .slider:before { transform: translateX(20px); }
     color: #b45309;
 }
 
+.listing-overview-kpis .listing-kpi {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    text-align: start;
+    min-height: 7.1rem;
+    cursor: pointer;
+    width: 100%;
+    appearance: none;
+    font: inherit;
+}
+
+.listing-overview-kpis .listing-kpi-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+}
+
+.listing-overview-kpis .listing-kpi-top span {
+    min-width: 0;
+}
+
+.listing-overview-kpis .listing-kpi-top i {
+    width: 1.85rem;
+    height: 1.85rem;
+    border-radius: 9px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background: #eaf1ea;
+    color: #2D4F2E;
+    font-size: 0.78rem;
+    flex-shrink: 0;
+}
+
+.listing-overview-kpis .listing-kpi.is-pending .listing-kpi-top i {
+    background: #fff7ed;
+    color: #c2410c;
+}
+
+.listing-overview-kpis .listing-kpi.is-revenue .listing-kpi-top i {
+    background: #ecfdf3;
+    color: #15803d;
+}
+
+.listing-overview-kpis .listing-kpi strong {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    font-size: clamp(1.05rem, 1.6vw, 1.35rem);
+}
+
+.listing-overview-kpis .listing-kpi:hover {
+    border-color: #2D4F2E;
+}
+
 .listing-overview-grid {
     display: grid;
-    grid-template-columns: minmax(240px, 0.9fr) minmax(0, 1.6fr);
+    grid-template-columns: minmax(260px, 0.92fr) minmax(0, 1.45fr);
     gap: 0.8rem;
+    align-items: start;
 }
 
 .listing-preview-card,
 .listing-pending-card,
+.listing-recent-card,
 .listing-section,
 .listing-savebar,
 .listing-upload {
@@ -1972,10 +2049,12 @@ input:checked + .slider:before { transform: translateX(20px); }
 .listing-section-title,
 .listing-preview-card h3,
 .listing-pending-card h3,
+.listing-recent-card h3,
 .listing-upload h3 {
     font-size: 0.88rem;
     font-weight: 800;
     color: #0f172a;
+    min-width: 0;
 }
 
 .listing-section-title i,
@@ -1997,6 +2076,8 @@ input:checked + .slider:before { transform: translateX(20px); }
     font-size: 0.75rem;
     font-weight: 800;
     cursor: pointer;
+    white-space: nowrap;
+    flex-shrink: 0;
 }
 
 .listing-preview-media {
@@ -2033,6 +2114,7 @@ input:checked + .slider:before { transform: translateX(20px); }
     font-size: 0.92rem;
     font-weight: 800;
     color: #0f172a;
+    overflow-wrap: anywhere;
 }
 
 .listing-preview-location,
@@ -2042,12 +2124,32 @@ input:checked + .slider:before { transform: translateX(20px); }
     color: #64748b;
 }
 
+.listing-preview-location {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.3rem;
+}
+
 .listing-preview-meta {
     display: flex;
+    flex-wrap: wrap;
     gap: 0.8rem;
     margin-top: 0.65rem;
     padding-top: 0.65rem;
     border-top: 1px solid #eef2ef;
+}
+
+.listing-preview-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin-top: 0.85rem;
+}
+
+.listing-preview-actions .gold-btn,
+.listing-preview-actions .btn-secondary {
+    flex: 1;
+    min-width: 7.5rem;
 }
 
 .listing-overview-side {
@@ -2062,7 +2164,8 @@ input:checked + .slider:before { transform: translateX(20px); }
     gap: 0.6rem;
 }
 
-.listing-shortcut.hidden {
+.listing-shortcut.hidden,
+.listing-recent-card.hidden {
     display: none !important;
 }
 
@@ -2074,6 +2177,7 @@ input:checked + .slider:before { transform: translateX(20px); }
     padding: 0.85rem 0.8rem;
     text-align: start;
     cursor: pointer;
+    min-height: 7.15rem;
 }
 
 .listing-shortcut i {
@@ -2096,6 +2200,14 @@ input:checked + .slider:before { transform: translateX(20px); }
 .listing-shortcut span {
     font-size: 0.7rem;
     color: #64748b;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+}
+
+.listing-shortcut:hover {
+    border-color: #2D4F2E;
 }
 
 .listing-empty {
@@ -2118,6 +2230,68 @@ input:checked + .slider:before { transform: translateX(20px); }
 
 .listing-pending-item + .listing-pending-item {
     margin-top: 0.5rem;
+}
+
+.listing-pending-copy {
+    min-width: 0;
+}
+
+.listing-pending-copy strong,
+.listing-pending-copy span {
+    display: block;
+}
+
+.listing-pending-copy strong {
+    font-size: 0.78rem;
+    color: #0f172a;
+}
+
+.listing-pending-copy span {
+    margin-top: 0.12rem;
+    font-size: 0.7rem;
+    color: #64748b;
+}
+
+.listing-pending-copy b {
+    color: #2D4F2E;
+    font-weight: 800;
+}
+
+.listing-pending-actions {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    flex-shrink: 0;
+}
+
+.listing-pending-actions .gold-btn,
+.listing-pending-actions .btn-danger {
+    min-height: 2rem;
+    padding: 0.32rem 0.7rem;
+    font-size: 0.72rem;
+}
+
+.listing-empty i {
+    display: block;
+    margin: 0 auto 0.4rem;
+    color: #94a3b8;
+    font-size: 1.05rem;
+}
+
+@media (max-width: 640px) {
+    .listing-pending-item {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .listing-pending-actions {
+        width: 100%;
+    }
+
+    .listing-pending-actions .gold-btn,
+    .listing-pending-actions .btn-danger {
+        flex: 1;
+    }
 }
 
 .listing-editor-form {
@@ -2316,6 +2490,28 @@ input:checked + .slider:before { transform: translateX(20px); }
     .listing-shortcuts,
     .listing-photos {
         grid-template-columns: 1fr 1fr;
+    }
+
+    .listing-overview-kpis .listing-kpi {
+        min-height: 6.4rem;
+        padding: 0.75rem 0.7rem;
+    }
+
+    .listing-overview-kpis .listing-kpi small {
+        font-size: 0.66rem;
+    }
+
+    .listing-workspace {
+        padding: 0.85rem 0.8rem 0.8rem;
+    }
+
+    .listing-workspace-cover {
+        width: 3.6rem;
+        height: 3.6rem;
+    }
+
+    .listing-preview-media {
+        aspect-ratio: 1.55 / 1;
     }
 }
 

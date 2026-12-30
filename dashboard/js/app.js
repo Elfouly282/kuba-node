@@ -6976,6 +6976,19 @@ function dashboardMoney(amount) {
     return formatDashboardMoney(amount);
 }
 
+function listingPricingUnitShort(ad) {
+    const unit = ad?.pricing?.pricingUnit || ad?.booking?.pricingUnit || 'per_night';
+    const labels = state.lang === 'en'
+        ? { per_night: 'night', per_hour: 'hour', per_day: 'day', per_trip: 'trip', per_ticket: 'ticket', fixed: '' }
+        : { per_night: 'ليلة', per_hour: 'ساعة', per_day: 'يوم', per_trip: 'رحلة', per_ticket: 'تذكرة', fixed: '' };
+    return labels[unit] ?? labels.per_night;
+}
+
+function listingOverviewDate(value) {
+    if (!value) return '';
+    return new Date(value).toLocaleDateString(state.lang === 'en' ? 'en-US' : 'ar-EG', { month: 'short', day: 'numeric' });
+}
+
 function bookingMoney(amount) {
     const value = Number(amount) || 0;
     const sign = value < 0 ? '−' : '';
@@ -9757,13 +9770,13 @@ async function loadOwnerOverviewTab() {
     if (previewImg) previewImg.src = imgSrc;
 
     const finalP = ad.pricing?.finalPrice || ad.price || 0;
-    const pUnit = ad.pricing?.pricingUnit === 'per_hour' ? 'ساعة' : 'ليلة';
-    if (previewPrice) previewPrice.textContent = `${dashboardMoney(finalP)} / ${pUnit}`;
+    const pUnit = listingPricingUnitShort(ad);
+    if (previewPrice) previewPrice.textContent = pUnit ? `${dashboardMoney(finalP)} / ${pUnit}` : dashboardMoney(finalP);
     if (previewTitle) previewTitle.textContent = ad.title || '--';
-    if (previewLoc) previewLoc.innerHTML = `<i class="fas fa-location-dot text-[#2D4F2E] me-1"></i>${ad.location || ad.city?.name || 'غير محدد'}`;
+    if (previewLoc) previewLoc.innerHTML = `<i class="fas fa-location-dot"></i><span>${escapeHtmlText(ad.location || ad.city?.name || (state.lang === 'en' ? 'No location' : 'غير محدد'))}</span>`;
     const photosCount = (ad.image ? 1 : 0) + listingGalleryImages(ad).length;
     if (previewCount) previewCount.textContent = photosCount;
-    if (previewType) previewType.textContent = fieldText(ad.unitType) || 'وحدة سكنية';
+    if (previewType) previewType.textContent = fieldText(ad.unitType) || (state.lang === 'en' ? 'Stay' : 'وحدة سكنية');
 
     try {
         const adId = ad.id || ad._id;
@@ -9860,35 +9873,67 @@ function renderOwnerOverviewKPIs() {
     if (revEl) revEl.textContent = dashboardMoney(revenue);
 
     const recentContainer = document.getElementById('owner-overview-recent-bookings');
-    if (!recentContainer) return;
-
+    const latestContainer = document.getElementById('owner-overview-latest-bookings');
+    const isEn = state.lang === 'en';
     const pendingList = list.filter(b => b.status === 'pending').slice(0, 4);
+    const latestList = list.slice(0, 4);
+    const statusLabel = isEn
+        ? { pending: 'Pending', confirmed: 'Confirmed', completed: 'Completed', cancelled: 'Cancelled' }
+        : { pending: 'قيد الانتظار', confirmed: 'مؤكد', completed: 'مكتمل', cancelled: 'ملغي' };
 
-    if (pendingList.length === 0) {
-        recentContainer.innerHTML = '<div class="listing-empty">لا توجد طلبات حجز بانتظار التأكيد حالياً</div>';
-        return;
+    if (recentContainer) {
+        if (pendingList.length === 0) {
+            recentContainer.innerHTML = `<div class="listing-empty"><i class="fas fa-inbox"></i>${isEn ? 'No requests are waiting for confirmation' : 'لا توجد طلبات حجز بانتظار التأكيد حالياً'}</div>`;
+        } else {
+            recentContainer.innerHTML = pendingList.map(b => {
+                const bId = b.id || b._id;
+                const customer = b.user || {};
+                const guestName = b.guestDetails?.fullName || customer.name || (isEn ? 'Guest' : 'عميل');
+                const startStr = listingOverviewDate(b.startDate);
+                const endStr = listingOverviewDate(b.endDate);
+                const range = [startStr, endStr].filter(Boolean).join(isEn ? ' to ' : ' إلى ');
+
+                return `
+                    <div class="listing-pending-item">
+                        <div class="listing-pending-copy">
+                            <strong>${escapeHtmlText(guestName)}</strong>
+                            <span>${escapeHtmlText(range)}${range ? ' · ' : ''}<b>${dashboardMoney(b.totalPrice || 0)}</b></span>
+                        </div>
+                        <div class="listing-pending-actions">
+                            <button type="button" onclick="updateOwnerBookingStatus('${bId}', 'confirmed')" class="gold-btn">${isEn ? 'Confirm' : 'تأكيد'}</button>
+                            <button type="button" onclick="updateOwnerBookingStatus('${bId}', 'cancelled')" class="btn-danger">${isEn ? 'Reject' : 'رفض'}</button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
     }
 
-    recentContainer.innerHTML = pendingList.map(b => {
-        const bId = b.id || b._id;
-        const customer = b.user || {};
-        const guestName = b.guestDetails?.fullName || customer.name || 'عميل';
-        const startStr = b.startDate ? new Date(b.startDate).toLocaleDateString('ar-EG', { month: 'short', day: 'numeric' }) : '';
-        const endStr = b.endDate ? new Date(b.endDate).toLocaleDateString('ar-EG', { month: 'short', day: 'numeric' }) : '';
+    const latestCard = latestContainer?.closest('.listing-recent-card');
+    if (latestCard) latestCard.classList.toggle('hidden', latestList.length === 0);
 
-        return `
-            <div class="listing-pending-item">
-                <div>
-                    <div class="font-bold text-slate-900 text-xs">${escapeHtmlText(guestName)}</div>
-                    <div class="text-[11px] text-slate-500">${startStr} إلى ${endStr} · <span class="font-bold text-[#2D4F2E]">${dashboardMoney(b.totalPrice || 0)}</span></div>
-                </div>
-                <div class="flex items-center gap-1.5">
-                    <button type="button" onclick="updateOwnerBookingStatus('${bId}', 'confirmed')" class="gold-btn text-[11px]">تأكيد</button>
-                    <button type="button" onclick="updateOwnerBookingStatus('${bId}', 'cancelled')" class="btn-danger text-[11px]">رفض</button>
-                </div>
-            </div>
-        `;
-    }).join('');
+    if (latestContainer) {
+        if (latestList.length === 0) {
+            latestContainer.innerHTML = `<div class="listing-empty"><i class="fas fa-calendar-xmark"></i>${isEn ? 'No bookings yet' : 'لا توجد حجوزات بعد'}</div>`;
+        } else {
+            latestContainer.innerHTML = latestList.map(b => {
+                const customer = b.user || {};
+                const guestName = b.guestDetails?.fullName || customer.name || (isEn ? 'Guest' : 'عميل');
+                const startStr = listingOverviewDate(b.startDate);
+                const badgeClass = b.status === 'pending' ? 'badge-brand' : (b.status === 'cancelled' ? 'badge-danger' : 'badge-success');
+                return `
+                    <div class="listing-pending-item">
+                        <div class="listing-pending-copy">
+                            <strong>${escapeHtmlText(guestName)}</strong>
+                            <span>${escapeHtmlText(startStr)}${startStr ? ' · ' : ''}<b>${dashboardMoney(b.totalPrice || 0)}</b></span>
+                        </div>
+                        <span class="badge ${badgeClass}">${statusLabel[b.status] || b.status}</span>
+                    </div>
+                `;
+            }).join('');
+        }
+    }
+
     syncListingWorkspace();
 }
 
