@@ -21,7 +21,7 @@
     <link rel="dns-prefetch" href="https://maps.googleapis.com">
     <link rel="dns-prefetch" href="https://maps.gstatic.com">
     <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="css/style.css?v=20261230d">
+    <link rel="stylesheet" href="css/style.css?v=20261230f">
     <link rel="icon" type="image/jpeg" href="images/kuba-logo.jpeg">
 </head>
 <body class="bg-[#f8faf9] text-slate-900">
@@ -1783,43 +1783,61 @@
                         </div>
                     </section>
 
-                    <section id="view-conversations" class="tab-view hidden space-y-4">
-                        <div class="page-head flex flex-wrap items-center justify-between gap-3">
-                            <div>
-                                <h2 class="text-lg font-bold text-slate-900" data-i18n="chatTitle">المحادثات</h2>
-                                <p class="text-xs text-slate-500">رسائل الضيوف مع أصحاب الإعلانات</p>
-                            </div>
-                            <button type="button" onclick="loadConversationsTab()" class="btn-secondary text-xs">
-                                <i class="fas fa-sync-alt"></i>
-                                <span>تحديث</span>
-                            </button>
-                        </div>
+                    <section id="view-conversations" class="tab-view hidden">
                         <div id="chat-alerts" class="chat-alerts hidden"></div>
-                        <div class="chat-layout">
-                            <div class="card bg-white chat-thread-list" id="chat-thread-list">
-                                <div class="text-xs text-slate-400 p-4">جاري تحميل المحادثات...</div>
-                            </div>
-                            <div class="card bg-white chat-thread-panel">
-                                <div id="chat-thread-head" class="chat-thread-head">اختَر محادثة لعرض الرسائل</div>
-                                <div id="chat-thread-messages" class="chat-thread-messages"></div>
+                        <div class="chat-layout" id="chat-layout">
+                            <aside class="chat-inbox">
+                                <div class="chat-inbox-head">
+                                    <div>
+                                        <h2 data-i18n="chatTitle">المحادثات</h2>
+                                        <p>رسائل الضيوف مع أصحاب الإعلانات</p>
+                                    </div>
+                                    <button type="button" class="chat-icon-btn" onclick="loadConversationsTab()" title="تحديث">
+                                        <i class="fas fa-sync-alt"></i>
+                                    </button>
+                                </div>
+                                <label class="chat-search">
+                                    <i class="fas fa-search"></i>
+                                    <input type="search" id="chat-search" placeholder="ابحث باسم الضيف أو الإعلان" oninput="filterDashboardConversations(this.value)">
+                                </label>
+                                <div class="chat-thread-list" id="chat-thread-list">
+                                    <div class="chat-empty-inline">جاري تحميل المحادثات...</div>
+                                </div>
+                            </aside>
+                            <section class="chat-thread-panel">
+                                <div id="chat-thread-head" class="chat-thread-head">
+                                    <div class="chat-head-empty">اختَر محادثة لعرض الرسائل</div>
+                                </div>
+                                <div id="chat-thread-messages" class="chat-thread-messages">
+                                    <div class="chat-empty-state">
+                                        <i class="far fa-comments"></i>
+                                        <strong>اختَر محادثة</strong>
+                                        <span>الرسائل هتظهر هنا زي أي شات</span>
+                                    </div>
+                                </div>
                                 <form id="chat-thread-form" class="chat-thread-form hidden" onsubmit="return sendDashboardChatMessage(event)">
                                     <div id="chat-reply-bar" class="chat-reply-bar hidden">
-                                        <div>
-                                            <div class="text-[10px] font-bold text-[#2D4F2E]" id="chat-reply-label">رد على رسالة</div>
-                                            <div class="text-[11px] text-slate-500 truncate" id="chat-reply-preview"></div>
+                                        <div class="chat-reply-copy">
+                                            <div id="chat-reply-label">رد على رسالة</div>
+                                            <div id="chat-reply-preview"></div>
                                         </div>
-                                        <button type="button" class="text-xs text-slate-400" onclick="cancelDashboardChatReply()">إلغاء</button>
+                                        <button type="button" class="chat-icon-btn" onclick="cancelDashboardChatReply()" title="إلغاء">
+                                            <i class="fas fa-times"></i>
+                                        </button>
                                     </div>
+                                    <div id="chat-attach-preview" class="chat-attach-preview hidden"></div>
                                     <div class="chat-thread-compose">
                                         <label class="chat-attach-btn" title="صورة">
-                                            <i class="fas fa-image"></i>
-                                            <input type="file" id="chat-thread-image" accept="image/*" hidden>
+                                            <i class="fas fa-paperclip"></i>
+                                            <input type="file" id="chat-thread-image" accept="image/*" hidden onchange="previewDashboardChatImage(this)">
                                         </label>
-                                        <input type="text" id="chat-thread-input" class="form-input text-xs" maxlength="4000" placeholder="اكتب رسالة...">
-                                        <button type="submit" class="gold-btn text-xs">إرسال</button>
+                                        <input type="text" id="chat-thread-input" maxlength="4000" placeholder="اكتب رسالة..." autocomplete="off">
+                                        <button type="submit" class="chat-send-btn" title="إرسال">
+                                            <i class="fas fa-paper-plane"></i>
+                                        </button>
                                     </div>
                                 </form>
-                            </div>
+                            </section>
                         </div>
                     </section>
 
@@ -4451,9 +4469,9 @@
         </div>
     </div>
 
-    <script src="js/ui-phrases.js?v=20261230b" defer></script>
+    <script src="js/ui-phrases.js?v=20261230c" defer></script>
     <script src="js/app.js?v=20261230b" defer></script>
     <script src="js/listing-spaces.js?v=20261228a" defer></script>
-    <script src="js/listing-social.js?v=20261230b" defer></script>
+    <script src="js/listing-social.js?v=20261230e" defer></script>
 </body>
 </html>
