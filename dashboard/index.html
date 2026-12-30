@@ -21,7 +21,7 @@
     <link rel="dns-prefetch" href="https://maps.googleapis.com">
     <link rel="dns-prefetch" href="https://maps.gstatic.com">
     <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="css/style.css?v=20261230a">
+    <link rel="stylesheet" href="css/style.css?v=20261230c">
     <link rel="icon" type="image/jpeg" href="images/kuba-logo.jpeg">
 </head>
 <body class="bg-[#f8faf9] text-slate-900">
@@ -2214,76 +2214,70 @@
                                     <span><i class="fas fa-images"></i><span id="owner-preview-photos-count">0</span> صور</span>
                                     <span id="owner-preview-type">وحدة سكنية</span>
                                 </div>
-                                <div class="listing-preview-actions">
-                                    <button type="button" onclick="switchTab('owner-listing')" class="gold-btn text-xs">
-                                        <i class="fas fa-pen-to-square"></i>
-                                        <span>تعديل البيانات</span>
-                                    </button>
-                                    <button type="button" onclick="switchTab('owner-gallery')" class="btn-secondary text-xs">
-                                        <i class="fas fa-images"></i>
-                                        <span>الصور</span>
-                                    </button>
-                                </div>
                             </div>
 
-                            <div class="listing-overview-side">
-                                <div class="card listing-pending-card">
-                                    <div class="listing-section-head">
-                                        <h3>طلبات بانتظار التأكيد</h3>
-                                        <button type="button" onclick="switchTab('owner-bookings')" class="listing-text-btn">عرض الكل</button>
-                                    </div>
+                            <div class="card listing-bookings-panel">
+                                <div class="listing-section-head">
+                                    <h3>الحجوزات</h3>
+                                    <button type="button" onclick="switchTab('owner-bookings')" class="listing-text-btn">عرض الكل</button>
+                                </div>
+
+                                <div class="listing-bookings-block">
+                                    <div class="listing-bookings-label">بانتظار التأكيد</div>
                                     <div id="owner-overview-recent-bookings">
                                         <div class="listing-empty">لا توجد طلبات جديدة بانتظار التأكيد حالياً</div>
                                     </div>
                                 </div>
 
-                                <div class="card listing-recent-card">
-                                    <div class="listing-section-head">
-                                        <h3>أحدث الحجوزات</h3>
-                                        <button type="button" onclick="switchTab('owner-bookings')" class="listing-text-btn">عرض الكل</button>
-                                    </div>
+                                <div class="listing-bookings-block listing-recent-card hidden" id="owner-overview-latest-wrap">
+                                    <div class="listing-bookings-label">أحدث الحجوزات</div>
                                     <div id="owner-overview-latest-bookings">
                                         <div class="listing-empty">لا توجد حجوزات بعد</div>
                                     </div>
                                 </div>
+                            </div>
+                        </div>
 
-                                <div class="listing-shortcuts">
-                                    <button type="button" onclick="switchTab('owner-listing')" class="card listing-shortcut">
-                                        <i class="fas fa-pen-to-square"></i>
-                                        <strong>البيانات</strong>
-                                        <span>العنوان والأسعار والمواصفات</span>
-                                    </button>
-                                    <button type="button" onclick="switchTab('owner-map')" class="card listing-shortcut">
-                                        <i class="fas fa-map-location-dot"></i>
-                                        <strong>الخريطة</strong>
-                                        <span>موقع الإعلان على الخريطة</span>
-                                    </button>
-                                    <button type="button" onclick="switchTab('owner-gallery')" class="card listing-shortcut">
-                                        <i class="fas fa-camera"></i>
-                                        <strong>الصور</strong>
-                                        <span>الغلاف ومعرض الصور</span>
-                                    </button>
-                                    <button type="button" id="listing-shortcut-spaces" onclick="switchTab('owner-spaces')" class="card listing-shortcut">
-                                        <i class="fas fa-couch"></i>
-                                        <strong id="listing-shortcut-spaces-title">المساحات</strong>
-                                        <span id="listing-shortcut-spaces-note">صور الغرف والحمام والمطبخ والخدمات</span>
-                                    </button>
-                                    <button type="button" id="listing-shortcut-rooms" onclick="switchTab('owner-rooms')" class="card listing-shortcut hidden">
-                                        <i class="fas fa-door-open"></i>
-                                        <strong>الغرف</strong>
-                                        <span>غرف الفندق وصورها وخدماتها</span>
-                                    </button>
-                                    <button type="button" onclick="switchTab('owner-bookings')" class="card listing-shortcut">
-                                        <i class="fas fa-calendar-check"></i>
-                                        <strong>الحجوزات</strong>
-                                        <span>تأكيد ومتابعة الطلبات</span>
-                                    </button>
-                                    <button type="button" onclick="switchTab('owner-closures')" class="card listing-shortcut">
-                                        <i class="fas fa-calendar-xmark"></i>
-                                        <strong>المواعيد</strong>
-                                        <span>قفل الأيام غير المتاحة</span>
-                                    </button>
-                                </div>
+                        <div class="card listing-shortcuts-panel">
+                            <div class="listing-section-head">
+                                <h3>إدارة الإعلان</h3>
+                            </div>
+                            <div class="listing-shortcuts">
+                                <button type="button" onclick="switchTab('owner-listing')" class="listing-shortcut">
+                                    <i class="fas fa-pen-to-square"></i>
+                                    <strong>البيانات</strong>
+                                    <span>العنوان والأسعار والمواصفات</span>
+                                </button>
+                                <button type="button" onclick="switchTab('owner-map')" class="listing-shortcut">
+                                    <i class="fas fa-map-location-dot"></i>
+                                    <strong>الخريطة</strong>
+                                    <span>موقع الإعلان على الخريطة</span>
+                                </button>
+                                <button type="button" onclick="switchTab('owner-gallery')" class="listing-shortcut">
+                                    <i class="fas fa-camera"></i>
+                                    <strong>الصور</strong>
+                                    <span>الغلاف ومعرض الصور</span>
+                                </button>
+                                <button type="button" id="listing-shortcut-spaces" onclick="switchTab('owner-spaces')" class="listing-shortcut">
+                                    <i class="fas fa-couch"></i>
+                                    <strong id="listing-shortcut-spaces-title">المساحات</strong>
+                                    <span id="listing-shortcut-spaces-note">صور الغرف والحمام والمطبخ والخدمات</span>
+                                </button>
+                                <button type="button" id="listing-shortcut-rooms" onclick="switchTab('owner-rooms')" class="listing-shortcut hidden">
+                                    <i class="fas fa-door-open"></i>
+                                    <strong>الغرف</strong>
+                                    <span>غرف الفندق وصورها وخدماتها</span>
+                                </button>
+                                <button type="button" onclick="switchTab('owner-bookings')" class="listing-shortcut">
+                                    <i class="fas fa-calendar-check"></i>
+                                    <strong>الحجوزات</strong>
+                                    <span>تأكيد ومتابعة الطلبات</span>
+                                </button>
+                                <button type="button" onclick="switchTab('owner-closures')" class="listing-shortcut">
+                                    <i class="fas fa-calendar-xmark"></i>
+                                    <strong>المواعيد</strong>
+                                    <span>قفل الأيام غير المتاحة</span>
+                                </button>
                             </div>
                         </div>
                     </section>
@@ -4456,8 +4450,8 @@
         </div>
     </div>
 
-    <script src="js/ui-phrases.js?v=20261230a" defer></script>
-    <script src="js/app.js?v=20261230a" defer></script>
+    <script src="js/ui-phrases.js?v=20261230b" defer></script>
+    <script src="js/app.js?v=20261230b" defer></script>
     <script src="js/listing-spaces.js?v=20261228a" defer></script>
     <script src="js/listing-social.js?v=20261229f" defer></script>
 </body>

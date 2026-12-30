@@ -9909,7 +9909,7 @@ function renderOwnerOverviewKPIs() {
         }
     }
 
-    const latestCard = latestContainer?.closest('.listing-recent-card');
+    const latestCard = document.getElementById('owner-overview-latest-wrap') || latestContainer?.closest('.listing-recent-card');
     if (latestCard) latestCard.classList.toggle('hidden', latestList.length === 0);
 
     if (latestContainer) {

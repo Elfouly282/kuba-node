@@ -344,6 +344,7 @@ window.KUBA_UI_PHRASES = {
     'من الحجوزات المؤكدة والمكتملة': 'From confirmed and completed bookings',
     'بطاقة الإعلان الحالية': 'Current listing',
     'بطاقة الإعلان': 'Listing card',
+    'بانتظار التأكيد': 'Waiting for confirmation',
     'تعديل': 'Edit',
     'تعديل البيانات': 'Edit details',
     'طلبات بانتظار التأكيد': 'Requests waiting for confirmation',
