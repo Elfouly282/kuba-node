@@ -807,7 +807,9 @@ const htmlContent = `<!DOCTYPE html>
       { "_id": "reg2", "name": "مراسي", "image": "..." }
     ],
     "banners": [
-      { "id": "b1", "image": "...", "position": "top", "advertisementId": "ad123" }
+      { "id": "b1", "image": "...", "position": "top", "linkType": "advertisement", "advertisementId": "ad123", "targetPage": null, "clickable": true },
+      { "id": "b2", "image": "...", "position": "center", "linkType": "page", "advertisementId": "", "targetPage": "explore", "clickable": true },
+      { "id": "b3", "image": "...", "position": "bottom", "linkType": "none", "advertisementId": "", "targetPage": null, "clickable": false }
     ],
     "advertisements": [
       {
@@ -825,6 +827,7 @@ const htmlContent = `<!DOCTYPE html>
       <p style="margin-top: 10px;"><strong>البديل (طلبات منفصلة إذا رغبت في عزل الـ Caching):</strong></p>
       <ul style="margin-right: 20px; line-height: 1.8;">
         <li>البانرات: <span class="badge badge-get">GET</span> <code>/banners?city={cityId}&position=top</code></li>
+        <li>ضغط البانر: <code>linkType=advertisement</code> يفتح <code>advertisementId</code>، <code>linkType=page</code> يفتح <code>targetPage</code> (مثل <code>all_services</code> أو <code>explore</code>)، و<code>linkType=none</code> أو <code>clickable=false</code> يعرض البانر بدون انتقال.</li>
         <li>التصنيفات: <span class="badge badge-get">GET</span> <code>/categories</code></li>
         <li>المناطق: <span class="badge badge-get">GET</span> <code>/regions?city={cityId}</code></li>
         <li>أبرز العقارات: <span class="badge badge-get">GET</span> <code>/advertisements?city={cityId}&limit=10</code></li>
@@ -1295,7 +1298,7 @@ const htmlContent = `<!DOCTYPE html>
           <td><span class="badge badge-get">GET</span></td>
           <td><code>/banners</code></td>
           <td><span class="badge badge-public">No</span></td>
-          <td>البانرات الإعلانية (?city=&region=&position=top|center|bottom)</td>
+          <td>البانرات الإعلانية (?city=&region=&position=top|center|bottom). كل بانر فيه linkType: advertisement يفتح الإعلان، page يفتح targetPage مثل all_services أو explore، none للعرض بدون ضغط</td>
         </tr>
         <tr>
           <td><span class="badge badge-get">GET</span></td>

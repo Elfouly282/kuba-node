@@ -578,7 +578,7 @@
       <div class="nav-card">
         <div class="nav-card-title"><span class="nav-card-num">5</span> الرئيسية (Home Screen)</div>
         <p>بانرات، تصنيفات، مناطق، وعقارات مقترحة.</p>
-        <div class="nav-card-next">➡️ السريعة: <code>GET /cities/:id/data?position=top</code></div>
+        <div class="nav-card-next">➡️ من غير فلتر: <code>GET /cities/data</code><br>➡️ بمدينة أو منطقة: <code>?city=</code> أو <code>?region=</code></div>
       </div>
 
       <div class="nav-card">
@@ -671,13 +671,15 @@
         "title": "فخامة الإقامة في الساحل",
         "description": "احجز أفخم الفلل والشاليهات مباشرة بأفضل الأسعار",
         "image": "http://api.kuba.com/uploads/onboarding/slide1.jpg",
+        "video": null,
+        "mediaType": "image",
         "order": 1
       }
     ]
   }
 }</code></pre>
       <div class="callout callout-info">
-        💡 <strong>نصيحة فلاتر:</strong> استخدم <code>PageView.builder</code> مع مؤشر صفحات (SmoothPageIndicator)، وعند الضغط على "تخطي" أو إكمال الشرائح، احفظ في <code>SharedPreferences: setBool('onboarding_seen', true)</code> وتوجه لشاشة اختيار المدينة.
+        💡 <strong>نصيحة فلاتر:</strong> استخدم <code>PageView.builder</code> مع مؤشر صفحات (SmoothPageIndicator). إذا كانت <code>mediaType = video</code> شغّل <code>video</code> عبر VideoPlayer، وإلا اعرض <code>image</code>. عند الضغط على "تخطي" أو إكمال الشرائح، احفظ في <code>SharedPreferences: setBool('onboarding_seen', true)</code> وتوجه لشاشة اختيار المدينة.
       </div>
     </div>
 
@@ -784,7 +786,9 @@
       <div class="callout callout-success">
         🚀 <strong>الـ Endpoint السحرية الشاملة لصفحة المدينة (All-in-One City Screen API):</strong><br>
         لتفادي إرسال 4 طلبات شبكة متتالية، وفر الباك إند مساراً مجمعاً يعيد كل ما تحتاجه الشاشة في استدعاء واحد:<br>
-        <span class="badge badge-get">GET</span> <code>/cities/:id/data?position=top</code>
+        <span class="badge badge-get">GET</span> <code>/cities/data</code><br>
+        المدينة والمنطقة اختياريين. من غيرهم السيرفر يرجع كل الداتا من غير فلتر مكان.<br>
+        <code>?city={cityId}</code> أو <code>?region={regionId}</code> أو <code>/cities/:id/data?position=top</code>
       </div>
 
       <p><strong>هيكل الرد الشامل لصفحة المدينة:</strong></p>
@@ -797,7 +801,9 @@
       { "_id": "reg2", "name": "مراسي", "image": "..." }
     ],
     "banners": [
-      { "id": "b1", "image": "...", "position": "top", "advertisementId": "ad123" }
+      { "id": "b1", "image": "...", "position": "top", "linkType": "advertisement", "advertisementId": "ad123", "targetPage": null, "clickable": true },
+      { "id": "b2", "image": "...", "position": "center", "linkType": "page", "advertisementId": "", "targetPage": "explore", "clickable": true },
+      { "id": "b3", "image": "...", "position": "bottom", "linkType": "none", "advertisementId": "", "targetPage": null, "clickable": false }
     ],
     "advertisements": [
       {
@@ -815,8 +821,8 @@
       <p style="margin-top: 10px;"><strong>البديل (طلبات منفصلة إذا رغبت في عزل الـ Caching):</strong></p>
       <ul style="margin-right: 20px; line-height: 1.8;">
         <li>البانرات: <span class="badge badge-get">GET</span> <code>/banners?city={cityId}&position=top</code></li>
-        <li>الأقسام: <span class="badge badge-get">GET</span> <code>/sections</code></li>
-        <li>التصنيفات: <span class="badge badge-get">GET</span> <code>/categories</code> أو <code>/categories?section={sectionId}</code></li>
+        <li>ضغط البانر: <code>linkType=advertisement</code> يفتح <code>advertisementId</code>، <code>linkType=page</code> يفتح <code>targetPage</code> (مثل <code>all_services</code> أو <code>explore</code>)، و<code>linkType=none</code> أو <code>clickable=false</code> يعرض البانر بدون انتقال.</li>
+        <li>التصنيفات: <span class="badge badge-get">GET</span> <code>/categories</code></li>
         <li>المناطق: <span class="badge badge-get">GET</span> <code>/regions?city={cityId}</code></li>
         <li>أبرز العقارات: <span class="badge badge-get">GET</span> <code>/advertisements?city={cityId}&limit=10</code></li>
       </ul>
@@ -860,11 +866,6 @@
             <td><code>city</code></td>
             <td>String (ID)</td>
             <td>معرف المدينة (مهم لحصر النتائج في نفس المحافظة/الساحل)</td>
-          </tr>
-          <tr>
-            <td><code>section</code></td>
-            <td>String (ID)</td>
-            <td>قسم رئيسي مثل السكن والإقامة أو الترفيه والرحلات. يرجع إعلانات كل التصنيفات التابعة للقسم.</td>
           </tr>
           <tr>
             <td><code>category</code></td>
@@ -1205,7 +1206,7 @@
           <td><span class="badge badge-get">GET</span></td>
           <td><code>/cities/:id/data</code></td>
           <td><span class="badge badge-public">No</span></td>
-          <td><strong>شاشة المدينة الشاملة:</strong> تعيد المدينة + المناطق + البانرات + أبرز الإعلانات</td>
+          <td><strong>شاشة المدينة الشاملة:</strong> تعيد المدينة + المناطق + البانرات + الإعلانات. <code>GET /cities/data</code> من غير city أو region يرجع الكل</td>
         </tr>
         <tr>
           <td><span class="badge badge-get">GET</span></td>
@@ -1223,7 +1224,7 @@
           <td><span class="badge badge-get">GET</span></td>
           <td><code>/regions/:id/data</code></td>
           <td><span class="badge badge-public">No</span></td>
-          <td><strong>شاشة المنطقة الشاملة:</strong> بانرات المنطقة + الشاليهات + كل عقاراتها</td>
+          <td><strong>شاشة المنطقة الشاملة:</strong> بانرات المنطقة + الشاليهات + عقاراتها. <code>GET /regions/data</code> يقبل region أو city أو لا شيء</td>
         </tr>
       </tbody>
     </table>
@@ -1291,19 +1292,13 @@
           <td><span class="badge badge-get">GET</span></td>
           <td><code>/banners</code></td>
           <td><span class="badge badge-public">No</span></td>
-          <td>البانرات الإعلانية (?city=&region=&position=top|center|bottom)</td>
-        </tr>
-        <tr>
-          <td><span class="badge badge-get">GET</span></td>
-          <td><code>/sections</code></td>
-          <td><span class="badge badge-public">No</span></td>
-          <td>الأقسام الرئيسية مع التصنيفات التابعة لكل قسم (السكن والإقامة، الترفيه والرحلات...)</td>
+          <td>البانرات الإعلانية (?city=&region=&position=top|center|bottom). كل بانر فيه linkType: advertisement يفتح الإعلان، page يفتح targetPage مثل all_services أو explore، none للعرض بدون ضغط</td>
         </tr>
         <tr>
           <td><span class="badge badge-get">GET</span></td>
           <td><code>/categories</code></td>
           <td><span class="badge badge-public">No</span></td>
-          <td>التصنيفات. كل تصنيف مربوط بقسم. يمكن التصفية بـ <code>?section=</code></td>
+          <td>التصنيفات الرئيسية (فنادق، شاليهات، يخوت، عربات جولف)</td>
         </tr>
         <tr>
           <td><span class="badge badge-get">GET</span></td>
@@ -1437,7 +1432,7 @@
         </tr>
         <tr>
           <td><strong>Onboarding Admin</strong></td>
-          <td>إضافة وتعديل وحذف شرائح التعريف وترتيبها <code>PATCH /reorder/bulk</code></td>
+          <td>إضافة وتعديل وحذف شرائح التعريف وترتيبها <code>PATCH /reorder/bulk</code>. يمكن رفع صورة أو فيديو، والفيديو يُضغط بعد الرفع.</td>
           <td>Admin</td>
         </tr>
       </tbody>
@@ -1568,7 +1563,7 @@ class ApiClient {
       <div class="card-title" style="color: var(--emerald);">✨ ملخص تنفيذي لمطور فلاتر (Quick Cheat Sheet)</div>
       <ol style="margin-right: 20px; line-height: 2;">
         <li><strong>أول شاشة:</strong> نادِ <code>GET /cities</code> واحفظ الـ <code>cityId</code> في State إداري عام.</li>
-        <li><strong>الصفحة الرئيسية:</strong> استخدم دائماً <code>GET /cities/:id/data?position=top</code> لجلب كل محتويات الصفحة بطلب واحد.</li>
+        <li><strong>الصفحة الرئيسية:</strong> <code>GET /cities/data</code> من غير معاملات يجلب كل المحتويات. أضف <code>?city=</code> أو <code>?region=</code> للفلترة، أو <code>GET /cities/:id/data?position=top</code> لمدينة محددة.</li>
         <li><strong>البحث:</strong> استخدم <code>GET /search</code> مع تمرير <code>city</code> و <code>startDate</code> و <code>endDate</code> لاستبعاد الوحدات المحجوزة.</li>
         <li><strong>قبل الحجز:</strong> استدعِ دائماً <code>POST /bookings/calculate-price</code> للتأكد من التوفر وعرض السعر الإجمالي للمستخدم.</li>
         <li><strong>عند الحجز:</strong> أرسل <code>POST /bookings</code> مع הـ Bearer Token وتفاصيل الضيف.</li>

@@ -654,7 +654,7 @@ if (homeFolder) {
             }
           }
         },
-        description: 'Admin only. Creates a banner linked to an advertisement and optionally to a city or region.'
+        description: 'Admin only. Creates a banner. linkType is advertisement (opens a listing), page (opens targetPage such as all_services or explore), or none (display only).'
       }
     });
   }

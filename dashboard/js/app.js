@@ -203,6 +203,7 @@ const I18N = {
         categoryName: 'اسم التصنيف',
         categoryImage: 'صورة التصنيف',
         bannerImage: 'صورة البانر',
+        bannerClickAction: 'عند الضغط على البانر',
         bannerPosition: 'موضع البانر',
         positionTop: 'أعلى الصفحة (Top)',
         positionCenter: 'منتصف الصفحة (Center)',
@@ -468,6 +469,7 @@ const I18N = {
         categoryName: 'Category Name',
         categoryImage: 'Category Image',
         bannerImage: 'Banner Image',
+        bannerClickAction: 'When the banner is tapped',
         bannerPosition: 'Banner Position',
         positionTop: 'Top',
         positionCenter: 'Center',
@@ -3242,6 +3244,43 @@ function syncBannerAdInput() {
     }
 }
 
+const BANNER_PAGE_LABELS = {
+    all_services: 'كل الخدمات',
+    explore: 'استكشف',
+    home: 'الرئيسية',
+    search: 'البحث',
+    flash_sale: 'عروض الفلاش',
+    wishlist: 'المفضلة',
+    bookings: 'حجوزاتي',
+    profile: 'الحساب',
+};
+
+function bannerLinkTypeOf(banner) {
+    const stored = String(banner?.linkType || '').toLowerCase();
+    if (stored === 'advertisement' || stored === 'page' || stored === 'none') return stored;
+    return banner?.advertisementId ? 'advertisement' : 'none';
+}
+
+function syncBannerLinkFields() {
+    const linkType = document.getElementById('banner-modal-link-type')?.value || 'advertisement';
+    const adFields = document.getElementById('banner-modal-ad-fields');
+    const pageFields = document.getElementById('banner-modal-page-fields');
+    const hint = document.getElementById('banner-modal-link-hint');
+    const adInput = document.getElementById('banner-modal-ad-id');
+
+    if (adFields) adFields.classList.toggle('hidden', linkType !== 'advertisement');
+    if (pageFields) pageFields.classList.toggle('hidden', linkType !== 'page');
+    if (adInput) adInput.required = linkType === 'advertisement';
+
+    if (hint) {
+        hint.textContent = linkType === 'page'
+            ? 'البانر يفتح صفحة عامة داخل التطبيق مثل كل الخدمات أو استكشف.'
+            : linkType === 'none'
+                ? 'البانر يظهر بدون أي إجراء عند الضغط، مناسب لإعلانات كوبا العامة.'
+                : 'البانر يفتح صفحة الإعلان المختار.';
+    }
+}
+
 // 3. Banners
 async function loadBanners() {
     try {
@@ -3278,14 +3317,21 @@ function renderBanners() {
     grid.innerHTML = filteredBanners.map(banner => {
         const bannerId = banner.id || banner._id;
         const adId = banner.advertisementId;
+        const linkType = bannerLinkTypeOf(banner);
         const position = (banner.position || 'top').toLowerCase();
         const imgSrc = banner.image?.startsWith('http') ? banner.image : `/uploads/${banner.image}`;
         
         // Find linked advertisement details if loaded
         const linkedAd = state.advertisements.find(a => (a.id || a._id) === adId);
         const adTitle = linkedAd ? linkedAd.title : 'إعلان مرتبط في التطبيق';
+        const pageLabel = BANNER_PAGE_LABELS[banner.targetPage] || banner.targetPage || '';
         const isActive = banner.active !== false;
-        const adInactive = linkedAd ? linkedAd.active === false : false;
+        const adInactive = linkType === 'advertisement' && linkedAd ? linkedAd.active === false : false;
+        const linkSummary = linkType === 'page'
+            ? { title: 'الصفحة المفتوحة', value: pageLabel || 'صفحة داخل التطبيق', meta: banner.targetPage || '' }
+            : linkType === 'none'
+                ? { title: 'إجراء الضغط', value: 'عرض بدون ضغط', meta: 'إعلان كوبا العام' }
+                : { title: 'الإعلان المفتوح (advertisementId)', value: adTitle, meta: adId };
 
         const regionName = typeof banner.region === 'object' && banner.region ? banner.region.name : null;
 
@@ -3335,10 +3381,10 @@ function renderBanners() {
                         </div>
                         <div class="flex items-center justify-between bg-slate-50 p-2 rounded border border-slate-100">
                             <div>
-                                <span class="text-slate-500 font-medium block text-[11px]">الإعلان المفتوح (advertisementId):</span>
-                                <span class="font-bold text-[#2D4F2E] text-xs">${adTitle}</span>
+                                <span class="text-slate-500 font-medium block text-[11px]">${linkSummary.title}:</span>
+                                <span class="font-bold text-[#2D4F2E] text-xs">${linkSummary.value}</span>
                             </div>
-                            <span class="font-mono text-[10px] text-slate-500 bg-white px-1.5 py-0.5 rounded border border-slate-200 truncate max-w-[110px]">${adId}</span>
+                            <span class="font-mono text-[10px] text-slate-500 bg-white px-1.5 py-0.5 rounded border border-slate-200 truncate max-w-[110px]">${linkSummary.meta}</span>
                         </div>
                         <label class="ad-card-status-row" title="تفعيل أو إيقاف البانر">
                             <span class="ad-card-status-label">${isActive ? 'نشط' : 'معطل'}${adInactive ? ' · الإعلان معطل' : ''}</span>
@@ -3398,8 +3444,13 @@ function openAddBannerModal() {
     if (bannerActiveInput) bannerActiveInput.checked = true;
     const posSelect = document.getElementById('banner-modal-position');
     if (posSelect) posSelect.value = 'top';
+    const linkTypeSelect = document.getElementById('banner-modal-link-type');
+    if (linkTypeSelect) linkTypeSelect.value = 'advertisement';
+    const pageSelect = document.getElementById('banner-modal-target-page');
+    if (pageSelect) pageSelect.value = 'all_services';
     populateBannerAdSelect();
     populateLocationSelects();
+    syncBannerLinkFields();
     document.getElementById('banner-modal').classList.add('active');
 }
 
@@ -3412,11 +3463,17 @@ function openEditBannerModal(bannerId) {
     
     populateBannerAdSelect();
     populateLocationSelects();
+    const linkType = bannerLinkTypeOf(banner);
+    const linkTypeSelect = document.getElementById('banner-modal-link-type');
+    if (linkTypeSelect) linkTypeSelect.value = linkType;
+    const pageSelect = document.getElementById('banner-modal-target-page');
+    if (pageSelect) pageSelect.value = banner.targetPage || 'all_services';
     const select = document.getElementById('banner-modal-ad-select');
     const input = document.getElementById('banner-modal-ad-id');
-    const adId = banner.advertisementId;
+    const adId = banner.advertisementId || '';
     if (select) select.value = adId;
     if (input) input.value = adId;
+    syncBannerLinkFields();
 
     const posSelect = document.getElementById('banner-modal-position');
     if (posSelect) posSelect.value = banner.position || 'top';
@@ -3453,7 +3510,9 @@ function openEditBannerModal(bannerId) {
 
 async function handleBannerFormSubmit(e) {
     e.preventDefault();
+    const linkType = document.getElementById('banner-modal-link-type')?.value || 'advertisement';
     const advertisementId = document.getElementById('banner-modal-ad-id').value.trim();
+    const targetPage = document.getElementById('banner-modal-target-page')?.value || '';
     const city = document.getElementById('banner-modal-city-select')?.value.trim() || '';
     const region = document.getElementById('banner-modal-region-select')?.value.trim() || '';
     const position = document.getElementById('banner-modal-position')?.value || 'top';
@@ -3461,25 +3520,41 @@ async function handleBannerFormSubmit(e) {
     const imageUrl = document.getElementById('banner-modal-image-url').value.trim();
     const active = document.getElementById('banner-modal-active')?.checked !== false;
 
-    if (!advertisementId) {
+    if (linkType === 'advertisement' && !advertisementId) {
         showToast('يرجى تحديد أو إدخال معرّف الإعلان المرتبط بالبانر (advertisementId)', 'error');
         return;
     }
+    if (linkType === 'page' && !targetPage) {
+        showToast('يرجى اختيار الصفحة داخل التطبيق التي يفتحها البانر', 'error');
+        return;
+    }
+
+    const linkPayload = {
+        linkType,
+        advertisementId: linkType === 'advertisement' ? advertisementId : '',
+        targetPage: linkType === 'page' ? targetPage : '',
+        position,
+        city: city || null,
+        region: region || null,
+        active,
+    };
 
     let payload;
 
     if (imageFile) {
         payload = new FormData();
-        payload.append('advertisementId', advertisementId);
+        payload.append('linkType', linkPayload.linkType);
+        payload.append('advertisementId', linkPayload.advertisementId);
+        payload.append('targetPage', linkPayload.targetPage);
         payload.append('position', position);
         payload.append('active', active);
         if (city) payload.append('city', city);
         if (region) payload.append('region', region);
         payload.append('image', imageFile);
     } else if (imageUrl) {
-        payload = JSON.stringify({ advertisementId, position, image: imageUrl, city: city || null, region: region || null, active });
+        payload = JSON.stringify({ ...linkPayload, image: imageUrl });
     } else if (state.editingBannerId) {
-        payload = JSON.stringify({ advertisementId, position, city: city || null, region: region || null, active });
+        payload = JSON.stringify(linkPayload);
     } else {
         showToast('يرجى اختيار ملف صورة للبانر أو إدخال رابط الصورة المباشر', 'error');
         return;
@@ -3497,7 +3572,7 @@ async function handleBannerFormSubmit(e) {
                 method: 'POST',
                 body: payload,
             });
-            showToast('تم إنشاء البانر الإعلاني وربطه بالإعلان بنجاح', 'success');
+            showToast('تم إنشاء البانر الإعلاني بنجاح', 'success');
         }
 
         closeModal('banner-modal');

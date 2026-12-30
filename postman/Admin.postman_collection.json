@@ -3243,10 +3243,10 @@
                 "banners"
               ]
             },
-            "description": "advertisementId مطلوب. position مثال: top.",
+            "description": "linkType: advertisement | page | none. advertisementId مطلوب عند فتح إعلان. targetPage مطلوب عند فتح صفحة: all_services, explore, home, search, flash_sale, wishlist, bookings, profile. none يعرض البانر بدون ضغط.",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"advertisementId\": \"{{advertisementId}}\",\n  \"position\": \"top\",\n  \"city\": \"{{cityId}}\",\n  \"region\": \"{{regionId}}\",\n  \"image\": \"https://example.com/banner.jpg\"\n}",
+              "raw": "{\n  \"linkType\": \"advertisement\",\n  \"advertisementId\": \"{{advertisementId}}\",\n  \"position\": \"top\",\n  \"city\": \"{{cityId}}\",\n  \"region\": \"{{regionId}}\",\n  \"image\": \"https://example.com/banner.jpg\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -3285,7 +3285,7 @@
             "description": "",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"advertisementId\": \"{{advertisementId}}\",\n  \"position\": \"top\",\n  \"city\": \"{{cityId}}\",\n  \"region\": null\n}",
+              "raw": "{\n  \"linkType\": \"advertisement\",\n  \"advertisementId\": \"{{advertisementId}}\",\n  \"position\": \"top\",\n  \"city\": \"{{cityId}}\",\n  \"region\": null\n}",
               "options": {
                 "raw": {
                   "language": "json"

@@ -1,4 +1,5 @@
 const mongoose = require('mongoose');
+const { LINK_TYPES } = require('../bannerLink');
 
 const bannerSchema = new mongoose.Schema(
     {
@@ -7,10 +8,27 @@ const bannerSchema = new mongoose.Schema(
             required: [true, 'validation.imageRequired'],
             trim: true,
         },
+        linkType: {
+            type: String,
+            enum: {
+                values: LINK_TYPES,
+                message: 'validation.invalidBannerLinkType',
+            },
+            default: 'advertisement',
+            trim: true,
+            lowercase: true,
+            index: true,
+        },
         advertisementId: {
             type: mongoose.Schema.Types.ObjectId,
             ref: 'Advertisement',
-            required: [true, 'validation.advertisementRequired'],
+            default: null,
+        },
+        targetPage: {
+            type: String,
+            default: null,
+            trim: true,
+            lowercase: true,
         },
         position: {
             type: String,

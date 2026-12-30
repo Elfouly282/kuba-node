@@ -13,16 +13,32 @@ const {
     isInactiveDoc,
     parseActiveBody,
 } = require('../../../utils/activeFilter');
+const {
+    formatBannerLink,
+    resolveStoredLinkType,
+    resolveBannerLinkInput,
+    hasLinkFields,
+} = require('../bannerLink');
+
+const isPublicBannerTarget = (banner) => {
+    const linkType = resolveStoredLinkType(banner);
+    if (linkType !== 'advertisement') return true;
+    return isPublicListing(banner.advertisementId);
+};
 
 const formatBanner = (doc) => {
     if (!doc) return null;
     const obj = typeof doc.toObject === 'function' ? doc.toObject() : { ...doc };
+    const link = formatBannerLink(obj);
     return {
         id: (obj._id || obj.id).toString(),
         image: getImageUrl(obj.image),
         position: obj.position || 'top',
         active: obj.active !== false,
-        advertisementId: (obj.advertisementId?._id || obj.advertisementId || '').toString(),
+        linkType: link.linkType,
+        advertisementId: link.advertisementId,
+        targetPage: link.targetPage,
+        clickable: link.clickable,
         city: obj.city
             ? (typeof obj.city === 'object' && obj.city._id
                 ? {
@@ -61,7 +77,7 @@ const queryBanners = async (req, filter = {}, options = {}) => {
 
     let banners = await query;
     if (shouldHideInactive(req)) {
-        banners = banners.filter((banner) => !isInactiveDoc(banner) && isPublicListing(banner.advertisementId));
+        banners = banners.filter((banner) => !isInactiveDoc(banner) && isPublicBannerTarget(banner));
     }
     return banners;
 };
@@ -147,7 +163,7 @@ exports.getOne = async (req, res, next) => {
     if (!banner) {
         return next(new APIError('errors.bannerNotFound', 404));
     }
-    if (shouldHideInactive(req) && (isInactiveDoc(banner) || !isPublicListing(banner.advertisementId))) {
+    if (shouldHideInactive(req) && (isInactiveDoc(banner) || !isPublicBannerTarget(banner))) {
         return next(new APIError('errors.bannerNotFound', 404));
     }
 
@@ -157,21 +173,32 @@ exports.getOne = async (req, res, next) => {
 };
 
 
+const applyResolvedLink = async (resolved, next) => {
+    if (resolved.errorKey) {
+        next(new APIError(resolved.errorKey, resolved.status || 400));
+        return null;
+    }
+
+    const { linkType, advertisementId, targetPage } = resolved.fields;
+    if (linkType === 'advertisement') {
+        if (!mongoose.Types.ObjectId.isValid(advertisementId)) {
+            next(new APIError('errors.invalidAdvertisementId', 400));
+            return null;
+        }
+        const adExists = await Advertisement.findById(advertisementId);
+        if (!adExists) {
+            next(new APIError('errors.advertisementNotFound', 404));
+            return null;
+        }
+    }
+
+    return { linkType, advertisementId, targetPage };
+};
+
 exports.create = async (req, res, next) => {
-    const advertisementId = req.body.advertisementId ? req.body.advertisementId.toString().trim() : '';
-
-    if (!advertisementId) {
-        return next(new APIError('validation.advertisementRequired', 400));
-    }
-
-    if (!mongoose.Types.ObjectId.isValid(advertisementId)) {
-        return next(new APIError('errors.invalidAdvertisementId', 400));
-    }
-
-    const adExists = await Advertisement.findById(advertisementId);
-    if (!adExists) {
-        return next(new APIError('errors.advertisementNotFound', 404));
-    }
+    const resolvedLink = await applyResolvedLink(resolveBannerLinkInput(req.body), next);
+    if (!resolvedLink) return;
+    const { linkType, advertisementId, targetPage } = resolvedLink;
 
     let city = null;
     if (req.body.city && req.body.city.toString().trim() !== '') {
@@ -224,7 +251,9 @@ exports.create = async (req, res, next) => {
 
     const banner = await Banner.create({
         image,
+        linkType,
         advertisementId,
+        targetPage,
         position,
         city,
         region,
@@ -251,22 +280,12 @@ exports.update = async (req, res, next) => {
         return next(new APIError('errors.bannerNotFound', 404));
     }
 
-    if (req.body.advertisementId !== undefined) {
-        const newAdId = req.body.advertisementId.toString().trim();
-        if (!newAdId) {
-            return next(new APIError('validation.advertisementRequired', 400));
-        }
-
-        if (!mongoose.Types.ObjectId.isValid(newAdId)) {
-            return next(new APIError('errors.invalidAdvertisementId', 400));
-        }
-
-        const adExists = await Advertisement.findById(newAdId);
-        if (!adExists) {
-            return next(new APIError('errors.advertisementNotFound', 404));
-        }
-
-        banner.advertisementId = newAdId;
+    if (hasLinkFields(req.body)) {
+        const resolvedLink = await applyResolvedLink(resolveBannerLinkInput(req.body, banner), next);
+        if (!resolvedLink) return;
+        banner.linkType = resolvedLink.linkType;
+        banner.advertisementId = resolvedLink.advertisementId;
+        banner.targetPage = resolvedLink.targetPage;
     }
 
     if (req.body.city !== undefined) {

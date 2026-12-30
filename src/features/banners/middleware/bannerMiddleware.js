@@ -1,7 +1,12 @@
 const mongoose = require('mongoose');
 const Advertisement = require('../../advertisements/models/advertisementModel');
 const Region = require('../../regions/models/regionModel');
+const Banner = require('../models/bannerModel');
 const APIError = require('../../../utils/apiError');
+const {
+    hasLinkFields,
+    resolveBannerLinkInput,
+} = require('../bannerLink');
 
 const ALLOWED_POSITIONS = ['top', 'center', 'bottom'];
 
@@ -12,21 +17,34 @@ const validateBannerId = (req, _res, next) => {
     next();
 };
 
+const validateBannerLink = async (req, next, { required, current = null }) => {
+    if (!required && !hasLinkFields(req.body)) return true;
+
+    const resolved = resolveBannerLinkInput(req.body, current);
+    if (resolved.errorKey) {
+        next(new APIError(resolved.errorKey, resolved.status || 400));
+        return false;
+    }
+
+    if (resolved.fields.linkType === 'advertisement') {
+        const advertisementId = resolved.fields.advertisementId;
+        if (!mongoose.Types.ObjectId.isValid(advertisementId)) {
+            next(new APIError('errors.invalidAdvertisementId', 400));
+            return false;
+        }
+        const adExists = await Advertisement.findById(advertisementId);
+        if (!adExists) {
+            next(new APIError('errors.advertisementNotFound', 404));
+            return false;
+        }
+    }
+
+    return true;
+};
+
 const validateCreateBanner = async (req, _res, next) => {
-    const advertisementId = req.body.advertisementId ? req.body.advertisementId.toString().trim() : '';
-
-    if (!advertisementId) {
-        return next(new APIError('validation.advertisementRequired', 400));
-    }
-
-    if (!mongoose.Types.ObjectId.isValid(advertisementId)) {
-        return next(new APIError('errors.invalidAdvertisementId', 400));
-    }
-
-    const adExists = await Advertisement.findById(advertisementId);
-    if (!adExists) {
-        return next(new APIError('errors.advertisementNotFound', 404));
-    }
+    const linkOk = await validateBannerLink(req, next, { required: true });
+    if (!linkOk) return;
 
     if (req.body.region && req.body.region.toString().trim() !== '') {
         const regId = req.body.region.toString().trim();
@@ -59,19 +77,16 @@ const validateUpdateBanner = async (req, _res, next) => {
         return next(new APIError('errors.invalidBannerId', 400));
     }
 
-    if (req.body.advertisementId !== undefined) {
-        const newAdId = req.body.advertisementId.toString().trim();
-        if (!newAdId) {
-            return next(new APIError('validation.advertisementRequired', 400));
-        }
-        if (!mongoose.Types.ObjectId.isValid(newAdId)) {
-            return next(new APIError('errors.invalidAdvertisementId', 400));
-        }
-        const adExists = await Advertisement.findById(newAdId);
-        if (!adExists) {
-            return next(new APIError('errors.advertisementNotFound', 404));
+    let currentBanner = null;
+    if (hasLinkFields(req.body)) {
+        currentBanner = await Banner.findById(req.params.id);
+        if (!currentBanner) {
+            return next(new APIError('errors.bannerNotFound', 404));
         }
     }
+
+    const linkOk = await validateBannerLink(req, next, { required: false, current: currentBanner });
+    if (!linkOk) return;
 
     if (req.body.region !== undefined) {
         const newRegion = req.body.region ? req.body.region.toString().trim() : '';

@@ -1320,7 +1320,7 @@
                         <div class="page-head">
                             <div>
                                 <h2 class="text-lg font-bold text-slate-900" data-i18n="bannersTitle">إدارة البانرات الإعلانية (Banners)</h2>
-                                <p class="text-xs text-slate-500">بانرات العروض الترويجية في واجهة التطبيق وربطها بإعلانات وشاليهات ومناطق محددة</p>
+                                <p class="text-xs text-slate-500">بانرات العروض في واجهة التطبيق: فتح إعلان، فتح صفحة داخل التطبيق، أو عرض بدون ضغط</p>
                             </div>
                             <div class="page-actions">
                                 <button onclick="openAddBannerModal()" class="gold-btn text-xs">
@@ -1342,7 +1342,7 @@
                                     </div>
                                     <div>
                                         <h3 class="font-bold text-slate-900 text-sm" data-i18n="bannersTitle">البانرات الإعلانية (Banners)</h3>
-                                        <p class="text-[11px] text-slate-500">بانرات العروض حسب الموضع (أعلى، منتصف، أسفل) وربطها بالإعلانات والمناطق</p>
+                                        <p class="text-[11px] text-slate-500">بانرات حسب الموضع، مع اختيار فتح إعلان أو صفحة عامة أو العرض بدون ضغط</p>
                                     </div>
                                 </div>
                                 <div class="flex items-center gap-2">
@@ -3342,7 +3342,17 @@
             </div>
 
             <form id="banner-form" class="kuba-form-stack">
-                <div class="kuba-form-grid kuba-form-grid-2">
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">عند الضغط على البانر</label>
+                    <select id="banner-modal-link-type" required class="form-select text-xs font-medium" onchange="syncBannerLinkFields()">
+                        <option value="advertisement">فتح إعلان محدد</option>
+                        <option value="page">فتح صفحة داخل التطبيق</option>
+                        <option value="none">عرض فقط بدون ضغط</option>
+                    </select>
+                    <p id="banner-modal-link-hint" class="text-[11px] text-slate-500 mt-1">البانر يفتح صفحة الإعلان المختار.</p>
+                </div>
+
+                <div id="banner-modal-ad-fields" class="kuba-form-grid kuba-form-grid-2">
                     <div>
                         <label class="block text-xs font-semibold text-slate-700 mb-1" data-i18n="linkedAd">الإعلان المرتبط</label>
                         <select id="banner-modal-ad-select" class="form-select text-xs" onchange="syncBannerAdInput()">
@@ -3351,8 +3361,22 @@
                     </div>
                     <div>
                         <label class="block text-xs font-semibold text-slate-700 mb-1">معرّف الإعلان *</label>
-                        <input type="text" id="banner-modal-ad-id" required class="form-input text-xs font-mono" placeholder="advertisementId">
+                        <input type="text" id="banner-modal-ad-id" class="form-input text-xs font-mono" placeholder="advertisementId">
                     </div>
+                </div>
+
+                <div id="banner-modal-page-fields" class="hidden">
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">الصفحة داخل التطبيق</label>
+                    <select id="banner-modal-target-page" class="form-select text-xs">
+                        <option value="all_services">كل الخدمات (All Services)</option>
+                        <option value="explore">استكشف (Explore)</option>
+                        <option value="home">الرئيسية (Home)</option>
+                        <option value="search">البحث (Search)</option>
+                        <option value="flash_sale">عروض الفلاش (Flash Sale)</option>
+                        <option value="wishlist">المفضلة (Wishlist)</option>
+                        <option value="bookings">حجوزاتي (My Bookings)</option>
+                        <option value="profile">الحساب (Profile)</option>
+                    </select>
                 </div>
 
                 <div class="kuba-form-grid kuba-form-grid-3">
@@ -4469,8 +4493,8 @@
         </div>
     </div>
 
-    <script src="js/ui-phrases.js?v=20261230c" defer></script>
-    <script src="js/app.js?v=20261230b" defer></script>
+    <script src="js/ui-phrases.js?v=20261230e" defer></script>
+    <script src="js/app.js?v=20261230d" defer></script>
     <script src="js/listing-spaces.js?v=20261228a" defer></script>
     <script src="js/listing-social.js?v=20261230e" defer></script>
 </body>

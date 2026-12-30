@@ -328,7 +328,7 @@
                 }
               ]
             },
-            "description": "Returns all banners with full image URLs. Supports optional query parameters: position (top, center, bottom) and region (regionId)."
+            "description": "Returns all banners with full image URLs. Each banner includes linkType (advertisement, page, none), advertisementId, targetPage, and clickable. Supports optional query parameters: position (top, center, bottom) and region (regionId)."
           }
         },
         {

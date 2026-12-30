@@ -13,6 +13,7 @@ const { attachHasRooms } = require('../../advertisements/hasRooms');
 const { firstQueryId } = require('../../../utils/queryId');
 const { applyActiveListFilter, shouldHideInactive, isInactiveDoc } = require('../../../utils/activeFilter');
 const { queryBanners } = require('../../banners/controllers/bannerController');
+const { formatBannerLink } = require('../../banners/bannerLink');
 
 const parsePoints = (raw) => {
     if (!raw) return [];
@@ -78,11 +79,15 @@ const formatRegion = (doc) => {
 const formatBanner = (doc) => {
     if (!doc) return null;
     const obj = typeof doc.toObject === 'function' ? doc.toObject() : { ...doc };
+    const link = formatBannerLink(obj);
     return {
         id: (obj._id || obj.id).toString(),
         image: getImageUrl(obj.image),
         position: obj.position || 'top',
-        advertisementId: (obj.advertisementId?._id || obj.advertisementId || '').toString(),
+        linkType: link.linkType,
+        advertisementId: link.advertisementId,
+        targetPage: link.targetPage,
+        clickable: link.clickable,
         city: obj.city ? (obj.city._id || obj.city).toString() : null,
         region: obj.region ? (obj.region._id || obj.region).toString() : null,
     };

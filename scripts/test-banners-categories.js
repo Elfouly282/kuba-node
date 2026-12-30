@@ -168,6 +168,9 @@ const runTests = async () => {
         if (createdBanner.position !== 'center') {
             throw new Error(`Expected position to be center, got ${createdBanner.position}`);
         }
+        if (createdBanner.linkType !== 'advertisement' || createdBanner.clickable !== true) {
+            throw new Error(`Expected default advertisement link, got ${JSON.stringify({ linkType: createdBanner.linkType, clickable: createdBanner.clickable })}`);
+        }
 
         // Test invalid position rejection
         const invalidPosRes = await request('/api/v1/admin/banners', {
@@ -225,6 +228,72 @@ const runTests = async () => {
             throw new Error('Update banner position failed');
         }
 
+        console.log('\n[10b] Testing POST /api/v1/admin/banners with linkType page...');
+        const createPageBanner = await request('/api/v1/admin/banners', {
+            method: 'POST',
+            token,
+            json: {
+                linkType: 'page',
+                targetPage: 'explore',
+                position: 'top',
+                image: 'https://images.unsplash.com/photo-1507525428034-b723cf961d3e?w=1200',
+            },
+        });
+        console.log(`POST page banner -> Status: ${createPageBanner.status}, linkType: ${createPageBanner.data.data?.banner?.linkType}, targetPage: ${createPageBanner.data.data?.banner?.targetPage}`);
+        if (createPageBanner.status !== 201 || createPageBanner.data.data?.banner?.linkType !== 'page' || createPageBanner.data.data?.banner?.targetPage !== 'explore') {
+            throw new Error(`Create page banner failed: ${JSON.stringify(createPageBanner.data)}`);
+        }
+        if (createPageBanner.data.data.banner.advertisementId) {
+            throw new Error('Page banner should not keep an advertisementId');
+        }
+        const pageBannerId = createPageBanner.data.data.banner.id;
+
+        const publicPageBanner = await request(`/api/v1/banners/${pageBannerId}`);
+        if (publicPageBanner.status !== 200 || publicPageBanner.data.data?.banner?.targetPage !== 'explore') {
+            throw new Error('Public GET for page banner failed');
+        }
+
+        console.log('\n[10c] Testing POST /api/v1/admin/banners with linkType none...');
+        const createDisplayBanner = await request('/api/v1/admin/banners', {
+            method: 'POST',
+            token,
+            json: {
+                linkType: 'none',
+                position: 'bottom',
+                image: 'https://images.unsplash.com/photo-1469474968028-56623f02e42e?w=1200',
+            },
+        });
+        console.log(`POST display-only banner -> Status: ${createDisplayBanner.status}, clickable: ${createDisplayBanner.data.data?.banner?.clickable}`);
+        if (createDisplayBanner.status !== 201 || createDisplayBanner.data.data?.banner?.linkType !== 'none' || createDisplayBanner.data.data?.banner?.clickable !== false) {
+            throw new Error(`Create display-only banner failed: ${JSON.stringify(createDisplayBanner.data)}`);
+        }
+        const displayBannerId = createDisplayBanner.data.data.banner.id;
+
+        const invalidPageRes = await request('/api/v1/admin/banners', {
+            method: 'POST',
+            token,
+            json: {
+                linkType: 'page',
+                targetPage: 'unknown_screen',
+                image: 'https://images.unsplash.com/photo-1469474968028-56623f02e42e?w=1200',
+            },
+        });
+        if (invalidPageRes.status !== 400) {
+            throw new Error('Expected 400 for invalid banner page');
+        }
+
+        const switchToPage = await request(`/api/v1/admin/banners/${createdBannerId}`, {
+            method: 'PATCH',
+            token,
+            json: {
+                linkType: 'page',
+                targetPage: 'all_services',
+            },
+        });
+        if (switchToPage.status !== 200 || switchToPage.data.data?.banner?.targetPage !== 'all_services' || switchToPage.data.data?.banner?.advertisementId) {
+            throw new Error(`Switching banner to all_services failed: ${JSON.stringify(switchToPage.data)}`);
+        }
+
         console.log('\n[11] Testing DELETE /api/v1/admin/banners/:id (Delete)...');
         const deleteBannerRes = await request(`/api/v1/admin/banners/${createdBannerId}`, {
             method: 'DELETE',
@@ -233,6 +302,16 @@ const runTests = async () => {
         console.log(`DELETE /api/v1/admin/banners/:id -> Status: ${deleteBannerRes.status}, Message: ${deleteBannerRes.data.message}`);
         if (deleteBannerRes.status !== 200) {
             throw new Error('Delete banner failed');
+        }
+
+        for (const extraId of [pageBannerId, displayBannerId]) {
+            const extraDelete = await request(`/api/v1/admin/banners/${extraId}`, {
+                method: 'DELETE',
+                token,
+            });
+            if (extraDelete.status !== 200) {
+                throw new Error(`Delete extra banner ${extraId} failed`);
+            }
         }
 
         console.log('\n[12] Testing DELETE /api/v1/admin/categories/:id (Delete)...');
