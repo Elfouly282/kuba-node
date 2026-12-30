@@ -6,7 +6,10 @@ const socialState = {
     activeConversationId: null,
     activeGuestId: null,
     activeOwnerId: null,
+    activeConversation: null,
     chatQuery: '',
+    chatFilter: 'all',
+    pendingOpenId: null,
     replyTo: null,
     inboxLive: null,
     threadLive: null,
@@ -172,16 +175,32 @@ function filterDashboardConversations(value) {
     renderConversationList();
 }
 
+function setDashboardChatFilter(filter) {
+    socialState.chatFilter = filter === 'locked' ? 'locked' : 'all';
+    document.querySelectorAll('.chat-filter-chip').forEach((button) => {
+        button.classList.toggle('active', button.dataset.chatFilter === socialState.chatFilter);
+    });
+    renderConversationList();
+}
+
+const isDashboardAdmin = () => typeof state !== 'undefined' && state.user?.role === 'admin';
+
 function renderConversationList() {
     const list = document.getElementById('chat-thread-list');
     if (!list) return;
-    const items = socialState.conversations.filter((item) => conversationMatchesQuery(item, socialState.chatQuery));
+    const items = socialState.conversations.filter((item) => {
+        if (socialState.chatFilter === 'locked' && !item.locked) return false;
+        return conversationMatchesQuery(item, socialState.chatQuery);
+    });
     if (!socialState.conversations.length) {
         list.innerHTML = `<div class="chat-empty-inline">${socialText('لا توجد محادثات بعد', 'No conversations yet')}</div>`;
         return;
     }
     if (!items.length) {
-        list.innerHTML = `<div class="chat-empty-inline">${socialText('لا توجد نتائج للبحث', 'No matching conversations')}</div>`;
+        const empty = socialState.chatFilter === 'locked' && !socialState.chatQuery
+            ? socialText('مفيش شاتات مقفولة', 'No closed chats')
+            : socialText('لا توجد نتائج للبحث', 'No matching conversations');
+        list.innerHTML = `<div class="chat-empty-inline">${empty}</div>`;
         return;
     }
     list.innerHTML = items.map((item) => {
@@ -197,7 +216,7 @@ function renderConversationList() {
             ${chatAvatarHtml(item.guest, guestName)}
             <span class="chat-thread-body">
                 <span class="chat-thread-top">
-                    <span class="chat-thread-name">${socialEscape(guestName)}</span>
+                    <span class="chat-thread-name">${socialEscape(guestName)}${item.locked ? `<span class="chat-locked-pill">${socialText('مقفولة', 'Closed')}</span>` : ''}</span>
                     <span class="chat-thread-time">${socialEscape(formatChatListTime(item.lastMessageAt))}</span>
                 </span>
                 <span class="chat-thread-listing">${socialEscape(listing)} · ${socialEscape(ownerName)}</span>
@@ -263,46 +282,78 @@ function startDashboardThreadLive(id) {
     }, controller.signal).catch(() => {});
 }
 
-function renderChatAlerts(alerts) {
-    const box = document.getElementById('chat-alerts');
-    if (!box) return;
+function formatAlertTime(value) {
+    if (!value) return '';
+    const date = new Date(value);
+    if (Number.isNaN(date.getTime())) return '';
+    return `${formatChatDay(value)} · ${formatChatClock(value)}`;
+}
+
+function renderChatAlertsBoard(alerts) {
+    const board = document.getElementById('chat-alert-board');
+    const stats = document.getElementById('chat-alert-stats');
+    if (!board) return;
+    const phones = alerts.filter((item) => (item.matches || []).some((word) => /\d{8,}/.test(String(word)))).length;
+    const locked = alerts.filter((item) => item.conversationLocked).length;
+    if (stats) {
+        stats.innerHTML = `
+            <div class="chat-alert-stat"><strong>${alerts.length}</strong><span>${socialText('محاولة مرفوضة', 'Blocked attempts')}</span></div>
+            <div class="chat-alert-stat"><strong>${phones}</strong><span>${socialText('فيها رقم', 'With a phone number')}</span></div>
+            <div class="chat-alert-stat"><strong>${locked}</strong><span>${socialText('شات اتقفل', 'Closed chats')}</span></div>`;
+    }
     if (!alerts.length) {
-        box.classList.add('hidden');
-        box.innerHTML = '';
+        board.innerHTML = `<div class="chat-empty-state">
+            <i class="fas fa-shield-halved"></i>
+            <strong>${socialText('مفيش محاولات مرفوضة', 'No blocked attempts')}</strong>
+            <span>${socialText('لو حد حاول يبعت رقم أو لينك هيظهر هنا', 'Phone numbers and links will show up here')}</span>
+        </div>`;
         return;
     }
-    box.classList.remove('hidden');
-    const items = alerts.slice(0, 8).map((alert) => {
-        const words = (alert.matches || []).join('، ') || alert.text;
-        const listing = alert.listingTitle ? ` · ${alert.listingTitle}` : '';
-        return `<div class="chat-alert-item">
-            <strong>${socialEscape(alert.sender?.name || socialText('مستخدم', 'User'))}</strong>
-            ${socialText('حاول يبعت لـ', 'tried to send to')}
-            <strong>${socialEscape(alert.recipient?.name || socialText('مستخدم', 'User'))}</strong>
-            ${socialText('الكلمة:', 'Word:')}
-            <strong>${socialEscape(words)}</strong>
-            <span>${socialEscape(listing)}</span>
-        </div>`;
+    board.innerHTML = alerts.map((alert) => {
+        const words = (alert.matches || []).map((word) => `<span class="chat-alert-word">${socialEscape(word)}</span>`).join('');
+        const action = alert.action === 'edit'
+            ? socialText('أثناء التعديل', 'While editing')
+            : socialText('أثناء الإرسال', 'While sending');
+        const lockButton = isDashboardAdmin() && alert.conversationId
+            ? `<button type="button" class="btn-secondary text-xs" onclick="lockDashboardConversation('${alert.conversationId}', ${alert.conversationLocked ? 'false' : 'true'})">${alert.conversationLocked ? socialText('افتح الشات', 'Open chat') : socialText('اقفل الشات', 'Close chat')}</button>`
+            : '';
+        return `<article class="chat-alert-card">
+            <div class="chat-alert-card-top">
+                <div class="chat-alert-people">
+                    ${chatAvatarHtml(alert.sender, alert.sender?.name)}
+                    <div>
+                        <strong>${socialEscape(alert.sender?.name || socialText('مستخدم', 'User'))}</strong>
+                        <span>${socialText('حاول يبعت لـ', 'tried to send to')} ${socialEscape(alert.recipient?.name || socialText('مستخدم', 'User'))}</span>
+                    </div>
+                </div>
+                <div class="chat-alert-time">${socialEscape(formatAlertTime(alert.createdAt))}</div>
+            </div>
+            <div class="chat-alert-words">${words || `<span class="chat-alert-word">${socialEscape(alert.text || '')}</span>`}</div>
+            <div class="chat-alert-quote">${socialEscape(alert.text || '')}</div>
+            <div class="chat-alert-actions">
+                <span class="text-[11px] text-slate-400">${socialEscape(alert.listingTitle || '')} · ${action}</span>
+                ${alert.conversationId ? `<button type="button" class="gold-btn text-xs" onclick="openConversationFromAlerts('${alert.conversationId}')">${socialText('افتح المحادثة', 'Open conversation')}</button>` : ''}
+                ${lockButton}
+            </div>
+        </article>`;
     }).join('');
-    box.innerHTML = `
-        <button type="button" class="chat-alert-toggle" onclick="toggleChatAlerts()">
-            <span>${socialText('محاولات تواصل خارج الشات', 'Outside-contact attempts')}</span>
-            <span class="chat-alert-count">${alerts.length}</span>
-        </button>
-        <div id="chat-alerts-list" class="chat-alerts-list hidden">${items}</div>`;
 }
 
-function toggleChatAlerts() {
-    document.getElementById('chat-alerts-list')?.classList.toggle('hidden');
-}
-
-async function loadChatAlerts() {
+async function loadChatAlertsTab() {
+    const board = document.getElementById('chat-alert-board');
+    if (board) board.innerHTML = `<div class="chat-empty-inline">${socialText('جاري تحميل الرسايل المرفوضة...', 'Loading blocked messages...')}</div>`;
     try {
-        const res = await apiFetch('/api/v1/admin/conversations/alerts');
-        renderChatAlerts(res.data?.alerts || []);
-    } catch (_) {
-        renderChatAlerts([]);
+        const res = await apiFetch('/api/v1/admin/conversations/alerts?limit=100');
+        renderChatAlertsBoard(res.data?.alerts || []);
+    } catch (err) {
+        if (board) board.innerHTML = `<div class="chat-empty-inline">${socialEscape(err.message || socialText('تعذّر تحميل التنبيهات', 'Could not load alerts'))}</div>`;
     }
+}
+
+function openConversationFromAlerts(id) {
+    socialState.pendingOpenId = id;
+    if (typeof switchTab === 'function') switchTab('conversations');
+    else openDashboardConversation(id);
 }
 
 async function loadConversationsTab() {
@@ -312,11 +363,10 @@ async function loadConversationsTab() {
         const res = await apiFetch('/api/v1/admin/conversations');
         socialState.conversations = res.data?.conversations || [];
         renderConversationList();
-        await loadChatAlerts();
         startDashboardInboxLive();
-        if (socialState.activeConversationId) {
-            await openDashboardConversation(socialState.activeConversationId);
-        }
+        const openId = socialState.pendingOpenId || socialState.activeConversationId;
+        socialState.pendingOpenId = null;
+        if (openId) await openDashboardConversation(openId);
     } catch (err) {
         if (list) list.innerHTML = `<div class="chat-empty-inline">${socialEscape(err.message || socialText('تعذّر تحميل المحادثات', 'Could not load conversations'))}</div>`;
     }
@@ -447,10 +497,27 @@ function clearDashboardChatImage() {
     previewDashboardChatImage(input);
 }
 
+function renderChatLockState(conversation) {
+    const banner = document.getElementById('chat-lock-banner');
+    const form = document.getElementById('chat-thread-form');
+    const locked = Boolean(conversation?.locked);
+    if (banner) {
+        banner.classList.toggle('hidden', !locked);
+        banner.textContent = locked
+            ? socialText('الشات ده مقفول. الطرفين مش هيقدروا يبعتوا رسايل.', 'This chat is closed. Both sides cannot send messages.')
+            : '';
+    }
+    if (!form) return;
+    if (locked && !isDashboardAdmin()) form.classList.add('hidden');
+    else form.classList.remove('hidden');
+}
+
 function closeDashboardConversation() {
     socialState.activeConversationId = null;
     socialState.activeGuestId = null;
     socialState.activeOwnerId = null;
+    socialState.activeConversation = null;
+    document.getElementById('chat-lock-banner')?.classList.add('hidden');
     document.getElementById('chat-layout')?.classList.remove('thread-open');
     const head = document.getElementById('chat-thread-head');
     const box = document.getElementById('chat-thread-messages');
@@ -485,10 +552,18 @@ async function openDashboardConversation(id) {
         const messages = messagesRes.data?.messages || [];
         socialState.activeGuestId = conversation?.guest?.id || null;
         socialState.activeOwnerId = conversation?.owner?.id || null;
+        socialState.activeConversation = conversation || null;
         if (head) {
             const listing = conversation?.advertisement?.titleAr || conversation?.advertisement?.title || socialText('محادثة', 'Conversation');
             const guestName = conversation?.guest?.name || socialText('ضيف', 'Guest');
             const ownerName = conversation?.owner?.name || socialText('صاحب الإعلان', 'Owner');
+            const adminActions = isDashboardAdmin() ? `
+                <div class="chat-head-actions">
+                    <button type="button" class="chat-head-btn ${conversation?.locked ? 'unlock' : 'lock'}" onclick="lockDashboardConversation('${id}', ${conversation?.locked ? 'false' : 'true'})">
+                        ${conversation?.locked ? socialText('افتح الشات', 'Open chat') : socialText('اقفل الشات', 'Close chat')}
+                    </button>
+                    <button type="button" class="chat-head-btn delete" onclick="deleteDashboardConversation('${id}')">${socialText('امسح المحادثة', 'Delete conversation')}</button>
+                </div>` : '';
             head.innerHTML = `
                 <button type="button" class="chat-icon-btn chat-back-btn" onclick="closeDashboardConversation()" title="${socialText('رجوع للمحادثات', 'Back to conversations')}">
                     <i class="fas fa-arrow-right"></i>
@@ -499,15 +574,56 @@ async function openDashboardConversation(id) {
                         <div class="chat-head-title">${socialEscape(guestName)} · ${socialEscape(ownerName)}</div>
                         <div class="chat-head-sub">${socialEscape(listing)}</div>
                     </div>
-                </div>`;
+                </div>
+                ${adminActions}`;
         }
         renderDashboardMessages(messages);
-        form?.classList.remove('hidden');
+        renderChatLockState(conversation);
         renderReplyBar();
         startDashboardThreadLive(id);
         await apiFetch(`/api/v1/admin/conversations/${id}/read`, { method: 'PATCH' }).catch(() => {});
     } catch (err) {
         box.innerHTML = `<div class="chat-empty-inline">${socialEscape(err.message || socialText('تعذّر فتح المحادثة', 'Could not open conversation'))}</div>`;
+    }
+}
+
+async function lockDashboardConversation(id, locked) {
+    if (!id || !isDashboardAdmin()) return;
+    const closing = locked !== false && locked !== 'false';
+    if (closing && !window.confirm(socialText('تقفل الشات بين الطرفين؟ مش هيقدروا يبعتوا رسايل.', 'Close this chat? Both sides will not be able to send messages.'))) return;
+    try {
+        await apiFetch(`/api/v1/admin/conversations/${id}/lock`, {
+            method: 'PATCH',
+            body: JSON.stringify({ locked: closing }),
+        });
+        showToast(closing
+            ? socialText('تم قفل الشات', 'Chat closed')
+            : socialText('تم فتح الشات', 'Chat opened'), 'success');
+        const current = socialState.conversations.find((item) => String(item.id) === String(id));
+        if (current) current.locked = closing;
+        renderConversationList();
+        if (document.getElementById('view-conversations') && !document.getElementById('view-conversations').classList.contains('hidden') && String(socialState.activeConversationId) === String(id)) {
+            await openDashboardConversation(id);
+        }
+        if (document.getElementById('view-chat-alerts') && !document.getElementById('view-chat-alerts').classList.contains('hidden')) {
+            await loadChatAlertsTab();
+        }
+    } catch (err) {
+        showToast(err.message || socialText('تعذّر تغيير حالة الشات', 'Could not change the chat'), 'error');
+    }
+}
+
+async function deleteDashboardConversation(id) {
+    if (!id || !isDashboardAdmin()) return;
+    if (!window.confirm(socialText('تمسح المحادثة والرسائل نهائيًا؟', 'Delete this conversation and its messages permanently?'))) return;
+    try {
+        await apiFetch(`/api/v1/admin/conversations/${id}`, { method: 'DELETE' });
+        socialState.conversations = socialState.conversations.filter((item) => String(item.id) !== String(id));
+        if (String(socialState.activeConversationId) === String(id)) closeDashboardConversation();
+        else renderConversationList();
+        showToast(socialText('تم مسح المحادثة', 'Conversation deleted'), 'success');
+    } catch (err) {
+        showToast(err.message || socialText('تعذّر مسح المحادثة', 'Could not delete the conversation'), 'error');
     }
 }
 
@@ -544,7 +660,7 @@ async function sendDashboardChatMessage(event) {
         await refreshDashboardConversations();
     } catch (err) {
         showToast(err.message || socialText('تعذّر إرسال الرسالة', 'Could not send message'), 'error');
-        await loadChatAlerts();
+        if (!document.getElementById('view-chat-alerts')?.classList.contains('hidden')) await loadChatAlertsTab();
     }
     return false;
 }
@@ -578,7 +694,7 @@ async function editDashboardChatMessage(messageId) {
         await refreshDashboardConversations();
     } catch (err) {
         showToast(err.message || socialText('تعذّر تعديل الرسالة', 'Could not edit message'), 'error');
-        await loadChatAlerts();
+        if (!document.getElementById('view-chat-alerts')?.classList.contains('hidden')) await loadChatAlertsTab();
     }
 }
 
@@ -692,6 +808,11 @@ window.approveDashboardReview = approveDashboardReview;
 window.rejectDashboardReview = rejectDashboardReview;
 window.deleteDashboardReview = deleteDashboardReview;
 window.loadConversationsTab = loadConversationsTab;
+window.loadChatAlertsTab = loadChatAlertsTab;
+window.openConversationFromAlerts = openConversationFromAlerts;
+window.lockDashboardConversation = lockDashboardConversation;
+window.deleteDashboardConversation = deleteDashboardConversation;
+window.setDashboardChatFilter = setDashboardChatFilter;
 window.openDashboardConversation = openDashboardConversation;
 window.sendDashboardChatMessage = sendDashboardChatMessage;
 window.startDashboardChatReply = startDashboardChatReply;

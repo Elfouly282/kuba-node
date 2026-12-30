@@ -4662,6 +4662,41 @@
           }
         },
         {
+          "name": "Lock Conversation",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"locked\": true,\n  \"reason\": \"محاولة تواصل خارج الشات\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/admin/conversations/:id/lock",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "conversations",
+                ":id",
+                "lock"
+              ],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "{{conversationId}}"
+                }
+              ]
+            },
+            "description": "للأدمن فقط. locked=true يقفل الشات بين الضيف وصاحب الإعلان، وlocked=false يرجّعه."
+          }
+        },
+        {
           "name": "Delete Conversation",
           "request": {
             "method": "DELETE",

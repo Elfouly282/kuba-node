@@ -57,6 +57,9 @@ const presentConversation = (doc, userId) => {
         lastMessageDeleted: Boolean(obj.lastMessageDeleted),
         lastMessageAt: obj.lastMessageAt,
         unread: isGuest ? (obj.guestUnread || 0) : (obj.ownerUnread || 0),
+        locked: Boolean(obj.locked),
+        lockedAt: obj.lockedAt || null,
+        lockReason: obj.lockReason || '',
         createdAt: obj.createdAt,
     };
 };
@@ -139,6 +142,12 @@ const canAccess = (conversation, user) => {
 };
 
 const isAdminViewer = (user) => user?.role === 'admin';
+
+const assertChatWritable = (conversation, user) => {
+    if (conversation?.locked && !isAdminViewer(user)) {
+        throw new APIError('errors.conversationLocked', 403);
+    }
+};
 
 const loadConversation = async (id, user) => {
     if (!isValidId(id)) throw new APIError('errors.invalidConversationId', 400);
@@ -331,6 +340,12 @@ exports.sendMessage = async (req, res, next) => {
     let saved = false;
     try {
         const conversation = await loadConversation(req.params.id, req.user);
+        try {
+            assertChatWritable(conversation, req.user);
+        } catch (lockErr) {
+            discardUpload(req);
+            return next(lockErr);
+        }
         const text = String(req.body?.text || '').trim();
         const image = uploadedImagePath(req);
         if (!text && !image) {
@@ -430,6 +445,7 @@ exports.sendMessage = async (req, res, next) => {
 exports.editMessage = async (req, res, next) => {
     try {
         const conversation = await loadConversation(req.params.id, req.user);
+        assertChatWritable(conversation, req.user);
         const message = await loadMessage(conversation, req.params.messageId, req.user);
         if (String(message.sender?._id || message.sender) !== String(req.user._id)) {
             return next(new APIError('errors.cannotEditMessage', 403));
@@ -532,6 +548,7 @@ exports.deleteMessage = async (req, res, next) => {
 exports.reactToMessage = async (req, res, next) => {
     try {
         const conversation = await loadConversation(req.params.id, req.user);
+        assertChatWritable(conversation, req.user);
         const message = await loadMessage(conversation, req.params.messageId, req.user);
         if (message.deletedAt) return next(new APIError('errors.messageDeleted', 400));
 
@@ -562,6 +579,7 @@ exports.reactToMessage = async (req, res, next) => {
 exports.removeReaction = async (req, res, next) => {
     try {
         const conversation = await loadConversation(req.params.id, req.user);
+        assertChatWritable(conversation, req.user);
         const message = await loadMessage(conversation, req.params.messageId, req.user);
         const uid = String(req.user._id);
         message.reactions = (message.reactions || []).filter((item) => String(item.user?._id || item.user) !== uid);
@@ -678,6 +696,8 @@ exports.liveInbox = async (req, res, next) => {
                     lastMessageDeleted: Boolean(item.lastMessageDeleted),
                     lastMessageAt: item.lastMessageAt,
                     unread: String(item.guestId) === uid ? (item.guestUnread || 0) : (item.ownerUnread || 0),
+                    locked: Boolean(item.locked),
+                    lockReason: item.lockReason || '',
                     createdAt: item.updatedAt,
                 }));
                 writeLiveEvent(res, 'conversations', { conversations: visible });
@@ -741,17 +761,46 @@ exports.listAlerts = async (req, res, next) => {
             filter.owner = req.user._id;
         }
 
+        if (req.query.conversation && isValidId(req.query.conversation)) {
+            filter.conversation = req.query.conversation;
+        }
+
+        const limit = Math.min(Math.max(Number(req.query.limit) || 100, 1), 200);
         const alerts = await ChatAlert.find(filter)
             .populate('sender', 'name')
             .populate('recipient', 'name')
             .populate('owner', 'name')
             .populate('advertisement', 'title titleAr')
+            .populate('conversation', 'locked')
             .sort({ createdAt: -1 })
-            .limit(50);
+            .limit(limit);
 
         SuccessResponse.ok(res, {
             results: alerts.length,
             data: { alerts: alerts.map(presentAlert) },
+        });
+    } catch (err) {
+        next(err);
+    }
+};
+
+exports.setConversationLock = async (req, res, next) => {
+    try {
+        if (req.user.role !== 'admin') {
+            return next(new APIError('errors.forbidden', 403));
+        }
+        const conversation = await loadConversation(req.params.id, req.user);
+        const locked = req.body?.locked !== false && req.body?.locked !== 'false';
+        conversation.locked = locked;
+        conversation.lockedAt = locked ? new Date() : null;
+        conversation.lockedBy = locked ? req.user._id : null;
+        conversation.lockReason = locked ? String(req.body?.reason || '').trim().slice(0, 200) : '';
+        await conversation.save();
+        const populated = await populateConversation(Conversation.findById(conversation._id));
+        await chatRealtime.syncConversation(populated);
+        SuccessResponse.ok(res, {
+            message: req.t(locked ? 'messages.conversationLocked' : 'messages.conversationUnlocked'),
+            data: { conversation: presentConversation(populated, req.user._id) },
         });
     } catch (err) {
         next(err);

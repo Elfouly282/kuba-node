@@ -262,6 +262,7 @@ const I18N = {
         ownerProfile: 'بيانات حسابي والأمان',
         reviewsTitle: 'التقييمات',
         chatTitle: 'المحادثات',
+        chatAlertsTitle: 'رسايل مرفوضة',
         listingsMapTitle: 'خريطة الإعلانات',
         manageOwner: 'إدارة حساب المالك',
         createOwner: 'تعيين مالك للإعلان',
@@ -528,6 +529,7 @@ const I18N = {
         ownerProfile: 'My Profile & Security',
         reviewsTitle: 'Reviews',
         chatTitle: 'Messages',
+        chatAlertsTitle: 'Blocked messages',
         listingsMapTitle: 'Listings map',
         manageOwner: 'Manage Owner',
         createOwner: 'Assign Owner',
@@ -1140,6 +1142,7 @@ const PAGE_TITLES = {
     bookings: 'bookings',
     reviews: 'reviewsTitle',
     conversations: 'chatTitle',
+    'chat-alerts': 'chatAlertsTitle',
     'listings-map': 'listingsMapTitle',
     regions: 'regions',
     advertisements: 'advertisements',
@@ -1179,7 +1182,7 @@ function updatePageTitle() {
 }
 
 const LISTING_WORKSPACE_TABS = ['owner-overview', 'owner-listing', 'owner-map', 'owner-gallery', 'owner-spaces', 'owner-rooms', 'owner-bookings', 'owner-closures'];
-const OWNER_MAIN_TABS = ['owner-home', 'owner-ads', 'owner-my-bookings', 'owner-add-ad', 'owner-profile', 'reviews', 'conversations', 'listings-map'];
+const OWNER_MAIN_TABS = ['owner-home', 'owner-ads', 'owner-my-bookings', 'owner-add-ad', 'owner-profile', 'reviews', 'conversations', 'chat-alerts', 'listings-map'];
 
 function navTabFor(tab) {
     if (LISTING_WORKSPACE_TABS.includes(tab)) {
@@ -1228,6 +1231,8 @@ function loadCurrentTab() {
         if (typeof loadReviewsTab === 'function') loadReviewsTab();
     } else if (state.currentTab === 'conversations') {
         if (typeof loadConversationsTab === 'function') loadConversationsTab();
+    } else if (state.currentTab === 'chat-alerts') {
+        if (typeof loadChatAlertsTab === 'function') loadChatAlertsTab();
     } else if (state.currentTab === 'listings-map') {
         if (typeof loadListingsMapTab === 'function') loadListingsMapTab();
     } else if (state.currentTab === 'regions') {

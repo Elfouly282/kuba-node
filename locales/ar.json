@@ -75,7 +75,9 @@
         "messageDeleted": "تم حذف الرسالة.",
         "messageHidden": "اتشالت الرسالة من الشات عندك.",
         "conversationHidden": "اتشالت المحادثة من قائمة الشات عندك.",
-        "conversationDeleted": "تم حذف المحادثة."
+        "conversationDeleted": "تم حذف المحادثة.",
+        "conversationLocked": "تم قفل الشات بين الطرفين.",
+        "conversationUnlocked": "تم فتح الشات تاني."
     },
     "errors": {
         "somethingWentWrong": "حدث خطأ ما. يرجى المحاولة مرة أخرى لاحقاً.",
@@ -196,7 +198,8 @@
         "messageEditExpired": "تقدر تعدّل الرسالة خلال 15 دقيقة من إرسالها فقط.",
         "listingHasNoOwner": "هذا الإعلان غير مربوط بمالك، لذلك لا يمكن بدء محادثة.",
         "cannotChatSelf": "لا يمكن بدء محادثة مع إعلانك.",
-        "ownerNotFound": "المالك غير موجود."
+        "ownerNotFound": "المالك غير موجود.",
+        "conversationLocked": "الشات ده مقفول من الإدارة. مش هينفع تبعت رسايل هنا."
     },
     "validation": {
         "nameRequired": "الاسم مطلوب.",

@@ -21,7 +21,7 @@
     <link rel="dns-prefetch" href="https://maps.googleapis.com">
     <link rel="dns-prefetch" href="https://maps.gstatic.com">
     <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="css/style.css?v=20261230f">
+    <link rel="stylesheet" href="css/style.css?v=20261230g">
     <link rel="icon" type="image/jpeg" href="images/kuba-logo.jpeg">
 </head>
 <body class="bg-[#f8faf9] text-slate-900">
@@ -185,6 +185,10 @@
                                 <i class="fas fa-comments w-5 text-center"></i>
                                 <span data-i18n="chatTitle">المحادثات</span>
                             </a>
+                            <a href="#" class="nav-link" data-tab="chat-alerts">
+                                <i class="fas fa-shield-halved w-5 text-center"></i>
+                                <span data-i18n="chatAlertsTitle">رسايل مرفوضة</span>
+                            </a>
                             <a href="#" class="nav-link" data-tab="listing-requests">
                                 <i class="fas fa-clipboard-list w-5 text-center"></i>
                                 <span data-i18n="listingRequestsTitle">طلبات إضافة إعلان</span>
@@ -271,6 +275,10 @@
                             <a href="#" class="nav-link" data-tab="conversations">
                                 <i class="fas fa-comments w-5 text-center"></i>
                                 <span>المحادثات</span>
+                            </a>
+                            <a href="#" class="nav-link" data-tab="chat-alerts">
+                                <i class="fas fa-shield-halved w-5 text-center"></i>
+                                <span>رسايل مرفوضة</span>
                             </a>
                             <a href="#" class="nav-link" data-tab="listings-map">
                                 <i class="fas fa-map-location-dot w-5 text-center"></i>
@@ -1784,7 +1792,6 @@
                     </section>
 
                     <section id="view-conversations" class="tab-view hidden">
-                        <div id="chat-alerts" class="chat-alerts hidden"></div>
                         <div class="chat-layout" id="chat-layout">
                             <aside class="chat-inbox">
                                 <div class="chat-inbox-head">
@@ -1800,6 +1807,10 @@
                                     <i class="fas fa-search"></i>
                                     <input type="search" id="chat-search" placeholder="ابحث باسم الضيف أو الإعلان" oninput="filterDashboardConversations(this.value)">
                                 </label>
+                                <div class="chat-inbox-filters" id="chat-inbox-filters">
+                                    <button type="button" class="chat-filter-chip active" data-chat-filter="all" onclick="setDashboardChatFilter('all')">الكل</button>
+                                    <button type="button" class="chat-filter-chip" data-chat-filter="locked" onclick="setDashboardChatFilter('locked')">مقفولة</button>
+                                </div>
                                 <div class="chat-thread-list" id="chat-thread-list">
                                     <div class="chat-empty-inline">جاري تحميل المحادثات...</div>
                                 </div>
@@ -1815,6 +1826,7 @@
                                         <span>الرسائل هتظهر هنا زي أي شات</span>
                                     </div>
                                 </div>
+                                <div id="chat-lock-banner" class="chat-lock-banner hidden"></div>
                                 <form id="chat-thread-form" class="chat-thread-form hidden" onsubmit="return sendDashboardChatMessage(event)">
                                     <div id="chat-reply-bar" class="chat-reply-bar hidden">
                                         <div class="chat-reply-copy">
@@ -1838,6 +1850,23 @@
                                     </div>
                                 </form>
                             </section>
+                        </div>
+                    </section>
+
+                    <section id="view-chat-alerts" class="tab-view hidden">
+                        <div class="page-head flex flex-wrap items-center justify-between gap-3">
+                            <div>
+                                <h2 class="text-lg font-bold text-slate-900" data-i18n="chatAlertsTitle">رسايل مرفوضة</h2>
+                                <p class="text-xs text-slate-500">محاولات تبعت رقم أو لينك أو تواصل برّه الشات</p>
+                            </div>
+                            <button type="button" onclick="loadChatAlertsTab()" class="btn-secondary text-xs">
+                                <i class="fas fa-sync-alt"></i>
+                                <span>تحديث</span>
+                            </button>
+                        </div>
+                        <div class="chat-alert-stats" id="chat-alert-stats"></div>
+                        <div class="chat-alert-board" id="chat-alert-board">
+                            <div class="chat-empty-inline">جاري تحميل الرسايل المرفوضة...</div>
                         </div>
                     </section>
 
@@ -4493,9 +4522,9 @@
         </div>
     </div>
 
-    <script src="js/ui-phrases.js?v=20261230e" defer></script>
-    <script src="js/app.js?v=20261230d" defer></script>
+    <script src="js/ui-phrases.js?v=20261230g" defer></script>
+    <script src="js/app.js?v=20261230e" defer></script>
     <script src="js/listing-spaces.js?v=20261228a" defer></script>
-    <script src="js/listing-social.js?v=20261230e" defer></script>
+    <script src="js/listing-social.js?v=20261230g" defer></script>
 </body>
 </html>

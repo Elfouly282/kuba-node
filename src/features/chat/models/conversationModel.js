@@ -58,6 +58,26 @@ const conversationSchema = new mongoose.Schema(
             default: 0,
             min: 0,
         },
+        locked: {
+            type: Boolean,
+            default: false,
+            index: true,
+        },
+        lockedAt: {
+            type: Date,
+            default: null,
+        },
+        lockedBy: {
+            type: mongoose.Schema.Types.ObjectId,
+            ref: 'User',
+            default: null,
+        },
+        lockReason: {
+            type: String,
+            trim: true,
+            default: '',
+            maxlength: 200,
+        },
     },
     {
         timestamps: true,

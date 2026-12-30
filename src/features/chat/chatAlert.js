@@ -28,6 +28,7 @@ const presentAlert = (doc) => {
         text: obj.text,
         matches: (obj.matches || []).map((item) => item.value).filter(Boolean),
         action: obj.action || 'send',
+        conversationLocked: Boolean(obj.conversation?.locked),
         createdAt: obj.createdAt,
     };
 };

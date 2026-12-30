@@ -1,6 +1,6 @@
 const express = require('express');
 const router = express.Router();
-const { protectAdmin } = require('../../../middleware/authMiddleware');
+const { protectAdmin, requireAdmin } = require('../../../middleware/authMiddleware');
 const { uploadSingle } = require('../../../../src/middleware/uploadMiddleware');
 const {
     open,
@@ -17,6 +17,7 @@ const {
     liveInbox,
     liveMessages,
     listAlerts,
+    setConversationLock,
     markAdminList,
 } = require('../../../../src/features/chat/controllers/chatController');
 
@@ -27,6 +28,7 @@ router.get('/alerts', markAdminList, listAlerts);
 router.get('/live', markAdminList, liveInbox);
 router.get('/:id/live', liveMessages);
 router.get('/:id', getOne);
+router.patch('/:id/lock', requireAdmin, markAdminList, setConversationLock);
 router.delete('/:id', markAdminList, deleteConversation);
 router.get('/:id/messages', listMessages);
 router.post('/:id/messages', ...uploadSingle('image', 'chat'), sendMessage);

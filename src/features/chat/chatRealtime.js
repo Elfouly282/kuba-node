@@ -64,6 +64,9 @@ const conversationPayload = (conversation) => {
         guestLastReadAt: iso(conversation.guestLastReadAt),
         ownerLastReadAt: iso(conversation.ownerLastReadAt),
         hiddenFor,
+        locked: Boolean(conversation.locked),
+        lockedAt: iso(conversation.lockedAt),
+        lockReason: conversation.lockReason || '',
         updatedAt: iso(conversation.lastMessageAt || conversation.updatedAt || new Date()),
     });
 };
