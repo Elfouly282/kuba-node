@@ -180,6 +180,38 @@ function startDashboardThreadLive(id) {
     }, controller.signal).catch(() => {});
 }
 
+function renderChatAlerts(alerts) {
+    const box = document.getElementById('chat-alerts');
+    if (!box) return;
+    if (!alerts.length) {
+        box.classList.add('hidden');
+        box.innerHTML = '';
+        return;
+    }
+    box.classList.remove('hidden');
+    box.innerHTML = alerts.slice(0, 8).map((alert) => {
+        const words = (alert.matches || []).join('، ') || alert.text;
+        const listing = alert.listingTitle ? ` · ${alert.listingTitle}` : '';
+        return `<div class="chat-alert-item">
+            <strong>${socialEscape(alert.sender?.name || socialText('مستخدم', 'User'))}</strong>
+            ${socialText('حاول يبعت لـ', 'tried to send to')}
+            <strong>${socialEscape(alert.recipient?.name || socialText('مستخدم', 'User'))}</strong>
+            ${socialText('الكلمة:', 'Word:')}
+            <strong>${socialEscape(words)}</strong>
+            <span>${socialEscape(listing)}</span>
+        </div>`;
+    }).join('');
+}
+
+async function loadChatAlerts() {
+    try {
+        const res = await apiFetch('/api/v1/admin/conversations/alerts');
+        renderChatAlerts(res.data?.alerts || []);
+    } catch (_) {
+        renderChatAlerts([]);
+    }
+}
+
 async function loadConversationsTab() {
     const list = document.getElementById('chat-thread-list');
     if (list) list.innerHTML = `<div class="text-xs text-slate-400 p-4">${socialText('جاري تحميل المحادثات...', 'Loading conversations...')}</div>`;
@@ -187,6 +219,7 @@ async function loadConversationsTab() {
         const res = await apiFetch('/api/v1/admin/conversations');
         socialState.conversations = res.data?.conversations || [];
         renderConversationList();
+        await loadChatAlerts();
         startDashboardInboxLive();
         if (socialState.activeConversationId) {
             await openDashboardConversation(socialState.activeConversationId);
@@ -346,6 +379,7 @@ async function sendDashboardChatMessage(event) {
         await refreshDashboardConversations();
     } catch (err) {
         showToast(err.message || socialText('تعذّر إرسال الرسالة', 'Could not send message'), 'error');
+        await loadChatAlerts();
     }
     return false;
 }
@@ -379,6 +413,7 @@ async function editDashboardChatMessage(messageId) {
         await refreshDashboardConversations();
     } catch (err) {
         showToast(err.message || socialText('تعذّر تعديل الرسالة', 'Could not edit message'), 'error');
+        await loadChatAlerts();
     }
 }
 

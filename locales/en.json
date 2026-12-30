@@ -261,6 +261,7 @@
         "invalidRating": "Rating must be a whole number from 1 to 5.",
         "messageRequired": "Enter a message or attach a photo.",
         "messageTooLong": "The message is too long.",
-        "invalidReaction": "Choose a reaction: 👍 ❤️ 😂 😮 😢 🙏."
+        "invalidReaction": "Choose a reaction: 👍 ❤️ 😂 😮 😢 🙏.",
+        "contactSharingBlocked": "You cannot send a phone number, link, or outside contact. Blocked text: {{matches}}"
     }
 }

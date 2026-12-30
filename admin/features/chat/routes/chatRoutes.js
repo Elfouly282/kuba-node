@@ -16,12 +16,14 @@ const {
     markRead,
     liveInbox,
     liveMessages,
+    listAlerts,
     markAdminList,
 } = require('../../../../src/features/chat/controllers/chatController');
 
 router.use(protectAdmin);
 router.get('/', markAdminList, list);
 router.post('/', open);
+router.get('/alerts', markAdminList, listAlerts);
 router.get('/live', markAdminList, liveInbox);
 router.get('/:id/live', liveMessages);
 router.get('/:id', getOne);

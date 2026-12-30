@@ -4371,8 +4371,27 @@
     },
     {
       "name": "Conversations",
-      "description": "كل محادثات الضيوف وأصحاب الإعلانات.",
+      "description": "كل محادثات الضيوف وأصحاب الإعلانات. لو حد حاول يبعت رقم أو لينك، الرسالة بتترفض والتنبيه بيظهر في Chat Alerts.",
       "item": [
+        {
+          "name": "Chat Alerts",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/admin/conversations/alerts",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "conversations",
+                "alerts"
+              ]
+            },
+            "description": "آخر محاولات التواصل خارج الشات. كل تنبيه فيه المرسل والمستقبل والكلمة المرفوضة واسم الإعلان."
+          }
+        },
         {
           "name": "List Conversations",
           "request": {

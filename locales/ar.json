@@ -261,6 +261,7 @@
         "invalidRating": "التقييم لازم يكون رقم صحيح من 1 إلى 5.",
         "messageRequired": "اكتب رسالة أو أرفق صورة.",
         "messageTooLong": "الرسالة طويلة جداً.",
-        "invalidReaction": "اختار رياكت من دول: 👍 ❤️ 😂 😮 😢 🙏."
+        "invalidReaction": "اختار رياكت من دول: 👍 ❤️ 😂 😮 😢 🙏.",
+        "contactSharingBlocked": "مينفعش تبعت رقم أو لينك أو وسيلة تواصل برّه الشات. الكلمة المرفوضة: {{matches}}"
     }
 }

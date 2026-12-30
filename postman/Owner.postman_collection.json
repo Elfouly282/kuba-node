@@ -1794,8 +1794,27 @@
     },
     {
       "name": "Conversations",
-      "description": "محادثات الضيوف مع المالك.",
+      "description": "محادثات الضيوف مع المالك. لو الضيف حاول يبعت رقم أو لينك، الرسالة بتترفض وصاحب الإعلان يشوف التنبيه.",
       "item": [
+        {
+          "name": "Chat Alerts",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/admin/conversations/alerts",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "conversations",
+                "alerts"
+              ]
+            },
+            "description": "محاولات التواصل خارج الشات على إعلانات المالك الحالي."
+          }
+        },
         {
           "name": "List Conversations",
           "request": {

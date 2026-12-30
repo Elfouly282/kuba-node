@@ -8,6 +8,9 @@ const { SuccessResponse } = require('../../../utils/apiResponse');
 const { getImageUrl, deleteImageFile } = require('../../../utils/imageUrl');
 const { notifyUser } = require('../chatNotify');
 const chatRealtime = require('../chatRealtime');
+const { inspectChatText } = require('../chatFilter');
+const ChatAlert = require('../models/chatAlertModel');
+const { recordBlockedChatAttempt, presentAlert } = require('../chatAlert');
 
 const EDIT_WINDOW_MS = 15 * 60 * 1000;
 const ALLOWED_REACTIONS = ['👍', '❤️', '😂', '😮', '😢', '🙏'];
@@ -339,6 +342,25 @@ exports.sendMessage = async (req, res, next) => {
             return next(new APIError('validation.messageTooLong', 400));
         }
 
+        const inspection = inspectChatText(text);
+        if (inspection.blocked) {
+            discardUpload(req);
+            try {
+                await recordBlockedChatAttempt({
+                    conversation,
+                    sender: req.user,
+                    text,
+                    matches: inspection.matches,
+                    action: 'send',
+                });
+            } catch (alertErr) {
+                console.error('CHAT ALERT ERROR:', alertErr.message);
+            }
+            return next(new APIError('validation.contactSharingBlocked', 400, {
+                matches: inspection.matches.map((item) => item.value).join('، '),
+            }));
+        }
+
         let replyTo = null;
         const replyToId = req.body?.replyTo || req.body?.replyToId;
         if (replyToId) {
@@ -420,6 +442,24 @@ exports.editMessage = async (req, res, next) => {
         const text = String(req.body?.text || '').trim();
         if (!text && !message.image) return next(new APIError('validation.messageRequired', 400));
         if (text.length > 4000) return next(new APIError('validation.messageTooLong', 400));
+
+        const inspection = inspectChatText(text);
+        if (inspection.blocked) {
+            try {
+                await recordBlockedChatAttempt({
+                    conversation,
+                    sender: req.user,
+                    text,
+                    matches: inspection.matches,
+                    action: 'edit',
+                });
+            } catch (alertErr) {
+                console.error('CHAT ALERT ERROR:', alertErr.message);
+            }
+            return next(new APIError('validation.contactSharingBlocked', 400, {
+                matches: inspection.matches.map((item) => item.value).join('، '),
+            }));
+        }
 
         message.text = text;
         message.editedAt = new Date();
@@ -688,6 +728,30 @@ exports.liveMessages = async (req, res, next) => {
         req.on('close', () => {
             clearInterval(heartbeat);
             stop();
+        });
+    } catch (err) {
+        next(err);
+    }
+};
+
+exports.listAlerts = async (req, res, next) => {
+    try {
+        const filter = {};
+        if (!(req.user.role === 'admin' && req.adminChat)) {
+            filter.owner = req.user._id;
+        }
+
+        const alerts = await ChatAlert.find(filter)
+            .populate('sender', 'name')
+            .populate('recipient', 'name')
+            .populate('owner', 'name')
+            .populate('advertisement', 'title titleAr')
+            .sort({ createdAt: -1 })
+            .limit(50);
+
+        SuccessResponse.ok(res, {
+            results: alerts.length,
+            data: { alerts: alerts.map(presentAlert) },
         });
     } catch (err) {
         next(err);
