@@ -3988,6 +3988,273 @@ function findCityForPointClient(lat, lng, cities) {
     return null;
 }
 
+// ─── COUNTRY ZONE MAP (POLYGONS / GEOFENCES) ──────────────────────────────────
+let countryZoneMap = null;
+let countryZonePoints = [];
+let countryZoneMarkers = [];
+let countryZonePolygon = null;
+let countryZoneColor = '#2D4F2E';
+const COUNTRY_MAP_CENTER = [26.820553, 30.802498];
+
+function createCountryVertexIcon(index) {
+    return L.divIcon({
+        className: 'kuba-vertex-icon',
+        html: `
+            <div style="background-color: ${countryZoneColor}; color: white; width: 22px; height: 22px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 10px; font-weight: bold; border: 2px solid #ffffff; box-shadow: 0 2px 6px rgba(0,0,0,0.35); cursor: grab;">
+                ${index}
+            </div>
+        `,
+        iconSize: [22, 22],
+        iconAnchor: [11, 11]
+    });
+}
+
+function initCountryZoneMap() {
+    if (typeof L === 'undefined') {
+        setMapLoading('country-zone-map', true);
+        ensureLeaflet().then(() => initCountryZoneMap()).catch(() => setMapLoading('country-zone-map', false));
+        return;
+    }
+    const container = document.getElementById('country-zone-map');
+    if (!container) return;
+
+    if (!countryZoneMap) {
+        countryZoneMap = L.map('country-zone-map', {
+            center: COUNTRY_MAP_CENTER,
+            zoom: 6,
+            scrollWheelZoom: true,
+        });
+
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            maxZoom: 19,
+            attribution: '&copy; OpenStreetMap contributors',
+        }).addTo(countryZoneMap);
+
+        countryZoneMap.on('click', (e) => {
+            addCountryZonePoint(e.latlng.lat, e.latlng.lng);
+        });
+    }
+
+    setMapLoading('country-zone-map', false);
+    setTimeout(() => {
+        if (countryZoneMap) countryZoneMap.invalidateSize();
+    }, 80);
+}
+
+function addCountryZonePoint(lat, lng) {
+    const numLat = Number(Number(lat).toFixed(6));
+    const numLng = Number(Number(lng).toFixed(6));
+    countryZonePoints.push({ latitude: numLat, longitude: numLng });
+
+    const marker = L.marker([numLat, numLng], {
+        draggable: true,
+        icon: createCountryVertexIcon(countryZonePoints.length)
+    }).addTo(countryZoneMap);
+
+    const pointIndex = countryZonePoints.length - 1;
+    marker.on('drag', (ev) => {
+        const pos = ev.target.getLatLng();
+        countryZonePoints[pointIndex] = {
+            latitude: Number(pos.lat.toFixed(6)),
+            longitude: Number(pos.lng.toFixed(6))
+        };
+        redrawCountryZonePolygon();
+    });
+
+    countryZoneMarkers.push(marker);
+    redrawCountryZonePolygon();
+}
+
+function redrawCountryZonePolygon() {
+    if (!countryZoneMap) return;
+
+    if (countryZonePolygon) {
+        countryZoneMap.removeLayer(countryZonePolygon);
+        countryZonePolygon = null;
+    }
+
+    countryZoneMarkers.forEach((m, idx) => {
+        m.setIcon(createCountryVertexIcon(idx + 1));
+    });
+
+    if (countryZonePoints.length >= 3) {
+        countryZonePolygon = L.polygon(countryZonePoints.map((p) => [p.latitude, p.longitude]), {
+            color: countryZoneColor,
+            weight: 3,
+            fillColor: countryZoneColor,
+            fillOpacity: 0.25,
+        }).addTo(countryZoneMap);
+    } else if (countryZonePoints.length === 2) {
+        countryZonePolygon = L.polyline(countryZonePoints.map((p) => [p.latitude, p.longitude]), {
+            color: countryZoneColor,
+            weight: 2,
+            dashArray: '5, 5'
+        }).addTo(countryZoneMap);
+    }
+
+    const input = document.getElementById('country-modal-points');
+    if (input) input.value = JSON.stringify(countryZonePoints);
+
+    const badge = document.getElementById('country-zone-points-count');
+    const text = document.getElementById('country-zone-status-text');
+    if (badge) {
+        badge.textContent = `${countryZonePoints.length} نقاط`;
+        badge.className = countryZonePoints.length >= 3
+            ? 'badge badge-success text-[10px]'
+            : 'badge bg-slate-200 text-slate-700 text-[10px]';
+    }
+    if (text) {
+        if (countryZonePoints.length === 0) {
+            text.textContent = 'انقر على الخريطة لإضافة أول نقطة لحدود الدولة';
+        } else if (countryZonePoints.length < 3) {
+            text.textContent = `تم وضع ${countryZonePoints.length} نقطة (أضف ${3 - countryZonePoints.length} نقطة إضافية لتشكيل حدود مغلقة)`;
+        } else {
+            text.textContent = `تم تشكيل حدود الدولة بنجاح (${countryZonePoints.length} نقاط) ✅`;
+        }
+    }
+}
+
+function undoLastCountryZonePoint() {
+    if (countryZonePoints.length === 0) return;
+    countryZonePoints.pop();
+    const marker = countryZoneMarkers.pop();
+    if (marker && countryZoneMap) countryZoneMap.removeLayer(marker);
+    redrawCountryZonePolygon();
+}
+
+function clearCountryZone() {
+    countryZonePoints = [];
+    if (countryZoneMarkers && countryZoneMap) {
+        countryZoneMarkers.forEach((m) => countryZoneMap.removeLayer(m));
+    }
+    countryZoneMarkers = [];
+    if (countryZonePolygon && countryZoneMap) {
+        countryZoneMap.removeLayer(countryZonePolygon);
+        countryZonePolygon = null;
+    }
+    redrawCountryZonePolygon();
+}
+
+function updateCountryZoneColor() {
+    const colorInput = document.getElementById('country-modal-color');
+    if (colorInput) {
+        countryZoneColor = colorInput.value || '#2D4F2E';
+        redrawCountryZonePolygon();
+    }
+}
+
+function locateMeOnCountryMap() {
+    if (!navigator.geolocation) {
+        showToast('تحديد الموقع غير مدعوم', 'error');
+        return;
+    }
+    showToast('جاري تحديد موقعك...', 'info');
+    navigator.geolocation.getCurrentPosition((pos) => {
+        if (countryZoneMap) {
+            countryZoneMap.setView([pos.coords.latitude, pos.coords.longitude], 6);
+            showToast('تم التوجه إلى موقعك على الخريطة', 'success');
+        }
+    }, () => {
+        showToast('تعذر الحصول على الموقع الجغرافي', 'error');
+    });
+}
+
+function promptQuickCountryCircleZone() {
+    const inputRadius = prompt('أدخل نصف قطر الدائرة بالكيلومتر (مثال: 200):', '200');
+    if (!inputRadius) return;
+    const radiusKm = parseFloat(inputRadius);
+    if (isNaN(radiusKm) || radiusKm <= 0) {
+        showToast('يرجى إدخال نصف قطر صحيح', 'error');
+        return;
+    }
+
+    initCountryZoneMap();
+    if (!countryZoneMap) return;
+
+    const center = countryZoneMap.getCenter();
+    clearCountryZone();
+    const numPoints = 24;
+    const earthRadius = 6371;
+    for (let i = 0; i < numPoints; i++) {
+        const angle = (i * 360 / numPoints) * (Math.PI / 180);
+        const dLat = (radiusKm / earthRadius) * (180 / Math.PI);
+        const dLng = (radiusKm / (earthRadius * Math.cos(center.lat * Math.PI / 180))) * (180 / Math.PI);
+        addCountryZonePoint(center.lat + dLat * Math.cos(angle), center.lng + dLng * Math.sin(angle));
+    }
+    if (countryZonePolygon) countryZoneMap.fitBounds(countryZonePolygon.getBounds());
+    showToast(`تم رسم دائرة بنصف قطر ${radiusKm} كم بنجاح (${numPoints} نقطة)`, 'success');
+}
+
+function goToCountryCoordinates() {
+    const latInput = document.getElementById('country-nav-latitude');
+    const lngInput = document.getElementById('country-nav-longitude');
+    if (!latInput || !lngInput) return;
+    const parsed = parseCoordsString(`${latInput.value.trim()}, ${lngInput.value.trim()}`)
+        || parseCoordsString(latInput.value.trim())
+        || parseCoordsString(lngInput.value.trim());
+    if (!parsed) {
+        showToast('يرجى إدخال خط عرض وطول صحيحين', 'error');
+        return;
+    }
+    latInput.value = parsed.lat;
+    lngInput.value = parsed.lng;
+    initCountryZoneMap();
+    if (countryZoneMap) {
+        countryZoneMap.setView([parsed.lat, parsed.lng], 6);
+        addMapPulseEffect(countryZoneMap, parsed.lat, parsed.lng);
+    }
+    showToast(`📍 تم الانتقال لموقع الإحداثيات: ${parsed.lat}, ${parsed.lng}`, 'success');
+}
+
+function addCountryPointFromInputs() {
+    const latInput = document.getElementById('country-nav-latitude');
+    const lngInput = document.getElementById('country-nav-longitude');
+    if (!latInput || !lngInput) return;
+    const parsed = parseCoordsString(`${latInput.value.trim()}, ${lngInput.value.trim()}`)
+        || parseCoordsString(latInput.value.trim())
+        || parseCoordsString(lngInput.value.trim());
+    if (!parsed) {
+        showToast('يرجى إدخال خط عرض وطول صحيحين لإضافة النقطة', 'error');
+        return;
+    }
+    initCountryZoneMap();
+    addCountryZonePoint(parsed.lat, parsed.lng);
+    if (countryZoneMap) countryZoneMap.setView([parsed.lat, parsed.lng], countryZoneMap.getZoom());
+    showToast(`✅ تمت إضافة النقطة (${parsed.lat}, ${parsed.lng}) إلى حدود الدولة`, 'success');
+}
+
+function handleCountryCoordPaste(e) {
+    const text = (e.clipboardData || window.clipboardData)?.getData('text');
+    if (!text) return;
+    const parsed = parseCoordsString(text);
+    if (!parsed) return;
+    e.preventDefault();
+    const latInput = document.getElementById('country-nav-latitude');
+    const lngInput = document.getElementById('country-nav-longitude');
+    if (latInput) latInput.value = parsed.lat;
+    if (lngInput) lngInput.value = parsed.lng;
+    initCountryZoneMap();
+    if (countryZoneMap) {
+        countryZoneMap.setView([parsed.lat, parsed.lng], 6);
+        addMapPulseEffect(countryZoneMap, parsed.lat, parsed.lng);
+    }
+    showToast(`📍 تم لصق الإحداثيات والانتقال للموقع: ${parsed.lat}, ${parsed.lng}`, 'success');
+}
+
+function focusCountryMap(points, center) {
+    initCountryZoneMap();
+    if (!countryZoneMap) return;
+    countryZoneMap.invalidateSize();
+    if (Array.isArray(points) && points.length > 0) {
+        points.forEach((p) => addCountryZonePoint(p.latitude, p.longitude));
+        if (countryZonePolygon) countryZoneMap.fitBounds(countryZonePolygon.getBounds(), { padding: [25, 25] });
+    } else if (center && center.latitude) {
+        countryZoneMap.setView([center.latitude, center.longitude], 6);
+    } else {
+        countryZoneMap.setView(COUNTRY_MAP_CENTER, 6);
+    }
+}
+
 // ─── CITIES ZONE MAP (POLYGONS / GEOFENCES) ───────────────────────────────────
 let cityZoneMap = null;
 let cityZonePoints = []; // [{ latitude, longitude }]
@@ -4471,14 +4738,17 @@ function promptQuickCircleZone() {
 }
 
 async function openZonePreviewModal(type, id) {
+    const isCountry = type === 'country';
     const isCity = type === 'city';
-    const item = isCity
-        ? state.cities.find(c => (c.id || c._id) === id)
-        : state.regions.find(r => (r.id || r._id) === id);
+    const item = isCountry
+        ? (state.countries || []).find((c) => placeId(c) === String(id))
+        : isCity
+            ? state.cities.find(c => (c.id || c._id) === id)
+            : state.regions.find(r => (r.id || r._id) === id);
 
     if (!item) return;
 
-    const titlePrefix = isCity ? 'نطاق مدينة' : 'نطاق منطقة';
+    const titlePrefix = isCountry ? 'حدود دولة' : (isCity ? 'نطاق مدينة' : 'نطاق منطقة');
     document.getElementById('region-zone-preview-title').textContent = `${titlePrefix}: ${item.name}`;
     document.getElementById('region-zone-preview-modal').classList.add('active');
 
@@ -4523,7 +4793,26 @@ async function openZonePreviewModal(type, id) {
 
             regionPreviewMapInstance.fitBounds(regionPreviewPolygon.getBounds(), { padding: [25, 25] });
         } else if (item.center && item.center.latitude) {
-            regionPreviewMapInstance.setView([item.center.latitude, item.center.longitude], 12);
+            regionPreviewMapInstance.setView([item.center.latitude, item.center.longitude], isCountry ? 6 : 12);
+        } else if (isCountry) {
+            regionPreviewMapInstance.setView(COUNTRY_MAP_CENTER, 6);
+        }
+
+        if (isCountry) {
+            const childCities = (state.cities || []).filter((city) => placeId(city.country) === String(id));
+            childCities.forEach((city) => {
+                if (Array.isArray(city.points) && city.points.length >= 3) {
+                    const cityPoly = L.polygon(city.points.map((p) => [p.latitude, p.longitude]), {
+                        color: city.color || '#C5A880',
+                        weight: 2,
+                        dashArray: '3, 3',
+                        fillColor: city.color || '#C5A880',
+                        fillOpacity: 0.35,
+                    }).addTo(regionPreviewMapInstance);
+                    cityPoly.bindTooltip(`<b>مدينة: ${city.name}</b>`, { sticky: true });
+                    regionPreviewMarkers.push(cityPoly);
+                }
+            });
         }
 
         // If previewing a city, also display sub-regions boundaries inside it
@@ -4546,11 +4835,17 @@ async function openZonePreviewModal(type, id) {
         }
 
         try {
-            const endpoint = isCity
-                ? `/api/v1/admin/advertisements?city=${id}`
-                : `/api/v1/admin/advertisements?region=${id}`;
+            const endpoint = isCountry
+                ? '/api/v1/admin/advertisements?limit=0'
+                : isCity
+                    ? `/api/v1/admin/advertisements?city=${id}`
+                    : `/api/v1/admin/advertisements?region=${id}`;
             const res = await apiFetch(endpoint, { silent: true });
-            const ads = res?.data?.advertisements || [];
+            let ads = res?.data?.advertisements || [];
+            if (isCountry) {
+                const cityIds = new Set((state.cities || []).filter((city) => placeId(city.country) === String(id)).map((city) => placeId(city)));
+                ads = ads.filter((ad) => cityIds.has(placeId(ad.city)));
+            }
             document.getElementById('region-zone-preview-ads-count').textContent = `${ads.length} إعلان مرتبط بالنطاق`;
 
             ads.forEach(ad => {
@@ -4611,6 +4906,12 @@ function renderCountries() {
                         <span class="text-[10px] text-slate-400 font-mono">${country.code || ''} #${country.order || 0}</span>
                     </div>
                     <div class="text-[11px] text-slate-500">${cityCount} مدينة · ${regionCount} منطقة</div>
+                    <div class="mt-1 flex items-center justify-between">
+                        ${Array.isArray(country.points) && country.points.length >= 3
+                            ? `<button type="button" onclick="openZonePreviewModal('country', '${countryId}')" class="text-[10px] bg-emerald-50 text-emerald-800 border border-emerald-200 px-2 py-0.5 rounded-full hover:bg-emerald-100 transition flex items-center gap-1 cursor-pointer"><i class="fas fa-draw-polygon text-emerald-600"></i><span>حدود محددة (${country.points.length} نقاط)</span></button>`
+                            : `<span class="text-[10px] bg-slate-100 text-slate-400 px-2 py-0.5 rounded-full">بدون حدود</span>`}
+                        <span class="w-3.5 h-3.5 rounded-full border border-slate-300 inline-block shadow-sm" style="background-color: ${country.color || '#2D4F2E'}" title="لون الحدود"></span>
+                    </div>
                     <div class="text-[10px] text-slate-400 font-mono truncate mt-1" title="ID: ${countryId}">ID: ${countryId}</div>
                 </div>
                 <div class="space-y-2 pt-3 mt-2 border-t border-slate-100">
@@ -4622,6 +4923,11 @@ function renderCountries() {
                         <button type="button" onclick="openAddCityModal('${countryId}')" class="icon-btn" title="إضافة مدينة داخل هذه الدولة">
                             <i class="fas fa-plus"></i>
                         </button>
+                        ${Array.isArray(country.points) && country.points.length >= 3 ? `
+                            <button onclick="openZonePreviewModal('country', '${countryId}')" class="icon-btn" title="عرض حدود الدولة على الخريطة">
+                                <i class="fas fa-map-marked-alt"></i>
+                            </button>
+                        ` : ''}
                         <button onclick="openEditCountryModal('${countryId}')" class="icon-btn" title="${t('edit')}">
                             <i class="fas fa-edit"></i>
                         </button>
@@ -4836,16 +5142,22 @@ function fillCountrySelect(selectId, selectedId, placeholder) {
 }
 
 function openAddCountryModal() {
+    exitMapFullscreen();
     state.editingCountryId = null;
     document.getElementById('country-modal-title').textContent = 'إضافة دولة جديدة';
     document.getElementById('country-form').reset();
     document.getElementById('country-modal-active').checked = true;
     document.getElementById('country-modal-order').value = (state.countries || []).length;
     document.getElementById('country-modal-preview').innerHTML = '';
+    document.getElementById('country-modal-color').value = '#2D4F2E';
+    countryZoneColor = '#2D4F2E';
+    clearCountryZone();
+    setTimeout(() => focusCountryMap(), 250);
     document.getElementById('country-modal').classList.add('active');
 }
 
 async function openEditCountryModal(countryId) {
+    exitMapFullscreen();
     const country = (state.countries || []).find((item) => placeId(item) === String(countryId));
     if (!country) return;
     const pair = await fetchLangPair('/api/v1/admin/countries', (res) => findRecord(res.data?.countries, countryId));
@@ -4861,6 +5173,10 @@ async function openEditCountryModal(countryId) {
     const preview = document.getElementById('country-modal-preview');
     const imgSrc = country.image?.startsWith('http') ? country.image : (country.image ? `/uploads/${country.image}` : '');
     preview.innerHTML = imgSrc ? `<img src="${imgSrc}" class="h-20 w-auto rounded border border-slate-300 object-cover mt-2">` : '';
+    countryZoneColor = country.color || '#2D4F2E';
+    document.getElementById('country-modal-color').value = countryZoneColor;
+    clearCountryZone();
+    setTimeout(() => focusCountryMap(country.points, country.center), 250);
     document.getElementById('country-modal').classList.add('active');
 }
 
@@ -4874,6 +5190,8 @@ async function handleCountryFormSubmit(e) {
     const active = document.getElementById('country-modal-active').checked;
     const imageFile = document.getElementById('country-modal-image-file').files[0];
     const imageUrl = document.getElementById('country-modal-image-url').value.trim();
+    const pointsStr = document.getElementById('country-modal-points').value || '[]';
+    const color = document.getElementById('country-modal-color').value || '#2D4F2E';
 
     let payload;
     if (imageFile) {
@@ -4883,6 +5201,8 @@ async function handleCountryFormSubmit(e) {
         payload.append('code', code);
         payload.append('order', order);
         payload.append('active', active);
+        payload.append('points', pointsStr);
+        payload.append('color', color);
         payload.append('image', imageFile);
     } else {
         payload = JSON.stringify({
@@ -4891,6 +5211,8 @@ async function handleCountryFormSubmit(e) {
             code,
             order,
             active,
+            points: JSON.parse(pointsStr),
+            color,
             ...(imageUrl ? { image: imageUrl } : {}),
         });
     }
@@ -4901,13 +5223,13 @@ async function handleCountryFormSubmit(e) {
                 method: 'PATCH',
                 body: payload,
             });
-            showToast('تم تحديث الدولة بنجاح', 'success');
+            showToast('تم تحديث الدولة وحدودها بنجاح', 'success');
         } else {
             await apiFetch('/api/v1/admin/countries', {
                 method: 'POST',
                 body: payload,
             });
-            showToast('تمت إضافة الدولة بنجاح', 'success');
+            showToast('تمت إضافة الدولة وحدودها بنجاح', 'success');
         }
         closeModal('country-modal');
         loadCitiesAndRegions();
@@ -7154,6 +7476,16 @@ function getMapUi(type) {
             getMap: () => adMapInstance,
         };
     }
+    if (type === 'country') {
+        return {
+            boxId: 'country-map-box',
+            btnId: 'country-map-fullscreen-btn',
+            textId: 'country-map-fullscreen-text',
+            openBtnId: 'country-map-open-full-btn',
+            init: () => initCountryZoneMap(),
+            getMap: () => countryZoneMap,
+        };
+    }
     if (type === 'city') {
         return {
             boxId: 'city-map-box',
@@ -7285,13 +7617,13 @@ function exitMapFullscreen() {
 }
 
 function toggleMapHeight(type) {
-    const mapId = type === 'ad' ? 'ad-map-picker' : (type === 'city' ? 'city-zone-map' : 'region-zone-map');
-    const textId = type === 'ad' ? 'ad-map-height-text' : (type === 'city' ? 'city-map-height-text' : 'region-map-height-text');
+    const mapId = type === 'ad' ? 'ad-map-picker' : (type === 'country' ? 'country-zone-map' : (type === 'city' ? 'city-zone-map' : 'region-zone-map'));
+    const textId = type === 'ad' ? 'ad-map-height-text' : (type === 'country' ? 'country-map-height-text' : (type === 'city' ? 'city-map-height-text' : 'region-map-height-text'));
     const mapEl = document.getElementById(mapId);
     const text = document.getElementById(textId);
     if (!mapEl) return;
 
-    let targetMap = type === 'ad' ? adMapInstance : (type === 'city' ? cityZoneMap : regionZoneMap);
+    let targetMap = type === 'ad' ? adMapInstance : (type === 'country' ? countryZoneMap : (type === 'city' ? cityZoneMap : regionZoneMap));
 
     const isTall = mapEl.classList.contains('kuba-map-tall');
     if (isTall) {

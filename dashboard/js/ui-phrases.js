@@ -496,6 +496,7 @@ window.KUBA_UI_PHRASES = {
     'اسم المنطقة (عربي)': 'Area name (Arabic)',
     'صورة المنطقة': 'Area image',
     'حفظ المنطقة': 'Save area',
+    'حدود الدولة على الخريطة': 'Country boundary on the map',
     'نطاق المنطقة': 'Area boundary',
     '0 إعلان': '0 listings',
     'إغلاق': 'Close',

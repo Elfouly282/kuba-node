@@ -8,11 +8,36 @@ const { getImageUrl, getRelativeImagePath, deleteImageFile } = require('../../..
 const { applyActiveListFilter, shouldHideInactive, isInactiveDoc } = require('../../../utils/activeFilter');
 const { ensureDefaultCountry } = require('../countryService');
 
+const parsePoints = (raw) => {
+    if (!raw) return [];
+    let arr = raw;
+    if (typeof raw === 'string') {
+        try {
+            arr = JSON.parse(raw);
+        } catch (_) {
+            return [];
+        }
+    }
+    if (!Array.isArray(arr)) return [];
+    return arr
+        .map((p) => {
+            const lat = p.latitude !== undefined ? Number(p.latitude) : Number(p.lat || p[0]);
+            const lng = p.longitude !== undefined ? Number(p.longitude) : Number(p.lng || p[1]);
+            if (!isNaN(lat) && !isNaN(lng)) {
+                return { latitude: Number(lat.toFixed(6)), longitude: Number(lng.toFixed(6)) };
+            }
+            return null;
+        })
+        .filter(Boolean);
+};
+
 const formatCountry = (doc, citiesCount = 0) => {
     if (!doc) return null;
     const obj = typeof doc.toJSON === 'function' ? doc.toJSON() : { ...doc };
     if (obj.image) obj.image = getImageUrl(obj.image);
     obj.code = obj.code || '';
+    obj.points = Array.isArray(obj.points) ? obj.points : [];
+    obj.color = obj.color || '#2D4F2E';
     obj.citiesCount = citiesCount !== undefined ? citiesCount : (Array.isArray(obj.cities) ? obj.cities.length : 0);
     return obj;
 };
@@ -154,6 +179,8 @@ exports.create = async (req, res, next) => {
         image,
         active: req.body.active !== undefined ? String(req.body.active) === 'true' : true,
         order: req.body.order !== undefined ? Number(req.body.order) : 0,
+        points: parsePoints(req.body.points),
+        color: req.body.color ? String(req.body.color).trim() : '#2D4F2E',
     });
     await country.save();
 
@@ -194,6 +221,15 @@ exports.update = async (req, res, next) => {
 
     if (req.body.order !== undefined) {
         country.order = Number(req.body.order);
+    }
+
+    if (req.body.color !== undefined) {
+        country.color = String(req.body.color).trim() || '#2D4F2E';
+    }
+
+    if (req.body.points !== undefined) {
+        country.points = parsePoints(req.body.points);
+        country.markModified('points');
     }
 
     if (req.file) {

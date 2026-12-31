@@ -1,4 +1,5 @@
 const mongoose = require('mongoose');
+const { buildZoneGeometry } = require('../../../utils/geospatial');
 const { bindArabicSource } = require('../../../../utils/translationService');
 
 const countrySchema = new mongoose.Schema(
@@ -38,6 +39,39 @@ const countrySchema = new mongoose.Schema(
             type: Number,
             default: 0,
         },
+        points: [
+            {
+                _id: false,
+                latitude: {
+                    type: Number,
+                    required: true,
+                },
+                longitude: {
+                    type: Number,
+                    required: true,
+                },
+            },
+        ],
+        boundaries: {
+            type: {
+                type: String,
+                enum: ['Polygon'],
+                default: 'Polygon',
+            },
+            coordinates: {
+                type: [[[Number]]],
+                default: undefined,
+            },
+        },
+        center: {
+            latitude: { type: Number, default: null },
+            longitude: { type: Number, default: null },
+        },
+        color: {
+            type: String,
+            default: '#2D4F2E',
+            trim: true,
+        },
     },
     {
         timestamps: true,
@@ -64,6 +98,18 @@ countrySchema.virtual('cities', {
     ref: 'City',
     localField: '_id',
     foreignField: 'country',
+});
+
+countrySchema.pre('save', function (next) {
+    const zone = buildZoneGeometry(this.points);
+    if (zone) {
+        this.boundaries = zone.boundaries;
+        this.center = zone.center;
+    } else if (this.points && this.points.length === 0) {
+        this.boundaries = undefined;
+        this.center = { latitude: null, longitude: null };
+    }
+    next();
 });
 
 countrySchema.index(

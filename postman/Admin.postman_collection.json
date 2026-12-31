@@ -1808,7 +1808,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"name\": \"Saudi Arabia\",\n  \"nameAr\": \"السعودية\",\n  \"code\": \"SA\",\n  \"order\": 1,\n  \"active\": true\n}",
+              "raw": "{\n  \"name\": \"Saudi Arabia\",\n  \"nameAr\": \"السعودية\",\n  \"code\": \"SA\",\n  \"order\": 1,\n  \"active\": true,\n  \"color\": \"#2D4F2E\",\n  \"points\": [\n    { \"latitude\": 32.15, \"longitude\": 35.0 },\n    { \"latitude\": 32.15, \"longitude\": 39.0 },\n    { \"latitude\": 16.4, \"longitude\": 42.0 },\n    { \"latitude\": 16.4, \"longitude\": 41.0 }\n  ]\n}",
               "options": {
                 "raw": {
                   "language": "json"
