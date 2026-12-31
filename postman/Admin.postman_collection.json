@@ -1366,10 +1366,10 @@
                 "sections"
               ]
             },
-            "description": "الصورة اختيارية. الاسم مطلوب.",
+            "description": "الصورة اختيارية. الاسم مطلوب. city و region اختياريان: لو فاضيين القسم يظهر في كل المدن.",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"name\": \"Stay & Accommodation\",\n  \"nameAr\": \"السكن والإقامة\",\n  \"order\": 1,\n  \"active\": true\n}",
+              "raw": "{\n  \"name\": \"Stay & Accommodation\",\n  \"nameAr\": \"السكن والإقامة\",\n  \"order\": 1,\n  \"active\": true,\n  \"city\": null,\n  \"region\": null\n}",
               "options": {
                 "raw": {
                   "language": "json"

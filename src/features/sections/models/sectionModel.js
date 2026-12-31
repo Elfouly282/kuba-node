@@ -30,6 +30,18 @@ const sectionSchema = new mongoose.Schema(
             type: Number,
             default: 0,
         },
+        city: {
+            type: mongoose.Schema.Types.ObjectId,
+            ref: 'City',
+            default: null,
+            index: true,
+        },
+        region: {
+            type: mongoose.Schema.Types.ObjectId,
+            ref: 'Region',
+            default: null,
+            index: true,
+        },
     },
     {
         timestamps: true,

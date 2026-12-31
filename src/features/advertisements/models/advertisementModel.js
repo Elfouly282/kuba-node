@@ -226,6 +226,18 @@ const advertisementSchema = new mongoose.Schema(
             default: false,
             index: true,
         },
+        flashSaleCity: {
+            type: mongoose.Schema.Types.ObjectId,
+            ref: 'City',
+            default: null,
+            index: true,
+        },
+        flashSaleRegion: {
+            type: mongoose.Schema.Types.ObjectId,
+            ref: 'Region',
+            default: null,
+            index: true,
+        },
         ratingAverage: {
             type: Number,
             default: 0,

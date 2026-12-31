@@ -1,9 +1,11 @@
 const mongoose = require('mongoose');
 const Advertisement = require('../../advertisements/models/advertisementModel');
+const Region = require('../../regions/models/regionModel');
 const APIError = require('../../../utils/apiError');
 const { SuccessResponse } = require('../../../utils/apiResponse');
 const { getImageUrl } = require('../../../utils/imageUrl');
 const { attachHasRooms } = require('../../advertisements/hasRooms');
+const { applyPlaceFilter, placeConditions } = require('../../../utils/placeFilter');
 
 const FLASH_SALE_MAX_IMAGES = 3;
 const FLASH_SALE_DEFAULT_LIMIT = 20;
@@ -76,6 +78,8 @@ const formatFlashSale = (doc, prices) => ({
     pricingUnit: doc.pricing?.pricingUnit || 'per_night',
     city: refSummary(doc.city),
     region: refSummary(doc.region),
+    flashSaleCity: refSummary(doc.flashSaleCity),
+    flashSaleRegion: refSummary(doc.flashSaleRegion),
 });
 
 const readOptionalId = (value, errorKey) => {
@@ -105,13 +109,24 @@ const collectFlashSales = async ({ city, region, limit, publicOnly }) => {
         filter.active = { $ne: false };
         filter.status = { $nin: ['draft', 'pending', 'archived'] };
     }
-    if (city) filter.city = city;
-    if (region) filter.region = region;
+    let placeCity = city;
+    if (region && !placeCity) {
+        const regionDoc = await Region.findById(region).select('city');
+        if (regionDoc?.city) placeCity = regionDoc.city.toString();
+    }
+    applyPlaceFilter(filter, placeConditions({
+        cityId: placeCity,
+        regionId: region,
+        cityField: 'flashSaleCity',
+        regionField: 'flashSaleRegion',
+    }));
 
     const docs = await Advertisement.find(filter)
-        .select('title titleAr location locationAr images image pricing city region active status updatedAt')
+        .select('title titleAr location locationAr images image pricing city region flashSaleCity flashSaleRegion active status updatedAt')
         .populate('city', 'name nameAr')
         .populate('region', 'name nameAr')
+        .populate('flashSaleCity', 'name nameAr')
+        .populate('flashSaleRegion', 'name nameAr')
         .sort({ updatedAt: -1 });
 
     const items = docs.map((doc) => formatFlashSale(doc, pricesOf(doc.pricing)));

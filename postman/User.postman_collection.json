@@ -137,15 +137,29 @@
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "{{baseUrl}}/sections",
+              "raw": "{{baseUrl}}/sections?city={{cityId}}",
               "host": [
                 "{{baseUrl}}"
               ],
               "path": [
                 "sections"
+              ],
+              "query": [
+                {
+                  "key": "city",
+                  "value": "{{cityId}}",
+                  "description": "Optional. Returns sections for this city plus sections with no city.",
+                  "disabled": true
+                },
+                {
+                  "key": "region",
+                  "value": "<REGION_ID>",
+                  "description": "Optional. Returns sections for this region plus sections with no region.",
+                  "disabled": true
+                }
               ]
             },
-            "description": "Returns the main sections such as Stay & Accommodation and Entertainment & Trips. Each section includes its nested categories."
+            "description": "Returns the main sections such as Stay & Accommodation and Entertainment & Trips. Each section includes its nested categories. Optional city/cityId and region/regionId keep sections targeted to that place plus sections with no city or region."
           },
           "event": [
             {
@@ -365,7 +379,7 @@
                 }
               ]
             },
-            "description": "Home flash sale. Returns only advertisements an admin marked as flash sale. Each item includes up to 3 image URLs, discountPercent, priceBefore, and priceAfter."
+            "description": "Home flash sale. Returns only advertisements an admin marked as flash sale. Optional city/region filters by flashSaleCity and flashSaleRegion. A deal with no flashSaleCity or flashSaleRegion appears in every city. Each item includes up to 3 image URLs, discountPercent, priceBefore, and priceAfter."
           }
         }
       ]

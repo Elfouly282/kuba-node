@@ -9,6 +9,7 @@ const { applyActiveListFilter, parseActiveBody, shouldHideInactive, isInactiveDo
 const { firstQueryId } = require('../../../utils/queryId');
 const { ensureDefaultSections } = require('../../sections/sectionService');
 const { resolveSectionId } = require('../../sections/controllers/sectionController');
+const { applyPlaceFilter, placeConditions, resolvePlaceQuery } = require('../../../utils/placeFilter');
 
 const formatSectionRef = (section, req) => {
     if (!section) return null;
@@ -48,6 +49,23 @@ const applySectionFilter = async (filter, req) => {
     return filter;
 };
 
+const applyPlaceSectionFilter = async (filter, req) => {
+    const place = await resolvePlaceQuery(req);
+    if (!place.cityId && !place.regionId) return filter;
+
+    const sectionFilter = {};
+    applyPlaceFilter(sectionFilter, placeConditions(place));
+    const visibleIds = await Section.find(sectionFilter).distinct('_id');
+    filter.$and = [...(filter.$and || []), {
+        $or: [
+            { section: { $in: visibleIds } },
+            { section: null },
+            { section: { $exists: false } },
+        ],
+    }];
+    return filter;
+};
+
 const hideInactiveSectionCategories = async (filter, req) => {
     if (!shouldHideInactive(req)) return filter;
     const inactiveSections = await Section.find({ active: false }).select('_id');
@@ -77,9 +95,10 @@ exports.getAll = async (req, res, next) => {
         applyActiveListFilter(filter, req);
         await applySectionFilter(filter, req);
         await hideInactiveSectionCategories(filter, req);
+        await applyPlaceSectionFilter(filter, req);
 
         const rawCategories = await Category.find(filter)
-            .populate('section', 'name nameAr image active order')
+            .populate('section', 'name nameAr image active order city region')
             .sort({ createdAt: -1 });
         const categories = rawCategories.map((category) => formatCategory(category, req));
 

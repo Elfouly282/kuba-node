@@ -665,6 +665,16 @@ exports.update = async (req, res, next) => {
     if (req.body.isFlashSale !== undefined) {
         advertisement.isFlashSale = req.body.isFlashSale === true || req.body.isFlashSale === 'true';
     }
+    if (req.body.flashSaleCity !== undefined) {
+        advertisement.flashSaleCity = mongoose.Types.ObjectId.isValid(req.body.flashSaleCity) ? req.body.flashSaleCity : null;
+    }
+    if (req.body.flashSaleRegion !== undefined) {
+        advertisement.flashSaleRegion = mongoose.Types.ObjectId.isValid(req.body.flashSaleRegion) ? req.body.flashSaleRegion : null;
+        if (advertisement.flashSaleRegion && !advertisement.flashSaleCity) {
+            const flashRegion = await Region.findById(advertisement.flashSaleRegion);
+            if (flashRegion?.city) advertisement.flashSaleCity = flashRegion.city;
+        }
+    }
 
     if (req.body.tickets !== undefined) {
         const incomingCurrency = req.body['pricing.currency'] || req.body.pricing?.currency || req.body.currency || 'USD';

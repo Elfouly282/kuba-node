@@ -14,6 +14,8 @@ const { firstQueryId } = require('../../../utils/queryId');
 const { applyActiveListFilter, shouldHideInactive, isInactiveDoc } = require('../../../utils/activeFilter');
 const { queryBanners } = require('../../banners/controllers/bannerController');
 const { formatBannerLink } = require('../../banners/bannerLink');
+const { applyPlaceFilter, placeConditions } = require('../../../utils/placeFilter');
+const Section = require('../../sections/models/sectionModel');
 
 const parsePoints = (raw) => {
     if (!raw) return [];
@@ -282,8 +284,18 @@ exports.getCityData = async (req, res, next) => {
     applyActiveListFilter(categoryFilter, req);
     const { ensureDefaultSections } = require('../../sections/sectionService');
     await ensureDefaultSections();
+    const sectionFilter = {};
+    applyPlaceFilter(sectionFilter, placeConditions({ cityId }));
+    const visibleSectionIds = await Section.find(sectionFilter).distinct('_id');
+    categoryFilter.$and = [...(categoryFilter.$and || []), {
+        $or: [
+            { section: { $in: visibleSectionIds } },
+            { section: null },
+            { section: { $exists: false } },
+        ],
+    }];
     const rawCategories = await Category.find(categoryFilter)
-        .populate('section', 'name nameAr image active order')
+        .populate('section', 'name nameAr image active order city region')
         .sort({ createdAt: -1 });
     const chalets = rawChalets.map(formatAdvertisement);
     const advertisements = rawAdvertisements.map(formatAdvertisement);

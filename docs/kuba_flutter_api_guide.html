@@ -822,7 +822,9 @@
       <ul style="margin-right: 20px; line-height: 1.8;">
         <li>البانرات: <span class="badge badge-get">GET</span> <code>/banners?city={cityId}&position=top</code></li>
         <li>ضغط البانر: <code>linkType=advertisement</code> يفتح <code>advertisementId</code>، <code>linkType=page</code> يفتح <code>targetPage</code> (مثل <code>all_services</code> أو <code>explore</code>)، و<code>linkType=none</code> أو <code>clickable=false</code> يعرض البانر بدون انتقال.</li>
-        <li>التصنيفات: <span class="badge badge-get">GET</span> <code>/categories</code></li>
+        <li>الأقسام: <span class="badge badge-get">GET</span> <code>/sections?city={cityId}</code> — القسم من غير مدينة يظهر في كل المدن، والقسم المربوط بمدينة يظهر فيها فقط</li>
+        <li>التصنيفات: <span class="badge badge-get">GET</span> <code>/categories?city={cityId}</code></li>
+        <li>عروض الفلاش: <span class="badge badge-get">GET</span> <code>/flashsale?city={cityId}</code> — العرض من غير مدينة يظهر للكل</li>
         <li>المناطق: <span class="badge badge-get">GET</span> <code>/regions?city={cityId}</code></li>
         <li>أبرز العقارات: <span class="badge badge-get">GET</span> <code>/advertisements?city={cityId}&limit=10</code></li>
       </ul>

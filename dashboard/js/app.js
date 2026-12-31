@@ -1250,6 +1250,7 @@ function loadCurrentTab() {
     } else if (state.currentTab === 'payment-methods') {
         loadPaymentMethods();
     } else if (state.currentTab === 'categories') {
+        if (!state.cities?.length) loadCitiesAndRegions();
         loadCategories();
     } else if (state.currentTab === 'banners') {
         loadBannersTab();
@@ -2921,12 +2922,13 @@ function renderCategories() {
         const title = fieldText(section) || section.name || 'قسم';
         const secondary = state.lang === 'ar' ? (section.nameEn || '') : (section.nameAr || '');
         const isActive = section.active !== false;
+        const placeText = placeLabel(section.city, section.region);
         return `
             <section class="category-section-block${isActive ? '' : ' is-inactive'}">
                 <div class="category-section-head">
                     <div>
                         <div class="category-section-title">${escapeHtmlText(title)}</div>
-                        <div class="category-section-meta">${items.length} تصنيف${secondary && secondary !== title ? ` · ${escapeHtmlText(secondary)}` : ''}</div>
+                        <div class="category-section-meta">${items.length} تصنيف${secondary && secondary !== title ? ` · ${escapeHtmlText(secondary)}` : ''} · ${escapeHtmlText(placeText)}</div>
                     </div>
                     <div class="category-section-actions">
                         <label class="ad-card-status-row" title="تفعيل أو إيقاف القسم">
@@ -3108,6 +3110,11 @@ function openAddSectionModal() {
     document.getElementById('section-modal-order').value = String((state.sections?.length || 0) + 1);
     const activeInput = document.getElementById('section-modal-active');
     if (activeInput) activeInput.checked = true;
+    populateLocationSelects();
+    const citySelect = document.getElementById('section-modal-city-select');
+    const regionSelect = document.getElementById('section-modal-region-select');
+    if (citySelect) citySelect.value = '';
+    if (regionSelect) regionSelect.value = '';
     document.getElementById('section-modal').classList.add('active');
 }
 
@@ -3132,6 +3139,15 @@ async function openEditSectionModal(sectionId) {
     const activeInput = document.getElementById('section-modal-active');
     if (activeInput) activeInput.checked = section.active !== false;
 
+    populateLocationSelects();
+    const citySelect = document.getElementById('section-modal-city-select');
+    if (citySelect) {
+        citySelect.value = placeIdOf(section.city);
+        onSectionModalCityChange();
+    }
+    const regionSelect = document.getElementById('section-modal-region-select');
+    if (regionSelect) regionSelect.value = placeIdOf(section.region);
+
     document.getElementById('section-modal').classList.add('active');
 }
 
@@ -3144,6 +3160,8 @@ async function handleSectionFormSubmit(e) {
     const imageUrl = document.getElementById('section-modal-image-url').value.trim();
     const active = document.getElementById('section-modal-active')?.checked !== false;
     const order = Number(document.getElementById('section-modal-order')?.value || 0);
+    const city = document.getElementById('section-modal-city-select')?.value || '';
+    const region = document.getElementById('section-modal-region-select')?.value || '';
 
     let payload;
     if (imageFile) {
@@ -3153,12 +3171,16 @@ async function handleSectionFormSubmit(e) {
         payload.append('image', imageFile);
         payload.append('active', active);
         payload.append('order', order);
+        payload.append('city', city);
+        payload.append('region', region);
     } else {
         payload = JSON.stringify({
             name,
             nameAr,
             active,
             order,
+            city: city || null,
+            region: region || null,
             ...(imageUrl ? { image: imageUrl } : {}),
         });
     }
@@ -3590,13 +3612,26 @@ async function loadFlashSaleTab() {
         const [flashRes, adsRes] = await Promise.all([
             apiFetch('/api/v1/admin/flashsale?limit=0'),
             apiFetch('/api/v1/admin/advertisements?limit=0'),
+            state.cities?.length ? Promise.resolve() : loadCitiesAndRegions(),
         ]);
         state.flashsale = flashRes.data?.flashsale || [];
         state.advertisements = adsRes.data?.advertisements || state.advertisements;
+        populateLocationSelects();
         renderFlashSale(flashRes.total);
     } catch (err) {
         console.error('Error loading flash sale:', err);
     }
+}
+
+function prefillFlashSalePlaceFromAd() {
+    const adId = document.getElementById('flashsale-ad-select')?.value;
+    const ad = state.advertisements.find((item) => String(item.id || item._id) === String(adId));
+    const citySelect = document.getElementById('flashsale-city-select');
+    const regionSelect = document.getElementById('flashsale-region-select');
+    if (!citySelect || !regionSelect) return;
+    citySelect.value = ad ? placeIdOf(ad.city) : '';
+    onFlashSaleCityChange();
+    regionSelect.value = ad ? placeIdOf(ad.region) : '';
 }
 
 function populateFlashSaleSelect() {
@@ -3626,7 +3661,11 @@ async function addFlashSaleAd() {
     try {
         await apiFetch(`/api/v1/admin/advertisements/${adId}`, {
             method: 'PATCH',
-            body: JSON.stringify({ isFlashSale: true }),
+            body: JSON.stringify({
+                isFlashSale: true,
+                flashSaleCity: document.getElementById('flashsale-city-select')?.value || null,
+                flashSaleRegion: document.getElementById('flashsale-region-select')?.value || null,
+            }),
         });
         showToast('تمت إضافة الإعلان لعروض الفلاش', 'success');
         loadFlashSaleTab();
@@ -3673,6 +3712,19 @@ function renderFlashSale(total) {
         const cols = images.length <= 1 ? 1 : images.length;
         const cityName = deal.city && typeof deal.city === 'object' ? deal.city.name : '';
         const regionName = deal.region && typeof deal.region === 'object' ? deal.region.name : '';
+        const targetCityId = placeIdOf(deal.flashSaleCity);
+        const targetRegionId = placeIdOf(deal.flashSaleRegion);
+        const targetLabel = placeLabel(deal.flashSaleCity, deal.flashSaleRegion);
+        const cityOptions = `<option value="">-- عام لكل المدن --</option>` + state.cities.map((c) => {
+            const id = c.id || c._id;
+            return `<option value="${id}" ${String(id) === String(targetCityId) ? 'selected' : ''}>${c.name}</option>`;
+        }).join('');
+        const regionOptions = `<option value="">-- كل المناطق --</option>` + state.regions
+            .filter((r) => !targetCityId || String(r.city?._id || r.city?.id || r.city) === String(targetCityId))
+            .map((r) => {
+                const id = r.id || r._id;
+                return `<option value="${id}" ${String(id) === String(targetRegionId) ? 'selected' : ''}>${r.name}</option>`;
+            }).join('');
         const unit = unitLabels[deal.pricingUnit] || '';
         const hasDiscount = Number(deal.discountPercent) > 0 && Number(deal.priceBefore) > Number(deal.priceAfter);
         const thumbs = images.length
@@ -3699,6 +3751,11 @@ function renderFlashSale(total) {
                             ${[cityName, regionName, deal.location].filter(Boolean).join(' · ')}
                         </div>
                     ` : ''}
+                    <div class="mt-2 text-[11px] text-slate-600">يظهر في: ${targetLabel}</div>
+                    <div class="kuba-form-grid kuba-form-grid-2 mt-2">
+                        <select class="form-select text-xs" onchange="updateFlashSalePlace('${deal.id}', this.value, '')">${cityOptions}</select>
+                        <select class="form-select text-xs" onchange="updateFlashSalePlace('${deal.id}', '${targetCityId}', this.value)">${regionOptions}</select>
+                    </div>
                 </div>
                 <div class="flex items-center justify-end gap-1.5 pt-3 mt-3 border-t border-slate-100">
                     <button onclick="openFlashSaleAd('${deal.id}')" class="btn-secondary text-xs">
@@ -3711,6 +3768,20 @@ function renderFlashSale(total) {
             </div>
         `;
     }).join('');
+}
+
+async function updateFlashSalePlace(adId, cityId, regionId) {
+    try {
+        await apiFetch(`/api/v1/admin/advertisements/${adId}`, {
+            method: 'PATCH',
+            body: JSON.stringify({
+                flashSaleCity: cityId || null,
+                flashSaleRegion: regionId || null,
+            }),
+        });
+        showToast('تم تحديث مكان ظهور عرض الفلاش', 'success');
+        loadFlashSaleTab();
+    } catch (err) {}
 }
 
 async function openFlashSaleAd(adId) {
@@ -5095,6 +5166,61 @@ function populateLocationSelects() {
             bannerModalRegion.value = curVal;
         }
     }
+
+    fillPlaceSelects('section-modal-city-select', 'section-modal-region-select');
+    fillPlaceSelects('flashsale-city-select', 'flashsale-region-select');
+}
+
+function fillPlaceSelects(citySelectId, regionSelectId) {
+    const citySelect = document.getElementById(citySelectId);
+    const regionSelect = document.getElementById(regionSelectId);
+    if (citySelect) {
+        const curVal = citySelect.value;
+        citySelect.innerHTML = '<option value="">-- عام لكل المدن --</option>' + state.cities.map((c) => {
+            const id = c.id || c._id;
+            return `<option value="${id}">${c.name}</option>`;
+        }).join('');
+        if (curVal) citySelect.value = curVal;
+    }
+    if (regionSelect) {
+        const curCityId = citySelect?.value || '';
+        const curVal = regionSelect.value;
+        const filtered = curCityId
+            ? state.regions.filter((r) => (r.city?._id || r.city?.id || r.city) === curCityId)
+            : state.regions;
+        regionSelect.innerHTML = '<option value="">-- كل المناطق --</option>' + filtered.map((r) => {
+            const id = r.id || r._id;
+            return `<option value="${id}">${r.name}</option>`;
+        }).join('');
+        if (curVal && filtered.some((r) => (r.id || r._id) === curVal)) {
+            regionSelect.value = curVal;
+        }
+    }
+}
+
+function onSectionModalCityChange() {
+    fillPlaceSelects('section-modal-city-select', 'section-modal-region-select');
+    const regionSelect = document.getElementById('section-modal-region-select');
+    if (regionSelect) regionSelect.value = '';
+}
+
+function onFlashSaleCityChange() {
+    fillPlaceSelects('flashsale-city-select', 'flashsale-region-select');
+    const regionSelect = document.getElementById('flashsale-region-select');
+    if (regionSelect) regionSelect.value = '';
+}
+
+function placeIdOf(value) {
+    if (!value) return '';
+    if (typeof value === 'object') return String(value.id || value._id || '');
+    return String(value);
+}
+
+function placeLabel(city, region) {
+    const cityName = city && typeof city === 'object' ? (city.name || city.nameAr || '') : '';
+    const regionName = region && typeof region === 'object' ? (region.name || region.nameAr || '') : '';
+    if (!cityName && !regionName) return 'عام لكل المدن';
+    return [cityName, regionName].filter(Boolean).join(' · ');
 }
 
 function populateRegionSelects() {

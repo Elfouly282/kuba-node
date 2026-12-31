@@ -8,6 +8,13 @@ const { presentTexts, readPair } = require('../../../../utils/localize');
 const { applyActiveListFilter, parseActiveBody, shouldHideInactive, isInactiveDoc } = require('../../../utils/activeFilter');
 const { firstQueryId } = require('../../../utils/queryId');
 const { ensureDefaultSections } = require('../sectionService');
+const {
+    applyPlaceFilter,
+    placeConditions,
+    resolvePlaceQuery,
+    formatPlaceRef,
+    resolvePlaceFields,
+} = require('../../../utils/placeFilter');
 
 const formatCategory = (doc, req) => {
     if (!doc) return null;
@@ -31,6 +38,8 @@ const formatSection = (doc, req, { includeCategories = true } = {}) => {
         obj.categoriesCount = Array.isArray(obj.categories) ? obj.categories.length : 0;
         if (!includeCategories) delete obj.categories;
     }
+    obj.city = formatPlaceRef(obj.city);
+    obj.region = formatPlaceRef(obj.region);
     presentTexts(obj, ['name'], req);
     return obj;
 };
@@ -53,7 +62,7 @@ const loadSectionCategories = async (sectionIds, req) => {
     return grouped;
 };
 
-exports.getAll = async (req, res) => {
+exports.getAll = async (req, res, next) => {
     if (mongoose.connection.readyState !== 1) {
         return SuccessResponse.ok(res, {
             results: 0,
@@ -66,7 +75,16 @@ exports.getAll = async (req, res) => {
 
     const filter = {};
     applyActiveListFilter(filter, req);
-    const rawSections = await Section.find(filter).sort({ order: 1, createdAt: 1 });
+    try {
+        const place = await resolvePlaceQuery(req);
+        applyPlaceFilter(filter, placeConditions(place));
+    } catch (err) {
+        return next(err);
+    }
+    const rawSections = await Section.find(filter)
+        .populate('city', 'name nameAr')
+        .populate('region', 'name nameAr')
+        .sort({ order: 1, createdAt: 1 });
     const grouped = await loadSectionCategories(rawSections.map((section) => section._id), req);
 
     const sections = rawSections.map((section) => {
@@ -90,7 +108,9 @@ exports.getOne = async (req, res, next) => {
 
     await ensureDefaultSections();
 
-    const section = await Section.findById(req.params.id);
+    const section = await Section.findById(req.params.id)
+        .populate('city', 'name nameAr')
+        .populate('region', 'name nameAr');
     if (!section || (shouldHideInactive(req) && isInactiveDoc(section))) {
         return next(new APIError('errors.sectionNotFound', 404));
     }
@@ -118,17 +138,30 @@ exports.create = async (req, res, next) => {
         image = getRelativeImagePath(String(req.body.image).trim());
     }
 
+    let place;
+    try {
+        place = await resolvePlaceFields(req.body);
+    } catch (err) {
+        return next(err);
+    }
+
     const section = await Section.create({
         name,
         nameAr,
         image,
         order: req.body.order !== undefined ? Number(req.body.order) : 0,
         active: parseActiveBody(req.body.active, true),
+        city: place.city,
+        region: place.region,
     });
+
+    const populated = await Section.findById(section._id)
+        .populate('city', 'name nameAr')
+        .populate('region', 'name nameAr');
 
     SuccessResponse.created(res, {
         message: req.t ? req.t('messages.sectionCreated') : 'Section created successfully.',
-        data: { section: formatSection(section, req, { includeCategories: false }) },
+        data: { section: formatSection(populated, req, { includeCategories: false }) },
     });
 };
 
@@ -177,11 +210,28 @@ exports.update = async (req, res, next) => {
         section.order = Number(req.body.order) || 0;
     }
 
+    if (req.body.city !== undefined || req.body.region !== undefined) {
+        try {
+            const place = await resolvePlaceFields(req.body, {
+                city: section.city,
+                region: section.region,
+            });
+            section.city = place.city;
+            section.region = place.region;
+        } catch (err) {
+            return next(err);
+        }
+    }
+
     await section.save();
+
+    const populated = await Section.findById(section._id)
+        .populate('city', 'name nameAr')
+        .populate('region', 'name nameAr');
 
     SuccessResponse.ok(res, {
         message: req.t ? req.t('messages.sectionUpdated') : 'Section updated successfully.',
-        data: { section: formatSection(section, req, { includeCategories: false }) },
+        data: { section: formatSection(populated, req, { includeCategories: false }) },
     });
 };
 
