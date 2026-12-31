@@ -37,11 +37,12 @@ const protect = async (req, _res, next) => {
         const userId = decompressId(decoded.id);
         let user = null;
         if (mongoose.Types.ObjectId.isValid(userId) && String(userId) !== '660000000000000000000001') {
-            user = await User.findById(userId).select('+active').populate('city', 'name nameAr image').populate('region', 'name nameAr');
+            user = await User.findById(userId).select('+active').populate('country', 'name nameAr code image').populate('city', 'name nameAr image').populate('region', 'name nameAr');
         }
         if (!user && decoded.role === 'admin' && decoded.email) {
             user = await User.findOne({ email: String(decoded.email).toLowerCase().trim() })
                 .select('+active')
+                .populate('country', 'name nameAr code image')
                 .populate('city', 'name nameAr image')
                 .populate('region', 'name nameAr');
         }
@@ -69,6 +70,7 @@ const protect = async (req, _res, next) => {
         let user = await User.findOne({ firebaseUid: decoded.uid })
             .setOptions({ includeInactive: true })
             .select('+active')
+            .populate('country', 'name nameAr code image')
             .populate('city', 'name nameAr image')
             .populate('region', 'name nameAr');
 
@@ -87,7 +89,7 @@ const protect = async (req, _res, next) => {
                     name: fbUser.displayName,
                     picture: fbUser.photoURL,
                 }, null, provider);
-                user = await User.findById(saved._id).populate('city', 'name nameAr image').populate('region', 'name nameAr');
+                user = await User.findById(saved._id).populate('country', 'name nameAr code image').populate('city', 'name nameAr image').populate('region', 'name nameAr');
             } catch (err) {
                 if (err instanceof APIError) return next(err);
                 return next(new APIError('errors.invalidToken', 401));

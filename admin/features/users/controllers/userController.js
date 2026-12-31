@@ -3,6 +3,7 @@ const User = require('../../../../src/features/auth/models/userModel');
 const OnboardingScreen = require('../../../../src/features/onboarding/models/onboardingScreenModel');
 const Category = require('../../../../src/features/categories/models/categoryModel');
 const Banner = require('../../../../src/features/banners/models/bannerModel');
+const Country = require('../../../../src/features/countries/models/countryModel');
 const City = require('../../../../src/features/cities/models/cityModel');
 const Region = require('../../../../src/features/regions/models/regionModel');
 const Advertisement = require('../../../../src/features/advertisements/models/advertisementModel');
@@ -94,6 +95,7 @@ exports.getUserStats = async (_req, res, next) => {
                     totalCategories: 0,
                     totalBanners: 0,
                     totalFlashSale: 0,
+                    totalCountries: 0,
                     totalCities: 0,
                     totalRegions: 0,
                     totalAdvertisements: 0,
@@ -119,6 +121,7 @@ exports.getUserStats = async (_req, res, next) => {
             totalCategories,
             totalBanners,
             totalFlashSale,
+            totalCountries,
             totalCities,
             totalRegions,
             totalAdvertisements,
@@ -137,6 +140,7 @@ exports.getUserStats = async (_req, res, next) => {
             Category.countDocuments(),
             Banner.countDocuments(),
             countFlashSales(),
+            Country.countDocuments(),
             City.countDocuments(),
             Region.countDocuments(),
             Advertisement.countDocuments(),
@@ -258,6 +262,7 @@ exports.getUserStats = async (_req, res, next) => {
                 totalCategories,
                 totalBanners,
                 totalFlashSale: totalFlashSale || 0,
+                totalCountries: totalCountries || 0,
                 totalCities: totalCities || 0,
                 totalRegions,
                 totalAdvertisements,

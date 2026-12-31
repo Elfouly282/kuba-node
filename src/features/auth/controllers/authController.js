@@ -6,7 +6,9 @@ const User = require('../models/userModel');
 const Advertisement = require('../../advertisements/models/advertisementModel');
 const Booking = require('../../bookings/models/bookingModel');
 const City = require('../../cities/models/cityModel');
+const Country = require('../../countries/models/countryModel');
 const Region = require('../../regions/models/regionModel');
+const { ensureDefaultCountry } = require('../../countries/countryService');
 const OwnerRegistrationRequest = require('../../owner-requests/models/ownerRegistrationRequestModel');
 const Notification = require('../../notifications/models/notificationModel');
 const Review = require('../../reviews/models/reviewModel');
@@ -165,19 +167,61 @@ exports.login = async (req, res, next) => {
     });
 };
 
+exports.selectCountry = async (req, res, next) => {
+    const countryId = req.body.countryId || req.body.country;
+    if (!countryId) return next(new APIError('validation.countryRequired', 400));
+    if (!mongoose.Types.ObjectId.isValid(countryId)) return next(new APIError('errors.invalidCountryId', 400));
+
+    await ensureDefaultCountry();
+    const country = await Country.findById(countryId);
+    if (!country) return next(new APIError('errors.countryNotFound', 404));
+
+    const updateObj = { country: country._id };
+    if (req.user.city) {
+        const currentCity = await City.findById(req.user.city._id || req.user.city).select('country');
+        if (!currentCity || String(currentCity.country || '') !== String(country._id)) {
+            updateObj.city = null;
+            updateObj.region = null;
+        }
+    }
+
+    const user = await User.findByIdAndUpdate(
+        req.user._id,
+        updateObj,
+        { new: true }
+    ).populate('country', 'name nameAr code image').populate('city', 'name nameAr image').populate('region', 'name nameAr');
+
+    if (!user) return next(new APIError('errors.userNotFound', 404));
+
+    SuccessResponse.ok(res, {
+        message: req.t('messages.countrySelected'),
+        data: { user: clean(user) },
+    });
+};
+
 exports.selectCity = async (req, res, next) => {
     const cityId = req.body.cityId || req.body.city;
     if (!cityId) return next(new APIError('validation.cityRequired', 400));
     if (!mongoose.Types.ObjectId.isValid(cityId)) return next(new APIError('errors.invalidCityId', 400));
 
+    await ensureDefaultCountry();
     const city = await City.findById(cityId);
     if (!city) return next(new APIError('errors.cityNotFound', 404));
 
+    const updateObj = { city: city._id };
+    if (city.country) updateObj.country = city.country;
+    if (req.user.region) {
+        const currentRegion = await Region.findById(req.user.region._id || req.user.region).select('city');
+        if (!currentRegion || String(currentRegion.city || '') !== String(city._id)) {
+            updateObj.region = null;
+        }
+    }
+
     const user = await User.findByIdAndUpdate(
         req.user._id,
-        { city: city._id },
+        updateObj,
         { new: true }
-    ).populate('city', 'name nameAr image').populate('region', 'name nameAr');
+    ).populate('country', 'name nameAr code image').populate('city', 'name nameAr image').populate('region', 'name nameAr');
 
     if (!user) return next(new APIError('errors.userNotFound', 404));
 
@@ -197,11 +241,16 @@ exports.selectRegion = async (req, res, next) => {
 
     if (region) {
         updateObj.region = region._id;
-        if (region.city) updateObj.city = region.city;
+        if (region.city) {
+            updateObj.city = region.city;
+            const city = await City.findById(region.city).select('country');
+            if (city?.country) updateObj.country = city.country;
+        }
     } else {
         const city = await City.findById(regionId);
         if (city) {
             updateObj.city = city._id;
+            if (city.country) updateObj.country = city.country;
         } else {
             return next(new APIError('errors.regionNotFound', 404));
         }
@@ -211,7 +260,7 @@ exports.selectRegion = async (req, res, next) => {
         req.user._id,
         updateObj,
         { new: true }
-    ).populate('city', 'name nameAr image').populate('region', 'name nameAr');
+    ).populate('country', 'name nameAr code image').populate('city', 'name nameAr image').populate('region', 'name nameAr');
 
     if (!user) return next(new APIError('errors.userNotFound', 404));
 
@@ -571,7 +620,7 @@ const socialLogin = (provider) => async (req, res, next) => {
             provider
         );
         const fcmTokenLinked = await linkFcmToken(saved._id, req.body);
-        const user = await User.findById(saved._id).populate('city', 'name nameAr image').populate('region', 'name nameAr');
+        const user = await User.findById(saved._id).populate('country', 'name nameAr code image').populate('city', 'name nameAr image').populate('region', 'name nameAr');
         const chosen = normalizeLocale(req.headers.lang || req.headers['x-lang']);
         if ((chosen === 'ar' || chosen === 'en') && user && user.language !== chosen) {
             user.language = chosen;

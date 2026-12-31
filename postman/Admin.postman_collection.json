@@ -54,6 +54,11 @@
       "type": "string"
     },
     {
+      "key": "countryId",
+      "value": "",
+      "type": "string"
+    },
+    {
       "key": "cityId",
       "value": "",
       "type": "string"
@@ -1425,6 +1430,18 @@
                   "key": "image",
                   "type": "file",
                   "src": []
+                },
+                {
+                  "key": "city",
+                  "value": "",
+                  "type": "text",
+                  "description": "Optional city id. Empty means all cities."
+                },
+                {
+                  "key": "region",
+                  "value": "",
+                  "type": "text",
+                  "description": "Optional region id. Empty means all regions."
                 }
               ]
             }
@@ -1457,10 +1474,10 @@
                 }
               ]
             },
-            "description": "",
+            "description": "city و region اختياريان. null أو فاضي يعني القسم يظهر في كل المدن.",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"nameAr\": \"السكن والإقامة\",\n  \"active\": true\n}",
+              "raw": "{\n  \"nameAr\": \"السكن والإقامة\",\n  \"active\": true,\n  \"city\": \"{{cityId}}\",\n  \"region\": null\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -1680,6 +1697,194 @@
       ]
     },
     {
+      "name": "Countries",
+      "description": "الدول فوق المدن. الكتابة requireAdmin. حذف الدولة ممنوع لو فيها مدن.",
+      "item": [
+        {
+          "name": "List Countries",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/admin/countries",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "countries"
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const res = pm.response.json();",
+                  "const list = res.data && (res.data.countries || res.data);",
+                  "const first = Array.isArray(list) ? list[0] : null;",
+                  "if (first) {",
+                  "  const id = first.id || first._id;",
+                  "  if (id && !pm.collectionVariables.get(\"countryId\")) pm.collectionVariables.set(\"countryId\", String(id));",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Get Country",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/admin/countries/:id",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "countries",
+                ":id"
+              ],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "{{countryId}}"
+                }
+              ]
+            },
+            "description": ""
+          }
+        },
+        {
+          "name": "Get Country Cities",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/admin/countries/:id/cities",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "countries",
+                ":id",
+                "cities"
+              ],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "{{countryId}}"
+                }
+              ]
+            },
+            "description": ""
+          }
+        },
+        {
+          "name": "Create Country",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/admin/countries",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "countries"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Saudi Arabia\",\n  \"nameAr\": \"السعودية\",\n  \"code\": \"SA\",\n  \"order\": 1,\n  \"active\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "الصورة اختيارية. الاسم مطلوب."
+          }
+        },
+        {
+          "name": "Update Country",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/admin/countries/:id",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "countries",
+                ":id"
+              ],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "{{countryId}}"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nameAr\": \"مصر\",\n  \"active\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        {
+          "name": "Delete Country",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/admin/countries/:id",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "countries",
+                ":id"
+              ],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "{{countryId}}"
+                }
+              ]
+            },
+            "description": "Fails if the country still has cities."
+          }
+        }
+      ]
+    },
+    {
       "name": "Cities",
       "description": "المدن ونطاقها. الكتابة requireAdmin.",
       "item": [
@@ -1815,10 +2020,10 @@
                 "cities"
               ]
             },
-            "description": "points مصفوفة { latitude, longitude }. لو فيه ملف صورة استخدم form-data بنفس الحقول.",
+            "description": "country مطلوب للتوسعة برا مصر. لو اتساب فاضي السيرفر بيربط المدينة بمصر. points مصفوفة { latitude, longitude }. لو فيه ملف صورة استخدم form-data بنفس الحقول.",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"name\": \"سهل حشيش\",\n  \"order\": 0,\n  \"active\": true,\n  \"color\": \"#2D4F2E\",\n  \"points\": [\n    {\n      \"latitude\": 27.05,\n      \"longitude\": 33.85\n    },\n    {\n      \"latitude\": 27.08,\n      \"longitude\": 33.9\n    },\n    {\n      \"latitude\": 27.02,\n      \"longitude\": 33.93\n    }\n  ]\n}",
+              "raw": "{\n  \"name\": \"Sahl Hasheesh\",\n  \"nameAr\": \"سهل حشيش\",\n  \"country\": \"{{countryId}}\",\n  \"order\": 0,\n  \"active\": true,\n  \"color\": \"#2D4F2E\",\n  \"points\": [\n    {\n      \"latitude\": 27.05,\n      \"longitude\": 33.85\n    },\n    {\n      \"latitude\": 27.08,\n      \"longitude\": 33.9\n    },\n    {\n      \"latitude\": 27.02,\n      \"longitude\": 33.93\n    }\n  ]\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -2664,10 +2869,10 @@
                 }
               ]
             },
-            "description": "",
+            "description": "flashSaleCity و flashSaleRegion اختياريان. null يعني العرض يظهر في كل المدن.",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"isFlashSale\": true\n}",
+              "raw": "{\n  \"isFlashSale\": true,\n  \"flashSaleCity\": \"{{cityId}}\",\n  \"flashSaleRegion\": null\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -3282,7 +3487,7 @@
                 }
               ]
             },
-            "description": "",
+            "description": "linkType: advertisement | page | none. advertisementId مطلوب عند فتح إعلان. targetPage مطلوب عند فتح صفحة. none يعرض البانر بدون ضغط.",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"linkType\": \"advertisement\",\n  \"advertisementId\": \"{{advertisementId}}\",\n  \"position\": \"top\",\n  \"city\": \"{{cityId}}\",\n  \"region\": null\n}",
@@ -3376,10 +3581,10 @@
                 }
               ]
             },
-            "description": "",
+            "description": "flashSaleCity و flashSaleRegion اختياريان. null يعني العرض يظهر في كل المدن.",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"isFlashSale\": true\n}",
+              "raw": "{\n  \"isFlashSale\": true,\n  \"flashSaleCity\": \"{{cityId}}\",\n  \"flashSaleRegion\": null\n}",
               "options": {
                 "raw": {
                   "language": "json"

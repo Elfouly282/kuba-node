@@ -59,6 +59,11 @@ const userSchema = new mongoose.Schema(
             enum: ['ar', 'en'],
             default: 'ar',
         },
+        country: {
+            type: mongoose.Schema.Types.ObjectId,
+            ref: 'Country',
+            default: null,
+        },
         city: {
             type: mongoose.Schema.Types.ObjectId,
             ref: 'City',

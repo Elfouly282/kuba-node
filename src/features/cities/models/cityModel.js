@@ -10,7 +10,12 @@ const citySchema = new mongoose.Schema(
             trim: true,
             minlength: [2, 'validation.nameTooShort'],
             maxlength: [100, 'validation.nameTooLong'],
-            unique: true,
+        },
+        country: {
+            type: mongoose.Schema.Types.ObjectId,
+            ref: 'Country',
+            default: null,
+            index: true,
         },
         nameAr: {
             type: String,
@@ -92,6 +97,8 @@ citySchema.virtual('regions', {
     localField: '_id',
     foreignField: 'city',
 });
+
+citySchema.index({ country: 1, name: 1 }, { unique: true });
 
 citySchema.pre('save', function (next) {
     const zone = buildZoneGeometry(this.points);

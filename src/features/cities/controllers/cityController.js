@@ -1,6 +1,8 @@
 const mongoose = require('mongoose');
 const City = require('../models/cityModel');
+const Country = require('../../countries/models/countryModel');
 const Region = require('../../regions/models/regionModel');
+const { ensureDefaultCountry, resolveCountryId } = require('../../countries/countryService');
 const Banner = require('../../banners/models/bannerModel');
 const Advertisement = require('../../advertisements/models/advertisementModel');
 const Category = require('../../categories/models/categoryModel');
@@ -73,7 +75,47 @@ const formatCity = (doc, regionsCount = 0) => {
     obj.points = Array.isArray(obj.points) ? obj.points : [];
     obj.color = obj.color || '#2D4F2E';
     obj.regionsCount = regionsCount !== undefined ? regionsCount : (Array.isArray(obj.regions) ? obj.regions.length : 0);
+    if (obj.country && typeof obj.country === 'object') {
+        if (obj.country.image) obj.country.image = getImageUrl(obj.country.image);
+        obj.country.id = obj.country.id || obj.country._id;
+    }
     return obj;
+};
+
+const cityIsHidden = (req, city) => {
+    if (!shouldHideInactive(req) || !city) return false;
+    if (isInactiveDoc(city)) return true;
+    return isInactiveDoc(city.country);
+};
+
+const applyCountryListFilter = async (filter, req) => {
+    const countryParam = req.query.country || req.query.countryId;
+    if (countryParam) {
+        if (!mongoose.Types.ObjectId.isValid(countryParam)) {
+            const err = new APIError('errors.invalidCountryId', 400);
+            throw err;
+        }
+        filter.country = countryParam;
+        if (shouldHideInactive(req)) {
+            const country = await Country.findById(countryParam).select('active');
+            if (!country || isInactiveDoc(country)) return false;
+        }
+        return true;
+    }
+
+    if (shouldHideInactive(req)) {
+        const inactiveCountryIds = await Country.find({ active: false }).distinct('_id');
+        if (inactiveCountryIds.length) {
+            filter.$and = [...(filter.$and || []), {
+                $or: [
+                    { country: { $nin: inactiveCountryIds } },
+                    { country: null },
+                    { country: { $exists: false } },
+                ],
+            }];
+        }
+    }
+    return true;
 };
 
 const formatRegion = (doc) => {
@@ -118,7 +160,7 @@ const formatAdvertisement = (doc) => {
     return obj;
 };
 
-exports.getAll = async (req, res) => {
+exports.getAll = async (req, res, next) => {
     if (mongoose.connection.readyState !== 1) {
         return SuccessResponse.ok(res, {
             results: 0,
@@ -127,10 +169,25 @@ exports.getAll = async (req, res) => {
         });
     }
 
+    await ensureDefaultCountry();
+
     const filter = {};
     applyActiveListFilter(filter, req);
+    try {
+        const visible = await applyCountryListFilter(filter, req);
+        if (!visible) {
+            return SuccessResponse.ok(res, {
+                results: 0,
+                data: { cities: [] },
+            });
+        }
+    } catch (err) {
+        return next(err);
+    }
 
-    const rawCities = await City.find(filter).sort({ order: 1, createdAt: -1 });
+    const rawCities = await City.find(filter)
+        .populate('country', 'name nameAr code image active')
+        .sort({ order: 1, createdAt: -1 });
 
     const regionCounts = await Region.aggregate([
         { $group: { _id: '$city', count: { $sum: 1 } } },
@@ -153,8 +210,10 @@ exports.getOne = async (req, res, next) => {
         return next(new APIError('errors.invalidCityId', 400));
     }
 
-    const city = await City.findById(req.params.id);
-    if (!city || (shouldHideInactive(req) && isInactiveDoc(city))) {
+    await ensureDefaultCountry();
+
+    const city = await City.findById(req.params.id).populate('country', 'name nameAr code image active');
+    if (!city || cityIsHidden(req, city)) {
         return next(new APIError('errors.cityNotFound', 404));
     }
 
@@ -175,8 +234,10 @@ exports.getCityRegions = async (req, res, next) => {
         return next(new APIError('errors.invalidCityId', 400));
     }
 
-    const city = await City.findById(req.params.id);
-    if (!city || (shouldHideInactive(req) && isInactiveDoc(city))) {
+    await ensureDefaultCountry();
+
+    const city = await City.findById(req.params.id).populate('country', 'name nameAr code image active');
+    if (!city || cityIsHidden(req, city)) {
         return next(new APIError('errors.cityNotFound', 404));
     }
 
@@ -210,8 +271,10 @@ exports.getCityData = async (req, res, next) => {
         return next(new APIError('errors.invalidCityId', 400));
     }
 
-    const city = await City.findById(cityId);
-    if (!city || (shouldHideInactive(req) && isInactiveDoc(city))) {
+    await ensureDefaultCountry();
+
+    const city = await City.findById(cityId).populate('country', 'name nameAr code image active');
+    if (!city || cityIsHidden(req, city)) {
         return next(new APIError('errors.cityNotFound', 404));
     }
 
@@ -344,9 +407,17 @@ exports.create = async (req, res, next) => {
     const points = parsePoints(req.body.points);
     const color = req.body.color ? req.body.color.trim() : '#2D4F2E';
 
+    let country;
+    try {
+        country = await resolveCountryId(req.body.country || req.body.countryId);
+    } catch (err) {
+        return next(err);
+    }
+
     const city = new City({
         name,
         nameAr,
+        country,
         image,
         active,
         order,
@@ -354,6 +425,7 @@ exports.create = async (req, res, next) => {
         color,
     });
     await city.save();
+    await city.populate('country', 'name nameAr code image active');
 
     if (points.length >= 3) {
         await syncAdvertisementsInCityZone(city);
@@ -397,6 +469,14 @@ exports.update = async (req, res, next) => {
         city.color = req.body.color.trim() || '#2D4F2E';
     }
 
+    if (req.body.country !== undefined || req.body.countryId !== undefined) {
+        try {
+            city.country = await resolveCountryId(req.body.country || req.body.countryId);
+        } catch (err) {
+            return next(err);
+        }
+    }
+
     if (req.body.points !== undefined) {
         city.points = parsePoints(req.body.points);
     }
@@ -413,6 +493,7 @@ exports.update = async (req, res, next) => {
     }
 
     await city.save();
+    await city.populate('country', 'name nameAr code image active');
 
     if (city.points && city.points.length >= 3) {
         await syncAdvertisementsInCityZone(city);

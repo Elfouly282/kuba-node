@@ -25,6 +25,12 @@
       "description": "Reset token — set automatically after verify-reset-otp"
     },
     {
+      "key": "countryId",
+      "value": "",
+      "type": "string",
+      "description": "Country ID"
+    },
+    {
       "key": "cityId",
       "value": "6ad616031ddbe497b5dd4416",
       "type": "string",
@@ -278,10 +284,22 @@
                   "value": "{{sectionId}}",
                   "description": "Optional. Filter categories by section id.",
                   "disabled": true
+                },
+                {
+                  "key": "city",
+                  "value": "{{cityId}}",
+                  "description": "Optional. Returns categories whose section is for this city, plus categories in sections with no city.",
+                  "disabled": true
+                },
+                {
+                  "key": "region",
+                  "value": "<REGION_ID>",
+                  "description": "Optional. Returns categories whose section is for this region, plus categories in sections with no region.",
+                  "disabled": true
                 }
               ]
             },
-            "description": "Returns all active categories with full image URLs. Each category includes its parent section. Optional query: section."
+            "description": "Returns all active categories with full image URLs. Each category includes its parent section. Optional query: section, city, region. A category follows its section place. Sections with no city or region appear in every city."
           },
           "event": [
             {
@@ -1045,6 +1063,42 @@
               ]
             },
             {
+              "name": "Select Country (Favorite Country)",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/auth/select-country",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "auth",
+                    "select-country"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"countryId\": \"{{countryId}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "description": "Saves the user's selected country. If the current city is outside that country, city and region are cleared."
+              }
+            },
+            {
               "name": "Select City (Favorite City)",
               "request": {
                 "method": "POST",
@@ -1183,6 +1237,95 @@
       ]
     },
     {
+      "name": "Countries",
+      "description": "Countries sit above cities. Each country contains cities, and each city contains regions. Use GET /countries then GET /countries/:id/cities or GET /cities?country=.",
+      "item": [
+        {
+          "name": "Get All Countries",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/countries",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "countries"
+              ]
+            },
+            "description": "Returns active countries with citiesCount. Existing cities are attached to Egypt automatically."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const res = pm.response.json();",
+                  "const list = res.data && (res.data.countries || res.data);",
+                  "const first = Array.isArray(list) ? list[0] : null;",
+                  "if (first) {",
+                  "  const id = first.id || first._id;",
+                  "  if (id) pm.collectionVariables.set(\"countryId\", String(id));",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Get One Country",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/countries/:id",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "countries",
+                ":id"
+              ],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "{{countryId}}"
+                }
+              ]
+            },
+            "description": "Returns the country and its cities."
+          }
+        },
+        {
+          "name": "Get Country Cities",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/countries/:id/cities",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "countries",
+                ":id",
+                "cities"
+              ],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "{{countryId}}"
+                }
+              ]
+            },
+            "description": "Returns cities that belong to this country."
+          }
+        }
+      ]
+    },
+    {
       "name": "Cities",
       "description": "Endpoints for managing and viewing main destination cities (e.g., Sahl Hasheesh, North Coast, Sharm El Sheikh). Each city can have polygon zone boundaries, center, and contains multiple sub-regions/areas.",
       "item": [
@@ -1200,6 +1343,12 @@
                 "cities"
               ],
               "query": [
+                {
+                  "key": "country",
+                  "value": "{{countryId}}",
+                  "description": "Filter cities by country ID",
+                  "disabled": true
+                },
                 {
                   "key": "active",
                   "value": "true",

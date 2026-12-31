@@ -560,19 +560,19 @@ const htmlContent = `<!DOCTYPE html>
       <div class="nav-card">
         <div class="nav-card-title"><span class="nav-card-num">1</span> شاشة البداية (Splash)</div>
         <p>فحص وجود التوكن المخزن محلياً.</p>
-        <div class="nav-card-next">➡️ إذا وجد توكن: <code>GET /auth/me</code> ثم للرئيسية<br>➡️ إذا لم يوجد: شاشات التعريف أو المدينة</div>
+        <div class="nav-card-next">➡️ إذا وجد توكن: <code>GET /auth/me</code> ثم للرئيسية<br>➡️ إذا لم يوجد: شاشات التعريف أو الدولة ثم المدينة</div>
       </div>
 
       <div class="nav-card">
         <div class="nav-card-title"><span class="nav-card-num">2</span> شاشات التعريف (Onboarding)</div>
         <p>استعراض مزايا التطبيق للزائر لأول مرة.</p>
-        <div class="nav-card-next">➡️ <code>GET /onboarding</code> ثم الانتقال لاختيار المدينة</div>
+        <div class="nav-card-next">➡️ <code>GET /onboarding</code> ثم الانتقال لاختيار الدولة</div>
       </div>
 
       <div class="nav-card">
-        <div class="nav-card-title"><span class="nav-card-num">3</span> اختيار المدينة (City Picker)</div>
-        <p>الساحل الشمالي، الجونة، القاهرة، شرم الشيخ...</p>
-        <div class="nav-card-next">➡️ <code>GET /cities</code> وحفظ المدينة في الـ State</div>
+        <div class="nav-card-title"><span class="nav-card-num">3</span> اختيار الدولة ثم المدينة</div>
+        <p>الدولة أولاً، ثم مدنها، ثم المناطق داخل المدينة.</p>
+        <div class="nav-card-next">➡️ <code>GET /countries</code> ثم <code>GET /cities?country=</code> وحفظ الاختيار في الـ State</div>
       </div>
 
       <div class="nav-card">
@@ -691,12 +691,13 @@ const htmlContent = `<!DOCTYPE html>
 
     <!-- STEP 3 -->
     <div class="flow-step">
-      <div class="flow-badge">الخطوة الثالثة — اختيار المدينة (City Selection Gate)</div>
-      <div class="flow-heading">تحديد وجهة العميل الرئيسية (الساحل، الجونة، القاهرة...)</div>
+      <div class="flow-badge">الخطوة الثالثة — اختيار الدولة ثم المدينة (Country & City Selection)</div>
+      <div class="flow-heading">تحديد الدولة أولاً، ثم المدينة داخلها، ثم المنطقة</div>
       <div class="flow-desc">
-        تطبيق Kuba قائم على المدن والمناطق السياحية الفاخرة. جميع الإعلانات والبانرات ترتبط بالمدينة المختارة.
+        تطبيق Kuba قائم على الدول والمدن والمناطق. كل دولة فيها مدن، وكل مدينة فيها مناطق. الإعلانات والبانرات ترتبط بالمدينة المختارة.
       </div>
-      <div><span class="badge badge-get">GET</span> <code>/cities?active=true</code> <span class="badge badge-public">عام</span></div>
+      <div><span class="badge badge-get">GET</span> <code>/countries?active=true</code> <span class="badge badge-public">عام</span></div>
+      <div style="margin-top: 8px;"><span class="badge badge-get">GET</span> <code>/cities?country={countryId}&active=true</code> <span class="badge badge-public">عام</span></div>
       <p style="margin-top: 10px;"><strong>الرد المتوقع:</strong></p>
       <pre><code>{
   "status": "success",
@@ -717,7 +718,8 @@ const htmlContent = `<!DOCTYPE html>
       <p>
         <strong>ما يفعله الفلاتر:</strong> يحفظ معرف المدينة <code>selectedCityId</code> في الـ Global State (Bloc / Riverpod / Provider) وفي الذاكرة المحلية، وإذا كان المستخدم مسجلاً دخوله يمكن مزامنتها مع حسابه عبر:
       </p>
-      <div><span class="badge badge-post">POST</span> <code>/auth/select-city</code> <span class="badge badge-auth">يحتاج توكن</span> (Body: <code>{"cityId": "..."}</code>)</div>
+      <div><span class="badge badge-post">POST</span> <code>/auth/select-country</code> <span class="badge badge-auth">يحتاج توكن</span> (Body: <code>{"countryId": "..."}</code>)</div>
+      <div style="margin-top: 8px;"><span class="badge badge-post">POST</span> <code>/auth/select-city</code> <span class="badge badge-auth">يحتاج توكن</span> (Body: <code>{"cityId": "..."}</code>)</div>
     </div>
 
     <!-- STEP 4 -->
@@ -1158,7 +1160,13 @@ const htmlContent = `<!DOCTYPE html>
           <td><span class="badge badge-post">POST</span></td>
           <td><code>/auth/select-city</code></td>
           <td><span class="badge badge-auth">Yes</span></td>
-          <td>تحديد وحفظ المدينة المفضلة للمستخدم (cityId)</td>
+          <td>تحديد وحفظ المدينة المفضلة للمستخدم (cityId) مع دولتها</td>
+        </tr>
+        <tr>
+          <td><span class="badge badge-post">POST</span></td>
+          <td><code>/auth/select-country</code></td>
+          <td><span class="badge badge-auth">Yes</span></td>
+          <td>تحديد وحفظ الدولة المفضلة للمستخدم (countryId)</td>
         </tr>
         <tr>
           <td><span class="badge badge-post">POST</span></td>
@@ -1181,7 +1189,7 @@ const htmlContent = `<!DOCTYPE html>
       </tbody>
     </table>
 
-    <h2 class="sub-title">2. واجهات المدن والمناطق (Cities & Regions)</h2>
+    <h2 class="sub-title">2. واجهات الدول والمدن والمناطق (Countries, Cities & Regions)</h2>
     <table>
       <thead>
         <tr>
@@ -1194,9 +1202,27 @@ const htmlContent = `<!DOCTYPE html>
       <tbody>
         <tr>
           <td><span class="badge badge-get">GET</span></td>
+          <td><code>/countries</code></td>
+          <td><span class="badge badge-public">No</span></td>
+          <td>قائمة الدول المتاحة وعدد مدن كل دولة</td>
+        </tr>
+        <tr>
+          <td><span class="badge badge-get">GET</span></td>
+          <td><code>/countries/:id</code></td>
+          <td><span class="badge badge-public">No</span></td>
+          <td>تفاصيل دولة محددة وقائمة مدنها التابعة</td>
+        </tr>
+        <tr>
+          <td><span class="badge badge-get">GET</span></td>
+          <td><code>/countries/:id/cities</code></td>
+          <td><span class="badge badge-public">No</span></td>
+          <td>جلب مدن دولة معينة فقط</td>
+        </tr>
+        <tr>
+          <td><span class="badge badge-get">GET</span></td>
           <td><code>/cities</code></td>
           <td><span class="badge badge-public">No</span></td>
-          <td>قائمة المدن المتاحة وعدد مناطق كل مدينة (active=true)</td>
+          <td>قائمة المدن المتاحة وعدد مناطق كل مدينة. يمكن فلترتها بـ ?country=countryId</td>
         </tr>
         <tr>
           <td><span class="badge badge-get">GET</span></td>
@@ -1220,7 +1246,7 @@ const htmlContent = `<!DOCTYPE html>
           <td><span class="badge badge-get">GET</span></td>
           <td><code>/regions</code></td>
           <td><span class="badge badge-public">No</span></td>
-          <td>قائمة المناطق (يمكن فلترتها بـ ?city=cityId)</td>
+          <td>قائمة المناطق (يمكن فلترتها بـ ?city=cityId أو ?country=countryId)</td>
         </tr>
         <tr>
           <td><span class="badge badge-get">GET</span></td>
@@ -1429,8 +1455,8 @@ const htmlContent = `<!DOCTYPE html>
           <td>Admin</td>
         </tr>
         <tr>
-          <td><strong>Cities, Regions & Banners</strong></td>
-          <td>إضافة وتعديل وحذف المدن والمناطق ورسم إحداثيات الـ Polygons ورفع الصور</td>
+          <td><strong>Countries, Cities, Regions & Banners</strong></td>
+          <td>إضافة وتعديل وحذف الدول والمدن والمناطق ورسم إحداثيات الـ Polygons ورفع الصور</td>
           <td>Admin</td>
         </tr>
         <tr>
@@ -1570,7 +1596,7 @@ class ApiClient {
     <div class="card" style="border-right: 5px solid var(--emerald);">
       <div class="card-title" style="color: var(--emerald);">✨ ملخص تنفيذي لمطور فلاتر (Quick Cheat Sheet)</div>
       <ol style="margin-right: 20px; line-height: 2;">
-        <li><strong>أول شاشة:</strong> نادِ <code>GET /cities</code> واحفظ الـ <code>cityId</code> في State إداري عام.</li>
+        <li><strong>أول شاشة:</strong> نادِ <code>GET /countries</code> ثم <code>GET /cities?country=</code> واحفظ <code>countryId</code> و <code>cityId</code> في State إداري عام.</li>
         <li><strong>الصفحة الرئيسية:</strong> <code>GET /cities/data</code> من غير معاملات يجلب كل المحتويات. أضف <code>?city=</code> أو <code>?region=</code> للفلترة، أو <code>GET /cities/:id/data?position=top</code> لمدينة محددة.</li>
         <li><strong>البحث:</strong> استخدم <code>GET /search</code> مع تمرير <code>city</code> و <code>startDate</code> و <code>endDate</code> لاستبعاد الوحدات المحجوزة.</li>
         <li><strong>قبل الحجز:</strong> استدعِ دائماً <code>POST /bookings/calculate-price</code> للتأكد من التوفر وعرض السعر الإجمالي للمستخدم.</li>

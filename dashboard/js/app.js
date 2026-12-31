@@ -568,6 +568,7 @@ const state = {
     flashsale: [],
     advertisements: [],
     ownerSelectUsers: [],
+    countries: [],
     cities: [],
     regions: [],
     unitTypes: [],
@@ -579,9 +580,11 @@ const state = {
     editingSectionId: null,
     editingBannerId: null,
     bannerPositionFilter: 'all',
+    editingCountryId: null,
     editingCityId: null,
     editingRegionId: null,
-    locationSubTab: 'cities',
+    locationSubTab: 'countries',
+    selectedCountryFilter: '',
     selectedCityFilter: '',
     editingAdvertisementId: null,
     adTypeFilter: '',
@@ -1827,6 +1830,7 @@ function renderStats() {
     setElText('stat-unit-types', Number(s.totalUnitTypes || 0).toLocaleString());
     setElText('stat-unit-types-bar', Number(s.totalUnitTypes || 0).toLocaleString());
 
+    setElText('stat-countries', Number(s.totalCountries !== undefined ? s.totalCountries : (state.countries?.length || 0)).toLocaleString());
     setElText('stat-cities', Number(s.totalCities !== undefined ? s.totalCities : (state.cities?.length || 0)).toLocaleString());
     setElText('stat-regions', Number(s.totalRegions !== undefined ? s.totalRegions : (state.regions?.length || 0)).toLocaleString());
 
@@ -3814,20 +3818,49 @@ async function deleteBanner(bannerId) {
 
 // ─── CITIES & REGIONS MANAGEMENT ───────────────────────────────────────────────
 
+function placeId(value) {
+    if (!value) return '';
+    if (typeof value === 'object') return String(value.id || value._id || '');
+    return String(value);
+}
+
+function countryNameOfCity(city) {
+    if (!city) return '';
+    if (city.country && typeof city.country === 'object') {
+        return city.country.name || city.country.nameAr || '';
+    }
+    const country = (state.countries || []).find((item) => placeId(item) === placeId(city.country));
+    return country ? (country.name || country.nameAr || '') : '';
+}
+
+function citySelectLabel(city) {
+    const country = countryNameOfCity(city);
+    return country ? `${country} — ${city.name}` : (city.name || '');
+}
+
+function citiesForCountry(countryId) {
+    if (!countryId) return state.cities || [];
+    return (state.cities || []).filter((city) => placeId(city.country) === String(countryId));
+}
+
 async function loadCitiesAndRegions() {
     try {
-        const [citiesRes, regionsRes] = await Promise.all([
+        const [countriesRes, citiesRes, regionsRes] = await Promise.all([
+            apiFetch('/api/v1/admin/countries'),
             apiFetch('/api/v1/admin/cities'),
             apiFetch('/api/v1/admin/regions')
         ]);
+        state.countries = countriesRes.data?.countries || [];
         state.cities = citiesRes.data?.cities || [];
         state.regions = regionsRes.data?.regions || [];
 
+        renderCountries();
         renderCities();
         renderRegions();
         populateLocationSelects();
+        switchLocationSubTab(state.locationSubTab || 'countries');
     } catch (err) {
-        console.error('Error loading cities and regions:', err);
+        console.error('Error loading countries, cities and regions:', err);
     }
 }
 
@@ -3836,44 +3869,74 @@ async function loadRegions() {
 }
 
 function switchLocationSubTab(subTab) {
-    state.locationSubTab = subTab || 'cities';
-    const citiesBtn = document.getElementById('tab-btn-cities');
-    const regionsBtn = document.getElementById('tab-btn-regions');
-    const citiesPanel = document.getElementById('subtab-cities-panel');
-    const regionsPanel = document.getElementById('subtab-regions-panel');
+    state.locationSubTab = subTab || 'countries';
+    const tabs = [
+        { id: 'countries', btn: 'tab-btn-countries', panel: 'subtab-countries-panel' },
+        { id: 'cities', btn: 'tab-btn-cities', panel: 'subtab-cities-panel' },
+        { id: 'regions', btn: 'tab-btn-regions', panel: 'subtab-regions-panel' },
+    ];
+    const activeTab = tabs.some((tab) => tab.id === state.locationSubTab) ? state.locationSubTab : 'countries';
 
-    if (subTab === 'regions') {
-        if (citiesBtn) {
-            citiesBtn.className = 'location-subtab-btn px-4 py-2 rounded-lg text-xs font-semibold transition flex items-center gap-2 bg-slate-100 text-slate-600 hover:bg-slate-200 cursor-pointer';
+    tabs.forEach((tab) => {
+        const btn = document.getElementById(tab.btn);
+        const panel = document.getElementById(tab.panel);
+        const isActive = tab.id === activeTab;
+        if (btn) {
+            btn.className = isActive
+                ? 'location-subtab-btn active px-4 py-2 rounded-lg text-xs font-bold transition flex items-center gap-2 bg-[#2D4F2E] text-white shadow-sm cursor-pointer'
+                : 'location-subtab-btn px-4 py-2 rounded-lg text-xs font-semibold transition flex items-center gap-2 bg-slate-100 text-slate-600 hover:bg-slate-200 cursor-pointer';
         }
-        if (regionsBtn) {
-            regionsBtn.className = 'location-subtab-btn active px-4 py-2 rounded-lg text-xs font-bold transition flex items-center gap-2 bg-[#2D4F2E] text-white shadow-sm cursor-pointer';
-        }
-        if (citiesPanel) citiesPanel.classList.add('hidden');
-        if (regionsPanel) regionsPanel.classList.remove('hidden');
-    } else {
-        if (citiesBtn) {
-            citiesBtn.className = 'location-subtab-btn active px-4 py-2 rounded-lg text-xs font-bold transition flex items-center gap-2 bg-[#2D4F2E] text-white shadow-sm cursor-pointer';
-        }
-        if (regionsBtn) {
-            regionsBtn.className = 'location-subtab-btn px-4 py-2 rounded-lg text-xs font-semibold transition flex items-center gap-2 bg-slate-100 text-slate-600 hover:bg-slate-200 cursor-pointer';
-        }
-        if (citiesPanel) citiesPanel.classList.remove('hidden');
-        if (regionsPanel) regionsPanel.classList.add('hidden');
-    }
+        if (panel) panel.classList.toggle('hidden', !isActive);
+    });
+}
+
+function filterCitiesByCountry(countryId) {
+    state.selectedCountryFilter = countryId || '';
+    const select = document.getElementById('cities-filter-country-select');
+    if (select) select.value = countryId || '';
+    switchLocationSubTab('cities');
+    renderCities();
+}
+
+function onCityFilterCountryChanged() {
+    state.selectedCountryFilter = document.getElementById('cities-filter-country-select')?.value || '';
+    renderCities();
 }
 
 function filterRegionsByCity(cityId) {
     state.selectedCityFilter = cityId || '';
+    const city = (state.cities || []).find((item) => placeId(item) === String(cityId || ''));
+    if (city) state.selectedCountryFilter = placeId(city.country) || state.selectedCountryFilter;
+    const countrySelect = document.getElementById('regions-filter-country-select');
     const select = document.getElementById('regions-filter-city-select');
+    if (countrySelect && state.selectedCountryFilter) countrySelect.value = state.selectedCountryFilter;
+    populateLocationSelects();
     if (select) select.value = cityId || '';
     switchLocationSubTab('regions');
+    renderRegions();
+}
+
+function onRegionFilterCountryChanged() {
+    state.selectedCountryFilter = document.getElementById('regions-filter-country-select')?.value || '';
+    state.selectedCityFilter = '';
+    populateLocationSelects();
     renderRegions();
 }
 
 function onRegionFilterCityChanged() {
     state.selectedCityFilter = document.getElementById('regions-filter-city-select')?.value || '';
     renderRegions();
+}
+
+function onRegionModalCountryChange() {
+    const countryId = document.getElementById('region-modal-country')?.value || '';
+    const citySelect = document.getElementById('region-modal-city');
+    if (!citySelect) return;
+    const cities = citiesForCountry(countryId);
+    citySelect.innerHTML = '<option value="">-- اختر المدينة التابعة لها --</option>' + cities.map((city) => {
+        const id = city.id || city._id;
+        return `<option value="${id}">${city.name}</option>`;
+    }).join('');
 }
 
 // Client-side Ray-Casting algorithm for Point-in-Polygon detection
@@ -4507,23 +4570,93 @@ function openRegionZonePreviewModal(regionId) {
     return openZonePreviewModal('region', regionId);
 }
 
-function renderCities() {
-    const grid = document.getElementById('cities-grid');
-    const badge = document.getElementById('badge-cities-count');
-    if (badge) badge.textContent = `${state.cities.length} مدينة`;
-
+function renderCountries() {
+    const grid = document.getElementById('countries-grid');
+    const badge = document.getElementById('badge-countries-count');
+    const countries = state.countries || [];
+    if (badge) badge.textContent = `${countries.length} دولة`;
     if (!grid) return;
 
-    if (state.cities.length === 0) {
-        grid.innerHTML = `<div class="col-span-full text-center py-8 text-slate-400 text-xs">لا توجد مدن مضافة حالياً. يمكنك إضافة مدينة جديدة بالضغط على زر "إضافة مدينة جديدة".</div>`;
+    if (countries.length === 0) {
+        grid.innerHTML = `<div class="col-span-full text-center py-8 text-slate-400 text-xs">لا توجد دول مضافة حالياً. اضغط "إضافة دولة جديدة" لإضافة أول دولة.</div>`;
         return;
     }
 
-    grid.innerHTML = state.cities.map(city => {
+    grid.innerHTML = countries.map((country) => {
+        const countryId = country.id || country._id;
+        const imgSrc = country.image?.startsWith('http') ? country.image : (country.image ? `/uploads/${country.image}` : '');
+        const isActive = country.active !== false;
+        const cityCount = (state.cities || []).filter((city) => placeId(city.country) === String(countryId)).length;
+        const regionCount = (state.regions || []).filter((region) => {
+            const city = (state.cities || []).find((item) => placeId(item) === placeId(region.city));
+            return city && placeId(city.country) === String(countryId);
+        }).length;
+
+        return `
+            <div class="card p-3 bg-white border border-slate-200 hover:border-[#2D4F2E] transition group relative flex flex-col justify-between">
+                <div>
+                    <div class="h-28 w-full rounded-lg overflow-hidden bg-slate-100 mb-2 relative flex items-center justify-center">
+                        ${imgSrc
+                            ? `<img src="${imgSrc}" alt="${country.name}" class="w-full h-full object-cover group-hover:scale-105 transition duration-300" onerror="this.replaceWith(Object.assign(document.createElement('i'), { className: 'fas fa-flag text-slate-300 text-2xl' }))">`
+                            : `<i class="fas fa-flag text-slate-300 text-2xl"></i>`}
+                        <span class="absolute top-2 start-2 badge ${isActive ? 'badge-success' : 'badge-danger'} text-[10px] shadow">
+                            ${isActive ? 'نشطة' : 'معطلة'}
+                        </span>
+                    </div>
+                    <div class="font-bold text-slate-900 text-sm mb-1 flex items-center justify-between">
+                        <span class="flex items-center gap-1">
+                            <i class="fas fa-globe text-[#2D4F2E] text-xs"></i>
+                            <span>${country.name}</span>
+                        </span>
+                        <span class="text-[10px] text-slate-400 font-mono">${country.code || ''} #${country.order || 0}</span>
+                    </div>
+                    <div class="text-[11px] text-slate-500">${cityCount} مدينة · ${regionCount} منطقة</div>
+                    <div class="text-[10px] text-slate-400 font-mono truncate mt-1" title="ID: ${countryId}">ID: ${countryId}</div>
+                </div>
+                <div class="space-y-2 pt-3 mt-2 border-t border-slate-100">
+                    <button type="button" onclick="filterCitiesByCountry('${countryId}')" class="w-full text-xs py-1.5 px-2 bg-[#eaf1ea] hover:bg-[#d8e7d8] text-[#2D4F2E] rounded-lg transition font-medium flex items-center justify-center gap-1.5 cursor-pointer">
+                        <i class="fas fa-city"></i>
+                        <span>عرض مدن الدولة (${cityCount})</span>
+                    </button>
+                    <div class="flex items-center justify-end gap-1.5">
+                        <button type="button" onclick="openAddCityModal('${countryId}')" class="icon-btn" title="إضافة مدينة داخل هذه الدولة">
+                            <i class="fas fa-plus"></i>
+                        </button>
+                        <button onclick="openEditCountryModal('${countryId}')" class="icon-btn" title="${t('edit')}">
+                            <i class="fas fa-edit"></i>
+                        </button>
+                        <button onclick="deleteCountry('${countryId}')" class="icon-btn danger" title="${t('delete')}">
+                            <i class="fas fa-trash-alt"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        `;
+    }).join('');
+}
+
+function renderCities() {
+    const grid = document.getElementById('cities-grid');
+    const badge = document.getElementById('badge-cities-count');
+    const filterCountryId = document.getElementById('cities-filter-country-select')?.value || state.selectedCountryFilter || '';
+    const visibleCities = filterCountryId
+        ? (state.cities || []).filter((city) => placeId(city.country) === String(filterCountryId))
+        : (state.cities || []);
+    if (badge) badge.textContent = `${visibleCities.length} مدينة`;
+
+    if (!grid) return;
+
+    if (visibleCities.length === 0) {
+        grid.innerHTML = `<div class="col-span-full text-center py-8 text-slate-400 text-xs">لا توجد مدن مضافة${filterCountryId ? ' لهذه الدولة' : ''}. يمكنك إضافة مدينة جديدة بالضغط على زر "إضافة مدينة".</div>`;
+        return;
+    }
+
+    grid.innerHTML = visibleCities.map(city => {
         const cityId = city.id || city._id;
         const imgSrc = city.image?.startsWith('http') ? city.image : (city.image ? `/uploads/${city.image}` : 'https://placehold.co/400x250?text=City+Image');
         const isActive = city.active !== false;
         const hasZone = Array.isArray(city.points) && city.points.length >= 3;
+        const countryName = countryNameOfCity(city);
 
         // Sub-regions count
         const subRegions = state.regions.filter(r => {
@@ -4560,6 +4693,7 @@ function renderCities() {
                         </span>
                         <span class="text-[10px] text-slate-400 font-mono">#${city.order || 0}</span>
                     </div>
+                    <div class="text-[11px] text-slate-500 mb-1">${countryName || 'بدون دولة'}</div>
                     <div class="mt-1 flex items-center justify-between">
                         ${zoneBadge}
                         <span class="w-3.5 h-3.5 rounded-full border border-slate-300 inline-block shadow-sm" style="background-color: ${city.color || '#2D4F2E'}" title="لون النطاق"></span>
@@ -4598,11 +4732,18 @@ function renderRegions() {
     const grid = document.getElementById('regions-grid');
     const badge = document.getElementById('badge-regions-count');
 
+    const filterCountryId = document.getElementById('regions-filter-country-select')?.value || state.selectedCountryFilter || '';
     const filterCityId = document.getElementById('regions-filter-city-select')?.value || state.selectedCityFilter || '';
 
-    const filteredRegions = filterCityId
-        ? state.regions.filter(r => (r.city?._id || r.city?.id || r.city) === filterCityId)
-        : state.regions;
+    const filteredRegions = (state.regions || []).filter((r) => {
+        const parentCityId = placeId(r.city);
+        if (filterCityId && parentCityId !== filterCityId) return false;
+        if (filterCountryId) {
+            const parentCity = (state.cities || []).find((city) => placeId(city) === parentCityId);
+            if (!parentCity || placeId(parentCity.country) !== String(filterCountryId)) return false;
+        }
+        return true;
+    });
 
     if (badge) badge.textContent = `${filteredRegions.length} منطقة`;
 
@@ -4622,6 +4763,7 @@ function renderRegions() {
         const parentCityId = region.city ? (region.city._id || region.city.id || region.city) : null;
         const parentCity = parentCityId ? state.cities.find(c => (c.id || c._id) === parentCityId) : null;
         const parentCityName = parentCity ? parentCity.name : (region.city?.name || 'بدون مدينة');
+        const parentCountryName = parentCity ? countryNameOfCity(parentCity) : (region.city?.country?.name || '');
         const regionImgSrc = resolveRegionImageSrc(region.image);
 
         const zoneBadge = hasZone ? `
@@ -4644,7 +4786,7 @@ function renderRegions() {
                     <div class="flex items-center justify-between gap-2 mb-2.5">
                         <span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md text-[11px] font-semibold bg-[#2D4F2E]/10 text-[#2D4F2E] border border-[#2D4F2E]/20">
                             <i class="fas fa-city text-[#2D4F2E]"></i>
-                            <span>${parentCityName}</span>
+                            <span>${parentCountryName ? `${parentCountryName} — ${parentCityName}` : parentCityName}</span>
                         </span>
                         <span class="badge ${isActive ? 'badge-success' : 'badge-danger'} text-[10px]">
                             ${isActive ? 'نشطة' : 'معطلة'}
@@ -4682,7 +4824,115 @@ function renderRegions() {
 }
 
 // ─── CITY MODAL (ADD / EDIT) ──────────────────────────────────────────────────
-function openAddCityModal() {
+function fillCountrySelect(selectId, selectedId, placeholder) {
+    const select = document.getElementById(selectId);
+    if (!select) return;
+    const current = selectedId || select.value || '';
+    select.innerHTML = `<option value="">${placeholder || '-- اختر الدولة --'}</option>` + (state.countries || []).map((country) => {
+        const id = country.id || country._id;
+        return `<option value="${id}">${country.name}${country.code ? ` (${country.code})` : ''}</option>`;
+    }).join('');
+    if (current) select.value = current;
+}
+
+function openAddCountryModal() {
+    state.editingCountryId = null;
+    document.getElementById('country-modal-title').textContent = 'إضافة دولة جديدة';
+    document.getElementById('country-form').reset();
+    document.getElementById('country-modal-active').checked = true;
+    document.getElementById('country-modal-order').value = (state.countries || []).length;
+    document.getElementById('country-modal-preview').innerHTML = '';
+    document.getElementById('country-modal').classList.add('active');
+}
+
+async function openEditCountryModal(countryId) {
+    const country = (state.countries || []).find((item) => placeId(item) === String(countryId));
+    if (!country) return;
+    const pair = await fetchLangPair('/api/v1/admin/countries', (res) => findRecord(res.data?.countries, countryId));
+    state.editingCountryId = countryId;
+    document.getElementById('country-modal-title').textContent = `تعديل الدولة: ${pair.ar.name || pair.en.name || country.name}`;
+    document.getElementById('country-modal-name').value = pair.en.name || '';
+    document.getElementById('country-modal-name-ar').value = pair.ar.name || '';
+    document.getElementById('country-modal-code').value = country.code || '';
+    document.getElementById('country-modal-order').value = country.order || 0;
+    document.getElementById('country-modal-active').checked = country.active !== false;
+    const urlInput = document.getElementById('country-modal-image-url');
+    urlInput.value = country.image?.startsWith('http') ? country.image : '';
+    const preview = document.getElementById('country-modal-preview');
+    const imgSrc = country.image?.startsWith('http') ? country.image : (country.image ? `/uploads/${country.image}` : '');
+    preview.innerHTML = imgSrc ? `<img src="${imgSrc}" class="h-20 w-auto rounded border border-slate-300 object-cover mt-2">` : '';
+    document.getElementById('country-modal').classList.add('active');
+}
+
+async function handleCountryFormSubmit(e) {
+    e.preventDefault();
+    const nameAr = document.getElementById('country-modal-name-ar').value.trim();
+    const name = englishContent(document.getElementById('country-modal-name').value, { required: true });
+    if (name == null) return;
+    const code = document.getElementById('country-modal-code').value.trim();
+    const order = document.getElementById('country-modal-order').value || 0;
+    const active = document.getElementById('country-modal-active').checked;
+    const imageFile = document.getElementById('country-modal-image-file').files[0];
+    const imageUrl = document.getElementById('country-modal-image-url').value.trim();
+
+    let payload;
+    if (imageFile) {
+        payload = new FormData();
+        payload.append('name', name);
+        payload.append('nameAr', nameAr);
+        payload.append('code', code);
+        payload.append('order', order);
+        payload.append('active', active);
+        payload.append('image', imageFile);
+    } else {
+        payload = JSON.stringify({
+            name,
+            nameAr,
+            code,
+            order,
+            active,
+            ...(imageUrl ? { image: imageUrl } : {}),
+        });
+    }
+
+    try {
+        if (state.editingCountryId) {
+            await apiFetch(`/api/v1/admin/countries/${state.editingCountryId}`, {
+                method: 'PATCH',
+                body: payload,
+            });
+            showToast('تم تحديث الدولة بنجاح', 'success');
+        } else {
+            await apiFetch('/api/v1/admin/countries', {
+                method: 'POST',
+                body: payload,
+            });
+            showToast('تمت إضافة الدولة بنجاح', 'success');
+        }
+        closeModal('country-modal');
+        loadCitiesAndRegions();
+    } catch (err) {}
+}
+
+async function deleteCountry(countryId) {
+    const country = (state.countries || []).find((item) => placeId(item) === String(countryId));
+    const childCities = (state.cities || []).filter((city) => placeId(city.country) === String(countryId));
+    let msg = `هل أنت متأكد من حذف دولة "${country?.name || ''}"؟`;
+    if (childCities.length > 0) {
+        msg += `\nلا يمكن الحذف قبل نقل أو حذف ${childCities.length} مدينة تابعة لهذه الدولة.`;
+        alert(msg);
+        return;
+    }
+    if (!confirm(msg)) return;
+
+    try {
+        await apiFetch(`/api/v1/admin/countries/${countryId}`, { method: 'DELETE' });
+        showToast('تم حذف الدولة بنجاح', 'success');
+        loadCitiesAndRegions();
+    } catch (err) {}
+}
+
+function openAddCityModal(preselectedCountryId) {
     exitMapFullscreen();
     const navLat = document.getElementById('city-nav-latitude');
     const navLng = document.getElementById('city-nav-longitude');
@@ -4696,6 +4946,7 @@ function openAddCityModal() {
     document.getElementById('city-modal-preview').innerHTML = '';
     document.getElementById('city-modal-color').value = '#2D4F2E';
     cityZoneColor = '#2D4F2E';
+    fillCountrySelect('city-modal-country', preselectedCountryId || state.selectedCountryFilter || (state.countries[0] ? placeId(state.countries[0]) : ''));
 
     clearCityZone();
     setTimeout(() => {
@@ -4725,6 +4976,7 @@ async function openEditCityModal(cityId) {
     document.getElementById('city-modal-name-ar').value = pair.ar.name || '';
     document.getElementById('city-modal-order').value = city.order || 0;
     document.getElementById('city-modal-active').checked = city.active !== false;
+    fillCountrySelect('city-modal-country', placeId(city.country));
 
     cityZoneColor = city.color || '#2D4F2E';
     document.getElementById('city-modal-color').value = cityZoneColor;
@@ -4769,6 +5021,11 @@ async function handleCityFormSubmit(e) {
     const nameAr = document.getElementById('city-modal-name-ar').value.trim();
     const name = englishContent(document.getElementById('city-modal-name').value, { required: true });
     if (name == null) return;
+    const country = document.getElementById('city-modal-country')?.value || '';
+    if (!country) {
+        showToast('يرجى اختيار الدولة التابعة لها هذه المدينة', 'error');
+        return;
+    }
     const order = document.getElementById('city-modal-order').value || 0;
     const active = document.getElementById('city-modal-active').checked;
     const pointsStr = document.getElementById('city-modal-points').value || '[]';
@@ -4782,6 +5039,7 @@ async function handleCityFormSubmit(e) {
         payload = new FormData();
         payload.append('name', name);
         payload.append('nameAr', nameAr);
+        payload.append('country', country);
         payload.append('order', order);
         payload.append('active', active);
         payload.append('points', pointsStr);
@@ -4791,6 +5049,7 @@ async function handleCityFormSubmit(e) {
         const bodyObj = {
             name,
             nameAr,
+            country,
             order,
             active,
             points: JSON.parse(pointsStr),
@@ -4854,8 +5113,11 @@ function openAddRegionModal(preselectedCityId) {
 
     populateLocationSelects();
 
-    // Preselect city if provided or currently filtered
     const targetCityId = preselectedCityId || state.selectedCityFilter || (state.cities[0] ? (state.cities[0].id || state.cities[0]._id) : '');
+    const targetCity = (state.cities || []).find((city) => placeId(city) === String(targetCityId || ''));
+    const targetCountryId = placeId(targetCity?.country) || state.selectedCountryFilter || (state.countries[0] ? placeId(state.countries[0]) : '');
+    fillCountrySelect('region-modal-country', targetCountryId);
+    onRegionModalCountryChange();
     const citySelect = document.getElementById('region-modal-city');
     if (citySelect && targetCityId) {
         citySelect.value = targetCityId;
@@ -4898,6 +5160,9 @@ async function openEditRegionModal(regionId) {
 
     populateLocationSelects();
     const parentCityId = region.city ? (region.city._id || region.city.id || region.city) : '';
+    const parentCity = (state.cities || []).find((city) => placeId(city) === String(parentCityId || ''));
+    fillCountrySelect('region-modal-country', placeId(parentCity?.country) || placeId(region.city?.country));
+    onRegionModalCountryChange();
     const citySelect = document.getElementById('region-modal-city');
     if (citySelect) citySelect.value = parentCityId || '';
 
@@ -5061,13 +5326,21 @@ async function deleteRegion(regionId) {
 
 // ─── LOCATION SELECTS POPULATION & CASCADING ──────────────────────────────────
 function populateLocationSelects() {
+    fillCountrySelect('cities-filter-country-select', state.selectedCountryFilter, 'كل الدول');
+    fillCountrySelect('regions-filter-country-select', state.selectedCountryFilter, 'كل الدول');
+    fillCountrySelect('city-modal-country', document.getElementById('city-modal-country')?.value, '-- اختر الدولة --');
+    fillCountrySelect('region-modal-country', document.getElementById('region-modal-country')?.value, '-- اختر الدولة --');
+
+    const regionFilterCountry = document.getElementById('regions-filter-country-select')?.value || state.selectedCountryFilter || '';
+    const regionFilterCities = citiesForCountry(regionFilterCountry);
+
     // 1. Regions filter by city
     const regionFilterCity = document.getElementById('regions-filter-city-select');
     if (regionFilterCity) {
         const curVal = regionFilterCity.value || state.selectedCityFilter || '';
-        regionFilterCity.innerHTML = '<option value="">كل المدن</option>' + state.cities.map(c => {
+        regionFilterCity.innerHTML = '<option value="">كل المدن</option>' + regionFilterCities.map(c => {
             const id = c.id || c._id;
-            return `<option value="${id}">${c.name}</option>`;
+            return `<option value="${id}">${citySelectLabel(c)}</option>`;
         }).join('');
         if (curVal) regionFilterCity.value = curVal;
     }
@@ -5076,7 +5349,9 @@ function populateLocationSelects() {
     const regionModalCity = document.getElementById('region-modal-city');
     if (regionModalCity) {
         const curVal = regionModalCity.value;
-        regionModalCity.innerHTML = '<option value="">-- اختر المدينة التابعة لها --</option>' + state.cities.map(c => {
+        const modalCountryId = document.getElementById('region-modal-country')?.value || '';
+        const modalCities = citiesForCountry(modalCountryId);
+        regionModalCity.innerHTML = '<option value="">-- اختر المدينة التابعة لها --</option>' + modalCities.map(c => {
             const id = c.id || c._id;
             return `<option value="${id}">${c.name}</option>`;
         }).join('');
@@ -5089,7 +5364,7 @@ function populateLocationSelects() {
         const curVal = adFilterCity.value;
         adFilterCity.innerHTML = '<option value="">كل المدن</option>' + state.cities.map(c => {
             const id = c.id || c._id;
-            return `<option value="${id}">${c.name}</option>`;
+            return `<option value="${id}">${citySelectLabel(c)}</option>`;
         }).join('');
         if (curVal) adFilterCity.value = curVal;
     }
@@ -5117,7 +5392,7 @@ function populateLocationSelects() {
         const curVal = adModalCity.value;
         adModalCity.innerHTML = '<option value="">-- اختر المدينة --</option>' + state.cities.map(c => {
             const id = c.id || c._id;
-            return `<option value="${id}">${c.name}</option>`;
+            return `<option value="${id}">${citySelectLabel(c)}</option>`;
         }).join('');
         if (curVal) adModalCity.value = curVal;
     }
@@ -5145,7 +5420,7 @@ function populateLocationSelects() {
         const curVal = bannerModalCity.value;
         bannerModalCity.innerHTML = '<option value="">-- عام (يظهر لجميع المدن) --</option>' + state.cities.map(c => {
             const id = c.id || c._id;
-            return `<option value="${id}">${c.name}</option>`;
+            return `<option value="${id}">${citySelectLabel(c)}</option>`;
         }).join('');
         if (curVal) bannerModalCity.value = curVal;
     }
@@ -5178,7 +5453,7 @@ function fillPlaceSelects(citySelectId, regionSelectId) {
         const curVal = citySelect.value;
         citySelect.innerHTML = '<option value="">-- عام لكل المدن --</option>' + state.cities.map((c) => {
             const id = c.id || c._id;
-            return `<option value="${id}">${c.name}</option>`;
+            return `<option value="${id}">${citySelectLabel(c)}</option>`;
         }).join('');
         if (curVal) citySelect.value = curVal;
     }
@@ -11913,6 +12188,7 @@ document.addEventListener('DOMContentLoaded', () => {
     document.getElementById('category-form')?.addEventListener('submit', handleCategoryFormSubmit);
     document.getElementById('section-form')?.addEventListener('submit', handleSectionFormSubmit);
     document.getElementById('banner-form')?.addEventListener('submit', handleBannerFormSubmit);
+    document.getElementById('country-form')?.addEventListener('submit', handleCountryFormSubmit);
     document.getElementById('city-form')?.addEventListener('submit', handleCityFormSubmit);
     document.getElementById('region-form')?.addEventListener('submit', handleRegionFormSubmit);
     document.getElementById('advertisement-form')?.addEventListener('submit', handleAdvertisementFormSubmit);

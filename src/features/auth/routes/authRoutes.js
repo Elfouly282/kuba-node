@@ -17,6 +17,7 @@ const {
     deleteAccount,
     googleLogin,
     appleLogin,
+    selectCountry,
     selectCity,
     selectRegion,
     registerFcmToken,
@@ -52,6 +53,8 @@ router.patch('/change-password', protect, validateChangePassword, changePassword
 router.get('/me', protect, getMe);
 router.get('/firebase-token', protect, firebaseToken);
 router.patch('/update-profile', protect, updateProfile);
+router.post('/select-country', protect, selectCountry);
+router.patch('/select-country', protect, selectCountry);
 router.post('/select-city', protect, selectCity);
 router.patch('/select-city', protect, selectCity);
 router.post('/select-region', protect, validateSelectRegion, selectRegion);
