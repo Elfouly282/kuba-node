@@ -10,6 +10,7 @@ const {
     assertBlockRoom,
     listManagedBlocks,
 } = require('../blockedPeriods');
+const { afterBlockChanged } = require('../../beds24/inventorySync');
 
 const loadManagedAd = async (req) => {
     if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
@@ -51,6 +52,7 @@ exports.createBlockedPeriod = async (req, res) => {
         createdBy,
         ...parsed,
     });
+    afterBlockChanged(block, true);
 
     SuccessResponse.created(res, {
         message: req.t('messages.blockedPeriodCreated'),
@@ -68,6 +70,7 @@ exports.deleteBlockedPeriod = async (req, res) => {
     if (!block) throw new APIError('errors.blockedPeriodNotFound', 404);
 
     await block.deleteOne();
+    afterBlockChanged(block, false);
 
     SuccessResponse.ok(res, {
         message: req.t('messages.blockedPeriodDeleted'),

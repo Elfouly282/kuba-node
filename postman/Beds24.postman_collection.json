@@ -1,0 +1,113 @@
+{
+  "info": {
+    "name": "Kuba — Beds24",
+    "_postman_id": "kuba-beds24",
+    "description": "Beds24 API V2 integration. Webhooks are public (optional shared secret). Mapping and status need admin JWT. Live Beds24 writes stay off until BEDS24_LIVE=true; test mappings still queue outbound jobs.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:3000/api/v1" },
+    { "key": "token", "value": "" },
+    { "key": "webhookSecret", "value": "" },
+    { "key": "advertisementId", "value": "" },
+    { "key": "mappingId", "value": "" }
+  ],
+  "item": [
+    {
+      "name": "Webhooks",
+      "item": [
+        {
+          "name": "Booking webhook",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "x-beds24-secret", "value": "{{webhookSecret}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"timeStamp\": \"2027-01-01T10:00:00Z\",\n  \"booking\": {\n    \"id\": 900001,\n    \"propertyId\": 1001,\n    \"roomId\": 2001,\n    \"status\": \"confirmed\",\n    \"arrival\": \"2027-03-10\",\n    \"departure\": \"2027-03-13\",\n    \"firstName\": \"Test\",\n    \"lastName\": \"Guest\",\n    \"email\": \"guest@example.com\",\n    \"numAdult\": 2,\n    \"price\": 1500\n  }\n}"
+            },
+            "url": "{{baseUrl}}/webhooks/beds24/booking",
+            "description": "Simulate a Beds24 V2 booking webhook. Map roomId 2001 first or the result is skipped: unmapped."
+          }
+        },
+        {
+          "name": "Inventory webhook",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "x-beds24-secret", "value": "{{webhookSecret}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"roomId\": \"2001\",\n  \"propId\": \"1001\",\n  \"action\": \"SYNC_ROOM\"\n}"
+            },
+            "url": "{{baseUrl}}/webhooks/beds24/inventory"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Admin",
+      "item": [
+        {
+          "name": "Status",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": "{{baseUrl}}/admin/beds24/status"
+          }
+        },
+        {
+          "name": "List mappings",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": "{{baseUrl}}/admin/beds24/mappings"
+          }
+        },
+        {
+          "name": "Create test mapping (villa 301)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{token}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"advertisement\": \"{{advertisementId}}\",\n  \"unitCode\": \"301\",\n  \"propertyId\": 1001,\n  \"roomId\": 2001,\n  \"mode\": \"test\",\n  \"syncBookings\": true,\n  \"syncInventory\": true\n}"
+            },
+            "url": "{{baseUrl}}/admin/beds24/mappings"
+          }
+        },
+        {
+          "name": "Logs",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": "{{baseUrl}}/admin/beds24/logs?limit=50"
+          }
+        },
+        {
+          "name": "Exchange invite code",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{token}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"inviteCode\": \"\"\n}"
+            },
+            "url": "{{baseUrl}}/admin/beds24/setup",
+            "description": "Needs a real Beds24 invite code. Save refreshToken as BEDS24_REFRESH_TOKEN."
+          }
+        }
+      ]
+    }
+  ]
+}

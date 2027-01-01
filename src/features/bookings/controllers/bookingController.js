@@ -18,6 +18,7 @@ const {
     nextReference,
     staySnapshotFor,
 } = require('../services/bookingService');
+const { afterKubaBookingSaved } = require('../../beds24/bookingSync');
 const { resolveBooking } = require('../bookingMode');
 const { normalizeGuest } = require('../quote');
 const { listActive, resolvePayment } = require('../../payments/paymentMethods');
@@ -245,6 +246,7 @@ exports.createBooking = async (req, res) => {
 
     const populated = await populateBooking(Booking.findById(booking._id));
     await deliverBookingInvoice(populated, req.user?.language || req.locale);
+    afterKubaBookingSaved(booking);
 
     SuccessResponse.created(res, {
         message: req.t('messages.bookingCreated'),
@@ -295,6 +297,7 @@ exports.cancelMyBooking = async (req, res) => {
     const reason = req.body?.reason || req.body?.cancellationReason;
     if (reason) booking.cancellationReason = String(reason).trim();
     await booking.save();
+    afterKubaBookingSaved(booking);
 
     const populated = await populateBooking(Booking.findById(booking._id));
 

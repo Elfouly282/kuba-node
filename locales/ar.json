@@ -51,6 +51,8 @@
         "bookingConfirmed": "تم تأكيد الحجز بنجاح.",
         "bookingCompleted": "تم إكمال الحجز بنجاح.",
         "bookingDeleted": "تم حذف الحجز بنجاح.",
+        "beds24MappingSaved": "تم حفظ ربط وحدة Beds24.",
+        "beds24MappingDeleted": "تم حذف ربط وحدة Beds24.",
         "blockedPeriodCreated": "تم قفل الموعد، وهيظهر غير متاح في تقويم الحجز.",
         "blockedPeriodDeleted": "تم فتح الموعد تاني للحجز.",
         "privacyPolicyUpdated": "تم تحديث سياسة الخصوصية بنجاح.",
@@ -206,7 +208,9 @@
         "listingHasNoOwner": "هذا الإعلان غير مربوط بمالك، لذلك لا يمكن بدء محادثة.",
         "cannotChatSelf": "لا يمكن بدء محادثة مع إعلانك.",
         "ownerNotFound": "المالك غير موجود.",
-        "conversationLocked": "الشات ده مقفول من الإدارة. مش هينفع تبعت رسايل هنا."
+        "conversationLocked": "الشات ده مقفول من الإدارة. مش هينفع تبعت رسايل هنا.",
+        "beds24IdsRequired": "لازم تبعت propertyId و roomId من Beds24.",
+        "beds24MappingNotFound": "ربط وحدة Beds24 مش موجود."
     },
     "validation": {
         "nameRequired": "الاسم مطلوب.",

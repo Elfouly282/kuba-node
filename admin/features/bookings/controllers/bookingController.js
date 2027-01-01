@@ -7,6 +7,7 @@ const {
     populateBooking,
     formatBooking,
 } = require('../../../../src/features/bookings/services/bookingService');
+const { afterKubaBookingSaved } = require('../../../../src/features/beds24/bookingSync');
 
 const STATUSES = ['pending', 'confirmed', 'cancelled', 'completed'];
 const PAYMENT_STATUSES = ['unpaid', 'paid', 'refunded'];
@@ -104,6 +105,7 @@ exports.update = async (req, res) => {
     if (cancellationReason !== undefined) booking.cancellationReason = cancellationReason;
 
     await booking.save();
+    afterKubaBookingSaved(booking);
     const populated = await populateBooking(Booking.findById(booking._id));
 
     SuccessResponse.ok(res, {

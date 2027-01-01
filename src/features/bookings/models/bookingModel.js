@@ -269,6 +269,35 @@ const bookingSchema = new mongoose.Schema(
             type: Boolean,
             default: false,
         },
+        channel: {
+            source: {
+                type: String,
+                enum: ['kuba', 'beds24'],
+                default: 'kuba',
+            },
+            bookingId: {
+                type: String,
+                trim: true,
+                default: '',
+                index: true,
+            },
+            propertyId: {
+                type: Number,
+                default: null,
+            },
+            roomId: {
+                type: Number,
+                default: null,
+            },
+            lastDirection: {
+                type: String,
+                enum: ['outbound', 'inbound'],
+            },
+            lastSyncedAt: {
+                type: Date,
+                default: null,
+            },
+        },
     },
     {
         timestamps: true,

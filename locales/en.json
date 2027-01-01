@@ -51,6 +51,8 @@
         "bookingConfirmed": "Booking confirmed successfully.",
         "bookingCompleted": "Booking completed successfully.",
         "bookingDeleted": "Booking deleted successfully.",
+        "beds24MappingSaved": "Beds24 unit mapping saved.",
+        "beds24MappingDeleted": "Beds24 unit mapping deleted.",
         "blockedPeriodCreated": "This time is now closed and will show as unavailable on the booking calendar.",
         "blockedPeriodDeleted": "This time is open for booking again.",
         "privacyPolicyUpdated": "Privacy policy updated successfully.",
@@ -206,7 +208,9 @@
         "listingHasNoOwner": "This listing has no owner, so a chat cannot be started.",
         "cannotChatSelf": "You cannot start a chat with your own listing.",
         "ownerNotFound": "Owner not found.",
-        "conversationLocked": "This chat is closed by admin. Messages cannot be sent here."
+        "conversationLocked": "This chat is closed by admin. Messages cannot be sent here.",
+        "beds24IdsRequired": "Beds24 propertyId and roomId are required.",
+        "beds24MappingNotFound": "Beds24 unit mapping was not found."
     },
     "validation": {
         "nameRequired": "Name is required.",
