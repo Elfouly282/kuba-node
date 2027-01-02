@@ -41,7 +41,7 @@ const pushBooking = async (bookingDoc) => {
     });
     if (!payload) return { skipped: 'invalid-dates' };
 
-    const dryRun = !canCallLive(config);
+    const dryRun = !(await canCallLive(config));
     if (dryRun) {
         await writeLog({
             direction: 'outbound',

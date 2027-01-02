@@ -1,6 +1,7 @@
 const { SuccessResponse } = require('../../../utils/apiResponse');
 const { beds24Config, isConfigured } = require('../config');
 const { canCallLive, exchangeInviteCode, getProperties } = require('../beds24Client');
+const { hasStoredRefreshToken } = require('../credentialStore');
 const { writeLog, listLogs } = require('../syncLog');
 const {
     presentMapping,
@@ -12,14 +13,15 @@ const {
 
 exports.status = async (_req, res) => {
     const config = beds24Config();
+    const stored = await hasStoredRefreshToken();
     SuccessResponse.ok(res, {
         data: {
             enabled: config.enabled,
             live: config.live,
-            configured: isConfigured(config),
-            canCallLive: canCallLive(config),
+            configured: isConfigured(config) || stored,
+            canCallLive: await canCallLive(config),
             baseUrl: config.baseUrl,
-            hasRefreshToken: Boolean(config.refreshToken),
+            hasRefreshToken: Boolean(config.refreshToken) || stored,
             hasInviteCode: Boolean(config.inviteCode),
             hasWebhookSecret: Boolean(config.webhookSecret),
             webhookPaths: {
@@ -41,10 +43,10 @@ exports.setup = async (req, res) => {
         response: { expiresIn: data.expiresIn, hasRefreshToken: Boolean(data.refreshToken) },
     });
     SuccessResponse.ok(res, {
-        message: 'Store refreshToken in BEDS24_REFRESH_TOKEN. It is returned once here.',
+        message: 'Refresh token stored on the backend.',
         data: {
             expiresIn: data.expiresIn,
-            refreshToken: data.refreshToken,
+            stored: Boolean(data.refreshToken),
             tokenPreview: data.token ? `${String(data.token).slice(0, 8)}…` : '',
         },
     });
@@ -52,7 +54,7 @@ exports.setup = async (req, res) => {
 
 exports.properties = async (_req, res) => {
     const config = beds24Config();
-    if (!canCallLive(config)) {
+    if (!(await canCallLive(config))) {
         return SuccessResponse.ok(res, {
             data: { properties: [], dryRun: true, configured: isConfigured(config) },
         });

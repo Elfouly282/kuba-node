@@ -1,4 +1,5 @@
 const { beds24Config, isConfigured } = require('./config');
+const { loadCredentials, saveCredentials, hasStoredRefreshToken } = require('./credentialStore');
 
 let cachedToken = '';
 let tokenExpiresAt = 0;
@@ -43,12 +44,26 @@ const exchangeInviteCode = async (code, config = beds24Config()) => {
         cachedToken = data.token;
         tokenExpiresAt = Date.now() + ((Number(data.expiresIn) || 86400) - 60) * 1000;
     }
+    await saveCredentials({
+        refreshToken: data.refreshToken,
+        accessToken: data.token,
+        expiresIn: data.expiresIn,
+    });
     return data;
 };
 
 const accessToken = async (config = beds24Config()) => {
     if (cachedToken && Date.now() < tokenExpiresAt) return cachedToken;
-    const refresh = storedRefreshToken || config.refreshToken;
+
+    const stored = await loadCredentials();
+    if (stored?.accessToken && stored.accessTokenExpiresAt && stored.accessTokenExpiresAt.getTime() > Date.now()) {
+        cachedToken = stored.accessToken;
+        tokenExpiresAt = stored.accessTokenExpiresAt.getTime();
+        if (stored.refreshToken) storedRefreshToken = stored.refreshToken;
+        return cachedToken;
+    }
+
+    const refresh = storedRefreshToken || stored?.refreshToken || config.refreshToken;
     if (!refresh) {
         if (config.inviteCode) {
             const setup = await exchangeInviteCode(config.inviteCode, config);
@@ -62,6 +77,12 @@ const accessToken = async (config = beds24Config()) => {
     });
     cachedToken = data.token;
     tokenExpiresAt = Date.now() + ((Number(data.expiresIn) || 3600) - 60) * 1000;
+    storedRefreshToken = refresh;
+    await saveCredentials({
+        refreshToken: refresh,
+        accessToken: data.token,
+        expiresIn: data.expiresIn,
+    });
     return cachedToken;
 };
 
@@ -75,7 +96,11 @@ const authed = async (path, options = {}) => {
     });
 };
 
-const canCallLive = (config = beds24Config()) => Boolean(config.enabled && isConfigured(config));
+const canCallLive = async (config = beds24Config()) => {
+    if (!config.enabled) return false;
+    if (isConfigured(config) || storedRefreshToken) return true;
+    return hasStoredRefreshToken();
+};
 
 const getProperties = (params = {}) => {
     const query = new URLSearchParams({ includeAllRooms: 'true', ...params }).toString();

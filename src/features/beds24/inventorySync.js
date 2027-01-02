@@ -26,7 +26,7 @@ const pushBlackout = async ({ advertisementId, roomId, start, end, closed }) => 
         numAvail: closed ? 0 : 1,
     }];
     const payload = [{ roomId: mapping.roomId, calendar }];
-    const dryRun = !canCallLive(config);
+    const dryRun = !(await canCallLive(config));
 
     await writeLog({
         direction: 'outbound',
@@ -73,7 +73,7 @@ const ingestInventory = async (body) => {
         return { skipped: 'unmapped' };
     }
 
-    if (!canCallLive(config)) {
+    if (!(await canCallLive(config))) {
         await writeLog({
             direction: 'inbound',
             kind: 'inventory',
